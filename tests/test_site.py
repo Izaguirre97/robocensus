@@ -195,3 +195,18 @@ def test_headline_does_not_say_every_or_atlas(tmp_path):
     data = _build(tmp_path)
     labels = " ".join(h["label"] for h in data["headline"])
     assert "RoboCensus" not in labels
+
+
+def test_trust_shows_measured_checks_against_lerobot(tmp_path):
+    parity = tmp_path / "parity.json"
+    parity.write_text(json.dumps({"pairs_checked": 3160, "pairs_agree": 3160, "lerobot_version": "0.7.1",
+                                  "date": "2026-12-20", "repo_ids": ["a/b"] * 80}))
+    loadable = tmp_path / "loadable.json"
+    loadable.write_text(json.dumps({"checked": 25, "passed": 24, "lerobot_version": "0.7.1", "date": "2026-12-20"}))
+    data = _build(tmp_path, parity_path=parity, loadable_path=loadable)
+    assert data["trust"]["merge_parity"]["pairs_agree"] == 3160
+    assert data["trust"]["merge_parity"]["datasets"] == 80
+    assert data["trust"]["loadable"] == {"checked": 25, "passed": 24, "lerobot_version": "0.7.1",
+                                         "date": "2026-12-20"}
+    missing = _build(tmp_path)
+    assert missing["trust"]["merge_parity"] is None and missing["trust"]["loadable"] is None

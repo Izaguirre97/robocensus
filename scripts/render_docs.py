@@ -26,8 +26,13 @@ SOURCES = {
     "audit": "data/audit/audit.json",
     "loadable": "data/loadable.json",
     "links": "docs/templates/links.json",
+    "loadable_parity": "data/merge_key_parity.json",
 }
-TARGETS = {"docs/templates/README.md": "README.md", "docs/templates/launch-post.md": "docs/launch-post.md"}
+TARGETS = {
+    "docs/templates/README.md": "README.md",
+    "docs/templates/launch-post.md": "docs/launch-post.md",
+    "docs/templates/video-script.md": "docs/video-script.md",
+}
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\.([A-Za-z0-9_.]+)\s*(?:\|\s*([a-z]+))?\s*\}\}")
 
 

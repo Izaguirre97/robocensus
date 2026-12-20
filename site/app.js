@@ -270,10 +270,14 @@
     host.appendChild(card("Served models", names.length ? String(names.length) : null, names.length ? [
       el("ul", {}, names.map(function (m) { return el("li", {}, [el("code", { text: m }), " · " + fmtInt(models[m]) + " records"]); }))
     ] : [el("p", { text: "No served model recorded." })]));
-    var tps = trust.tokens_per_second;
-    var secs = trust.wall_seconds;
-    host.appendChild(card("Throughput", isNum(tps) ? Math.round(tps).toLocaleString("en-US") + " tok/s" : null, [
-      el("p", { text: "Re-index time: " + (isNum(secs) ? (secs / 60).toFixed(1) + " min" : NM) + " · " + fmtInt(indexed.with_llm) + " datasets labelled." })]));
+    var mp = trust.merge_parity;
+    host.appendChild(card("Merge key vs lerobot", mp ? fmtInt(mp.pairs_agree) + " / " + fmtInt(mp.pairs_checked) : null, [
+      el("p", { text: mp ? "Dataset pairs where the census merge key gives the same answer as lerobot " + mp.lerobot_version +
+        "’s own merge check, on " + fmtInt(mp.datasets) + " real datasets." : "Parity with lerobot’s merge check has not been run." })]));
+    var ld = trust.loadable;
+    host.appendChild(card("Opened with lerobot", ld ? fmtInt(ld.passed) + " / " + fmtInt(ld.checked) : null, [
+      el("p", { text: ld ? "Datasets actually opened with lerobot " + ld.lerobot_version + " (metadata plus one frame) on " + ld.date +
+        ". The rest of the census is metadata only." : "No dataset has been opened with lerobot yet." })]));
   }
 
   /* ---------- honesty guard: no "audited" claim before the audit file exists ---------- */

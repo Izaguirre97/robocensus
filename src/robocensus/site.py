@@ -177,8 +177,21 @@ def _trust(raw: Sequence[Mapping[str, Any]], indexed: Mapping[str, int], stats: 
     }
 
 
+def _checks(parity: Any, loadable: Any) -> dict[str, Any]:
+    """Measured checks against lerobot itself; None when the file is missing."""
+    out: dict[str, Any] = {"merge_parity": None, "loadable": None}
+    if isinstance(parity, Mapping) and parity.get("pairs_checked"):
+        out["merge_parity"] = {k: parity.get(k) for k in
+                               ("pairs_checked", "pairs_agree", "lerobot_version", "date")}
+        out["merge_parity"]["datasets"] = len(parity.get("repo_ids") or [])
+    if isinstance(loadable, Mapping) and loadable.get("checked"):
+        out["loadable"] = {k: loadable.get(k) for k in ("checked", "passed", "lerobot_version", "date")}
+    return out
+
+
 def build_data(raw: Sequence[Mapping[str, Any]], state: Any = None, index_stats: Any = None,
-               audit: Any = None, generated: str | None = None) -> dict[str, Any]:
+               audit: Any = None, generated: str | None = None, parity: Any = None,
+               loadable: Any = None) -> dict[str, Any]:
     """The whole explorer payload, as a pure function of the loaded data files."""
     raw = sorted(raw, key=lambda r: str(r["repo_id"]))
     rows = [_row(r) for r in raw]
@@ -191,20 +204,23 @@ def build_data(raw: Sequence[Mapping[str, Any]], state: Any = None, index_stats:
         "state": state if isinstance(state, Mapping) else None,
         "facets": {k: _facet(rows, k) for k in ("robot", "skill", "license")},
         "wall": _wall(raw),
-        "trust": _trust(raw, indexed, index_stats, audit),
+        "trust": {**_trust(raw, indexed, index_stats, audit), **_checks(parity, loadable)},
         "datasets": rows,
     }
 
 
 def build_site(records_path: str | Path, out_path: str | Path, state_path: str | Path | None = None,
                index_stats_path: str | Path | None = None, audit_path: str | Path | None = None,
-               generated: str | None = None) -> Path:
+               generated: str | None = None, parity_path: str | Path | None = None,
+               loadable_path: str | Path | None = None) -> Path:
     data = build_data(
         load_jsonl(records_path),
         state=_read_json(state_path),
         index_stats=_read_json(index_stats_path),
         audit=_read_json(audit_path),
         generated=generated,
+        parity=_read_json(parity_path),
+        loadable=_read_json(loadable_path),
     )
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -240,10 +256,12 @@ def _cmd(args: argparse.Namespace) -> int:
         state_path=d / "state.json",
         index_stats_path=d / "index_stats.json",
         audit_path=d / "audit" / "audit.json",
+        parity_path=d / "merge_key_parity.json",
+        loadable_path=d / "loadable.json",
     )
     data = json.loads(out.read_text(encoding="utf-8"))
     missing = [name for name, v in (("state.json", data["state"]),
-                                    ("index_stats.json", data["trust"]["tokens_per_second"]),
+                                    ("merge_key_parity.json", data["trust"]["merge_parity"]),
                                     ("audit.json", data["trust"]["audit"])) if v is None]
     print(f"site data: {data['indexed']['n']} datasets, {len(data['wall'])} wall pairs -> {out}")
     if missing:
