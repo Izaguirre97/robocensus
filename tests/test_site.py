@@ -259,7 +259,8 @@ def test_explorer_labels_agent_audits_as_not_human():
     # "audited" appears only inside the guard that removes it from older brand texts
     guard = re.search(r"\n  function honestyGuard\(.*?\n  \}\n", js, re.DOTALL)
     assert guard and "audited" not in js.replace(guard.group(0), "").lower()
-    for name in ("index.html", "brand.json", "views.js", "models.js", "robots.js"):
+    for name in ("index.html", "brand.json", "views.js", "models.js", "robots.js", "session.js",
+                 "data/nexus-mcp-session.json"):
         assert "audited" not in (SITE_DIR / name).read_text().lower(), name
 
 
@@ -275,19 +276,46 @@ def test_explorer_ignores_change_from_text_inputs_and_rescrolls_deep_links():
     assert "if ($(name)) { scrollTo(name); }" in views
 
 
-def test_explorer_contrast_meets_wcag_aa():
-    brand = json.loads((SITE_DIR / "brand.json").read_text())
-    c = brand["colors"]
-    assert site.contrast_ratio(c["text"], c["bg"]) >= 4.5
-    assert site.contrast_ratio(c["muted"], c["bg"]) >= 4.5
-    assert site.contrast_ratio(c["link"], c["bg"]) >= 4.5
-    assert site.contrast_ratio(c["ok"], c["bg"]) >= 4.5
-    assert site.contrast_ratio(c["bad"], c["bg"]) >= 4.5
-    # the brand amber is too light for text on paper (about 1.9:1), so it is only a fill
-    # behind ink text, never a text colour on paper
-    assert site.contrast_ratio(c["accent_text"], c["accent"]) >= 4.5
+# Studio palette (brand/STUDIO.md): canvas, panels, text, secondary, dim text (not Studio's #656B76: too dim), amber.
+STUDIO = {"bg": "#06080B", "surface": "#0B0E13", "surface_2": "#11151C", "text": "#F3F1EC", "muted": "#A2A7B1",
+          "dim": "#7D838E", "accent": "#F5A63C", "amber": "#F5A63C", "amber_hi": "#FFD38E", "amber_lo": "#D97C22",
+          "cool": "#86A6FF"}
+SURFACES = ("bg", "surface", "surface_2", "surface_hi")        # every background a panel or the page uses
+TEXT_COLOURS = ("text", "muted", "dim", "link", "ok", "bad", "accent", "amber_hi")
+
+
+def test_explorer_palette_is_studio():
+    c = json.loads((SITE_DIR / "brand.json").read_text())["colors"]
+    for key, value in STUDIO.items():
+        assert c[key].upper() == value, key
+    assert c["dim"].upper() != "#656B76"
+    # the CSS defaults mirror brand.json (app.js applies brand.json at load; the defaults show before that)
     css = (SITE_DIR / "styles.css").read_text()
-    assert not re.search(r"(?<![-\w])color:\s*var\(--accent\)", css)
+    for key, value in c.items():
+        assert re.search(rf"--{key.replace('_', '-')}:\s*{re.escape(value)};", css, re.IGNORECASE), key
+
+
+def test_explorer_contrast_meets_wcag_aa():
+    """Dark page: every text colour on every surface >= 4.5:1 (AA body text); field borders and the
+    focus ring >= 3:1 (AA non-text UI); dark text on the amber fill >= 4.5:1."""
+    c = json.loads((SITE_DIR / "brand.json").read_text())["colors"]
+    surfaces = [c[s] for s in SURFACES]
+    # panels stay inside the tested range: the lightest panel tone is lighter than every other surface
+    assert all(site.contrast_ratio(c["surface_hi"], "#000000") >= site.contrast_ratio(s, "#000000") for s in surfaces)
+    for fg in TEXT_COLOURS:
+        for bg in SURFACES:
+            assert site.contrast_ratio(c[fg], c[bg]) >= 4.5, (fg, bg, round(site.contrast_ratio(c[fg], c[bg]), 2))
+    for bg in SURFACES:
+        assert site.contrast_ratio(c["field_border"], c[bg]) >= 3, bg
+        assert site.contrast_ratio(c["amber_hi"], c[bg]) >= 3, bg              # the :focus-visible outline
+    assert site.contrast_ratio(c["accent_text"], c["accent"]) >= 4.5
+    assert site.contrast_ratio(c["accent_text"], c["amber_hi"]) >= 4.5        # the amber gradient fill, light end
+    assert site.contrast_ratio(c["accent_text"], c["amber_lo"]) >= 4.5        # and its dark end
+    css = (SITE_DIR / "styles.css").read_text()
+    assert ":focus-visible { outline: 2px solid var(--amber-hi)" in css
+    # the old light page is gone: no ink/paper surface colours left in the stylesheet
+    for old in ("#0B1B2B", "#F6F4EF", "#FBFAF6", "#51606F", "--surface: #FFFFFF"):
+        assert old.lower() not in css.lower(), old
 
 
 def test_cli_site_build_writes_into_site_dir(tmp_path):
@@ -708,7 +736,7 @@ def test_explorer_has_robot_and_model_views():
     assert attrs["robots-count"].get("aria-live") == "polite"
     assert "robots-search" in {d.get("for") for t, d in p.tags if t == "label"}
     scripts = [d.get("src") for t, d in p.tags if t == "script" and d.get("src")]
-    assert scripts == ["app.js", "views.js", "robots.js", "models.js"]   # helpers first, then the views
+    assert scripts == ["app.js", "views.js", "robots.js", "models.js", "session.js"]   # helpers first, then the views
     robots_js = (SITE_DIR / "robots.js").read_text(encoding="utf-8")
     models_js = (SITE_DIR / "models.js").read_text(encoding="utf-8")
     views_js = (SITE_DIR / "views.js").read_text(encoding="utf-8")
@@ -717,7 +745,8 @@ def test_explorer_has_robot_and_model_views():
     assert "data/models.min.json" in models_js and "Model census: not measured yet" in models_js
     assert "Source: " in models_js
     assert "robot=" in views_js and "models" in views_js and "ArrowRight" in views_js
-    for js in (robots_js, models_js, views_js):
+    session_js = (SITE_DIR / "session.js").read_text(encoding="utf-8")
+    for js in (robots_js, models_js, views_js, session_js):
         assert "innerHTML" not in js
 
 

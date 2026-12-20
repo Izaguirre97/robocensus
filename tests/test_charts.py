@@ -93,9 +93,15 @@ def test_robot_type_text_is_escaped():
     assert "<b>&evil" in _texts(svg)
 
 
-def test_brand_colours_match_brand_json():
-    brand = json.loads((ROOT / "site" / "brand.json").read_text(encoding="utf-8"))["colors"]
-    assert (charts.INK, charts.AMBER, charts.PAPER) == (brand["ink"], brand["amber"], brand["paper"])
+def test_readme_chart_colours_keep_their_ink_card_and_contrast():
+    """The charts are README images on their own ink card; the explorer moved to the Studio palette
+    (site/brand.json), which the charts do not follow. Their text and marks still pass contrast on the card."""
+    from robocensus.site import contrast_ratio
+    assert (charts.INK, charts.AMBER, charts.PAPER) == ("#0B1B2B", "#F2A33A", "#F6F4EF")
+    assert contrast_ratio(charts.PAPER, charts.INK) >= 4.5
+    assert contrast_ratio(charts.MUTED, charts.INK) >= 4.5
+    assert contrast_ratio(charts.AMBER, charts.INK) >= 3
+    assert contrast_ratio(charts.NEUTRAL, charts.INK) >= 3
 
 
 @pytest.mark.parametrize(("vmax", "expected"), [(775, [0, 200, 400, 600, 800]), (9, [0, 2.5, 5, 7.5, 10]),

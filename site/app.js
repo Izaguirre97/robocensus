@@ -40,6 +40,13 @@
   api.isNum = isNum;
   api.fmtInt = fmtInt;
   api.getJSON = function (url) { return getJSON(url); };
+  /* A link into the source repository (brand.json repo_url), or null when the URL or the path is not plain. */
+  api.repoLink = function (path, anchor) {
+    var repo = api.brand && api.brand.repo_url;
+    if (typeof repo !== "string" || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repo)) { return null; }
+    if (path && !/^[\w.-]+(\/[\w.-]+)*$/.test(path)) { return null; }
+    return repo + (path ? "/blob/main/" + path : "") + (anchor ? "#" + anchor : "");
+  };
   /* Show one census dataset in the Datasets view (filters cleared, search = its repo id). */
   api.showDataset = function (id) {
     $("filters").reset();
@@ -51,12 +58,12 @@
   /* ---------- brand ---------- */
   function applyBrand(brand) {
     if (!brand) { return; }
+    api.brand = brand;
     var root = document.documentElement.style;
     var c = brand.colors || {};
     Object.keys(c).forEach(function (k) { root.setProperty("--" + k.replace(/_/g, "-"), c[k]); });
     if (brand.fonts) {
-      if (brand.fonts.sans) { root.setProperty("--sans", brand.fonts.sans); }
-      if (brand.fonts.mono) { root.setProperty("--mono", brand.fonts.mono); }
+      ["display", "sans", "mono"].forEach(function (k) { if (brand.fonts[k]) { root.setProperty("--" + k, brand.fonts[k]); } });
     }
     document.querySelectorAll("[data-brand]").forEach(function (node) {
       var v = brand[node.getAttribute("data-brand")];
@@ -102,7 +109,7 @@
       c.setAttribute("r", s === "off" ? "0.3" : "0.36");
       if (s === "on") { c.setAttribute("fill", "var(--amber)"); }
       else if (s === "off") { c.setAttribute("fill", "none"); c.setAttribute("stroke", "var(--paper)"); c.setAttribute("stroke-width", "0.09"); }
-      else { c.setAttribute("fill", "#51606F"); }
+      else { c.setAttribute("fill", "var(--dot-none)"); }
       svg.appendChild(c);
     });
     host.appendChild(svg);

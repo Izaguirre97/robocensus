@@ -5,9 +5,9 @@
 - `camera-fragmentation.svg`: the top robot types by dataset count in `state.camera_naming`,
   datasets vs distinct camera-key sets, and the share of same-robot pairs whose keys differ.
 
-Every number comes from `data/state.json`; a missing one says "not measured yet". Brand colours from
-`site/brand.json`: paper text and amber marks on an ink card (contrast checked: paper 15.8:1, amber
-8.4:1, neutral bars 6.1:1, muted text 8.3:1 on ink).
+Every number comes from `data/state.json`; a missing one says "not measured yet". Colours: paper text and
+amber marks on an ink card, the README images' own palette (the explorer moved to the Studio palette in
+`site/brand.json`); contrast checked: paper 15.8:1, amber 8.4:1, neutral bars 6.1:1, muted text 8.3:1 on ink.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from typing import Any
 
 from robocensus.docfill import MISSING, fmt
 
-INK, AMBER, PAPER = "#0B1B2B", "#F2A33A", "#F6F4EF"  # site/brand.json
+INK, AMBER, PAPER = "#0B1B2B", "#F2A33A", "#F6F4EF"  # the README charts' ink card
 MUTED = "#A9B4C0"      # secondary text on ink
 NEUTRAL = "#8A9BAD"    # context bars on ink
 TRACK = "#22364A"      # bar tracks and gridlines, one step off the ink surface
