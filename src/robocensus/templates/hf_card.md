@@ -14,7 +14,9 @@ census = pq.read_table("{{card.file}}")
 
 With the `datasets` library: `load_dataset("parquet", data_files="{{card.file}}", split="train")`.
 
-## How it was built
+<!--if:card.hub_rows-->A second config, `hub`, holds the whole Hub: one row per LeRobot dataset listed ({{card.hub_rows}} rows, `{{card.hub_file}}`), read from `meta/info.json` alone, with no labels. `loads_meta` is true for {{card.hub_loads}} of them. Columns: {{card.hub_columns}}. `cameras` and `feature_hashes` are JSON strings. Load it with `load_dataset("parquet", data_files="{{card.hub_file}}", split="train")`.
+
+<!--end-->## How it was built
 
 1. **Listing, public Hub API.** Every dataset tagged `LeRobot` was listed without a token: {{state.listing.listed}} datasets on {{state.generated_from.harvested_at}}.
 2. **Facts, decided by code.** For each dataset in the census, code read `meta/info.json`, the tasks file, the README and whether a stats file exists, at the commit stored in `revision`. Robot type, fps, cameras, dimensions, episodes, frames, the declared license and `features_merge_key` come from those files. No language model touches these columns.

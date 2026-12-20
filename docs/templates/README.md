@@ -52,7 +52,7 @@ RoboCensus read `config.json` and `train_config.json` of the {{models.totals.con
 Robot datasets on the Hub look alike but do not combine. lerobot 0.7.1 trains on one dataset at a time, and merging two datasets needs the same fps, robot type and identical features. You find out at training time.
 
 - **{{state.camera_naming.same_robot_pairs_differ.pct}} %** of same-robot dataset pairs use different camera keys ({{state.camera_naming.same_robot_pairs_differ.k}} of {{state.camera_naming.same_robot_pairs_differ.n}} pairs, [state.json](data/state.json)). Same arm, same task, and still no merge.
-- RoboCensus records the merge key of every readable dataset: **{{state.merge.with_merge_partner.pct}} %** ({{state.merge.with_merge_partner.k}} of {{state.merge.with_merge_partner.n}}) have at least one merge partner in the census. `robocensus partners <your dataset>` lists them and prints the merge recipe.
+- RoboCensus records the merge key of every dataset lerobot can read: across the whole Hub, **{{hub.totals.merge_now.with_partner.pct}} %** ({{hub.totals.merge_now.with_partner.n}} of {{hub.totals.merge_now.datasets}}) have at least one merge partner, but only **{{hub.totals.merge_now.with_partner_other_owner.pct}} %** have one from another owner. `robocensus partners <your dataset>` lists them and prints the merge recipe.
 - Of the readable v3.x datasets with no merge partner, **{{state.merge.rename_only.no_partner_rename_only_of_no_partner.pct}} %** ({{state.merge.rename_only.no_partner_rename_only_of_no_partner.k}} of {{state.merge.rename_only.no_partner_rename_only_of_no_partner.n}}) differ from a group of at least {{state.merge.rename_only.min_group}} datasets only in their camera key names ([rule](data/state.json)). lerobot 0.7.1 has no rename operation; `robocensus fix` renames the camera keys on a local copy ([Fix a dataset so it merges](#fix-a-dataset-so-it-merges)).
 <!--if:duplicates.totals.redundant_copies-->- Some of it is the same data uploaded twice. At least **{{duplicates.totals.redundant_copies}}** readable datasets are byte-identical copies of another one ({{duplicates.totals.identical_groups}} groups, {{duplicates.totals.cross_owner_groups}} of them across different owners; same data file hashes on the Hub, [duplicates.json](data/duplicates.json)). `partners` and `mix` keep one copy, so a mix does not count the same episodes twice.
 <!--end-->
@@ -267,7 +267,7 @@ uv run robocensus audit score      # data/audit/audit.json + audit.md
 uv run robocensus site build
 
 # 5. Hugging Face dataset folder and the README charts (nothing is uploaded)
-uv run robocensus export-hf --out hf/     # hf/data/census.parquet + hf/README.md
+uv run robocensus export-hf --out hf/     # hf/data/census.parquet (labeled slice), hf/data/hub.parquet (whole Hub) + hf/README.md
 uv run robocensus charts --out docs/img/
 ```
 

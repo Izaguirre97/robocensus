@@ -178,9 +178,11 @@ def test_card_yaml_header_parses(tmp_path):
     assert header["pretty_name"] == "RoboCensus"
     assert header["task_categories"] == ["robotics"]
     assert header["tags"] == ["lerobot", "robotics", "dataset-census", "metadata"]
-    assert header["size_categories"] == ["1K<n<10K"]
+    assert header["size_categories"] == ["10K<n<100K"]
     assert header["configs"] == [{"config_name": "default",
-                                  "data_files": [{"split": "train", "path": "data/census.parquet"}]}]
+                                  "data_files": [{"split": "train", "path": "data/census.parquet"}]},
+                                 {"config_name": "hub",
+                                  "data_files": [{"split": "train", "path": "data/hub.parquet"}]}]
 
 
 def test_card_has_no_placeholders_and_numbers_from_state(tmp_path):
@@ -237,3 +239,43 @@ def test_audit_numbers_come_from_the_audit_file():
     assert "Camera roles correct: not measured yet" in note
     assert "50 answered of 60, seed 7, 2026-12-21" in note
     assert "not measured yet" in export_hf.audit_note(None)
+
+
+# --------------------------------------------------------------------------- whole-Hub config
+
+HUB_ROWS = [
+    {"repo_id": "z/one", "revision": "abc", "loads_meta": True, "error": None, "codebase_version": "v3.0",
+     "robot_type": "so_follower", "fps": 30, "total_episodes": 5, "total_frames": 500,
+     "cameras": {"observation.images.front": [480, 640, 3]}, "state_dim": 6, "action_dim": 6,
+     "features_merge_key": "k1", "feature_hashes": {"action": "h1"}, "m": False, "kc": "k1", "kn": "k1",
+     "downloads": 7, "license": "mit", "last_modified": "2026-12-01T00:00:00Z"},
+    {"repo_id": "y/gated", "revision": None, "loads_meta": False, "error": "gated", "codebase_version": None,
+     "robot_type": None, "fps": None, "total_episodes": None, "total_frames": None, "cameras": None,
+     "state_dim": None, "action_dim": None, "features_merge_key": None, "feature_hashes": None, "m": None,
+     "kc": None, "kn": None, "downloads": 0, "license": None, "last_modified": None},
+]
+
+
+def test_hub_config_holds_every_scan_row_without_internal_keys(tmp_path):
+    from robocensus import hubscan
+    data = _data_dir(tmp_path, RECORDS)
+    hubscan.write_rows(data / "hub" / "hub-facts.jsonl.gz", HUB_ROWS)
+    summary = export_hf.export(data, tmp_path / "hf")
+    table = pq.read_table(tmp_path / "hf" / "data" / "hub.parquet")
+    assert summary["hub_rows"] == table.num_rows == 2
+    assert not {"m", "kc", "kn"} & set(table.column_names)
+    rows = {r["repo_id"]: r for r in table.to_pylist()}
+    assert json.loads(rows["z/one"]["cameras"]) == {"observation.images.front": [480, 640, 3]}
+    assert rows["z/one"]["fps"] == 30.0 and rows["y/gated"]["error"] == "gated"
+    card = Path(summary["card"]).read_text(encoding="utf-8")
+    header = parse_front_matter(card)
+    assert [c["config_name"] for c in header["configs"]] == ["default", "hub"]
+    assert "2 rows" in card and "data/hub.parquet" in card
+
+
+def test_no_hub_file_means_one_config(tmp_path):
+    summary = export_hf.export(_data_dir(tmp_path, RECORDS), tmp_path / "hf")
+    assert summary["hub_rows"] is None
+    assert not (tmp_path / "hf" / "data" / "hub.parquet").exists()
+    header = parse_front_matter(Path(summary["card"]).read_text(encoding="utf-8"))
+    assert [c["config_name"] for c in header["configs"]] == ["default"]

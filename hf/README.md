@@ -9,12 +9,16 @@ tags:
 - dataset-census
 - metadata
 size_categories:
-- 1K<n<10K
+- 10K<n<100K
 configs:
 - config_name: default
   data_files:
   - split: train
     path: data/census.parquet
+- config_name: hub
+  data_files:
+  - split: train
+    path: data/hub.parquet
 ---
 
 # RoboCensus
@@ -31,6 +35,8 @@ census = pq.read_table("data/census.parquet")
 ```
 
 With the `datasets` library: `load_dataset("parquet", data_files="data/census.parquet", split="train")`.
+
+A second config, `hub`, holds the whole Hub: one row per LeRobot dataset listed (90,884 rows, `data/hub.parquet`), read from `meta/info.json` alone, with no labels. `loads_meta` is true for 88,584 of them. Columns: `repo_id`, `revision`, `loads_meta`, `error`, `codebase_version`, `robot_type`, `fps`, `total_episodes`, `total_frames`, `cameras`, `state_dim`, `action_dim`, `features_merge_key`, `feature_hashes`, `downloads`, `license`, `last_modified`. `cameras` and `feature_hashes` are JSON strings. Load it with `load_dataset("parquet", data_files="data/hub.parquet", split="train")`.
 
 ## How it was built
 

@@ -50,7 +50,7 @@ RoboCensus read `config.json` and `train_config.json` of the 6,000 most download
 Robot datasets on the Hub look alike but do not combine. lerobot 0.7.1 trains on one dataset at a time, and merging two datasets needs the same fps, robot type and identical features. You find out at training time.
 
 - **89.6 %** of same-robot dataset pairs use different camera keys (580,043 of 647,127 pairs, [state.json](data/state.json)). Same arm, same task, and still no merge.
-- RoboCensus records the merge key of every readable dataset: **70.0 %** (2,562 of 3,658) have at least one merge partner in the census. `robocensus partners <your dataset>` lists them and prints the merge recipe.
+- RoboCensus records the merge key of every dataset lerobot can read: across the whole Hub, **93.2 %** (61,340 of 65,794) have at least one merge partner, but only **58.4 %** have one from another owner. `robocensus partners <your dataset>` lists them and prints the merge recipe.
 - Of the readable v3.x datasets with no merge partner, **21.6 %** (96 of 445) differ from a group of at least 5 datasets only in their camera key names ([rule](data/state.json)). lerobot 0.7.1 has no rename operation; `robocensus fix` renames the camera keys on a local copy ([Fix a dataset so it merges](#fix-a-dataset-so-it-merges)).
 - Some of it is the same data uploaded twice. At least **44** readable datasets are byte-identical copies of another one (40 groups, 26 of them across different owners; same data file hashes on the Hub, [duplicates.json](data/duplicates.json)). `partners` and `mix` keep one copy, so a mix does not count the same episodes twice.
 
@@ -258,7 +258,7 @@ uv run robocensus audit score      # data/audit/audit.json + audit.md
 uv run robocensus site build
 
 # 5. Hugging Face dataset folder and the README charts (nothing is uploaded)
-uv run robocensus export-hf --out hf/     # hf/data/census.parquet + hf/README.md
+uv run robocensus export-hf --out hf/     # hf/data/census.parquet (labeled slice), hf/data/hub.parquet (whole Hub) + hf/README.md
 uv run robocensus charts --out docs/img/
 ```
 

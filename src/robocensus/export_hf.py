@@ -19,6 +19,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from robocensus import hubscan
 from robocensus.audit import load_jsonl
 from robocensus.docfill import render
 from robocensus.harvest import MAX_EXCERPT, MAX_TASKS
@@ -26,6 +27,18 @@ from robocensus.harvest import MAX_EXCERPT, MAX_TASKS
 RECORDS_FILE = "census.jsonl"
 SLICE_FILE = "slice.jsonl"
 PARQUET_REL = "data/census.parquet"
+HUB_REL = "data/hub.parquet"
+HUB_FACTS = Path("hub") / "hub-facts.jsonl.gz"
+# One row per listed dataset from the Hub-wide scan (meta/info.json only). The scan's internal keys
+# (m, kc, kn: conversion markers and alternative merge keys) stay out of the public table.
+HUB_COLUMNS: tuple[tuple[str, pa.DataType, bool], ...] = (
+    ("repo_id", pa.string(), False), ("revision", pa.string(), False), ("loads_meta", pa.bool_(), False),
+    ("error", pa.string(), False), ("codebase_version", pa.string(), False), ("robot_type", pa.string(), False),
+    ("fps", pa.float64(), False), ("total_episodes", pa.int64(), False), ("total_frames", pa.int64(), False),
+    ("cameras", pa.string(), True), ("state_dim", pa.int64(), False), ("action_dim", pa.int64(), False),
+    ("features_merge_key", pa.string(), False), ("feature_hashes", pa.string(), True),
+    ("downloads", pa.int64(), False), ("license", pa.string(), False), ("last_modified", pa.string(), False),
+)
 CARD_TEMPLATE = Path(__file__).with_name("templates") / "hf_card.md"
 LINKS_REL = "docs/templates/links.json"
 SOURCES = {
@@ -152,13 +165,29 @@ def size_category(n_rows: int) -> str:
     return "n>10M"
 
 
-def card_header(n_rows: int) -> str:
+def card_header(n_rows: int, hub_rows: int | None = None) -> str:
     """YAML front matter of the dataset card (block style, the subset the Hub documents)."""
     lines = ["---", "license: apache-2.0", "pretty_name: RoboCensus", "task_categories:", "- robotics", "tags:"]
     lines += [f"- {tag}" for tag in ("lerobot", "robotics", "dataset-census", "metadata")]
-    lines += ["size_categories:", f"- {size_category(n_rows)}", "configs:", "- config_name: default",
-              "  data_files:", "  - split: train", f"    path: {PARQUET_REL}", "---"]
-    return "\n".join(lines) + "\n"
+    lines += ["size_categories:", f"- {size_category(max(n_rows, hub_rows or 0))}", "configs:",
+              "- config_name: default", "  data_files:", "  - split: train", f"    path: {PARQUET_REL}"]
+    if hub_rows is not None:
+        lines += ["- config_name: hub", "  data_files:", "  - split: train", f"    path: {HUB_REL}"]
+    return "\n".join([*lines, "---"]) + "\n"
+
+
+def hub_table(rows: Sequence[Mapping[str, Any]]) -> pa.Table:
+    """The Hub-wide scan rows as a flat table (JSON strings for the nested columns)."""
+    def cell(value: Any, typ: pa.DataType, as_json: bool) -> Any:
+        if value is None:
+            return None
+        if as_json:
+            return json.dumps(value, sort_keys=True, ensure_ascii=False)
+        return float(value) if typ == pa.float64() else value
+
+    ordered = sorted(rows, key=lambda r: str(r.get("repo_id")))
+    return pa.table({name: pa.array([cell(r.get(name), typ, as_json) for r in ordered], type=typ)
+                     for name, typ, as_json in HUB_COLUMNS})
 
 
 def _type_name(t: pa.DataType) -> str:
@@ -227,6 +256,9 @@ def card_sources(data_dir: Path, records: Sequence[Mapping[str, Any]], table: pa
         "max_tasks": MAX_TASKS,
         "max_excerpt": MAX_EXCERPT,
         "file": PARQUET_REL,
+        "hub_rows": None,
+        "hub_file": HUB_REL,
+        "hub_columns": ", ".join(f"`{name}`" for name, _, _ in HUB_COLUMNS),
     }
     return sources
 
@@ -235,27 +267,43 @@ def render_card(sources: dict[str, Any], template: str | None = None) -> str:
     body = render(template if template is not None else CARD_TEMPLATE.read_text(encoding="utf-8"), sources)
     if "{{" in body:
         raise ValueError("dataset card: unknown placeholder left")
-    return card_header(int(sources["card"]["rows"])) + "\n" + body
+    hub_rows = sources["card"].get("hub_rows")
+    return card_header(int(sources["card"]["rows"]), None if hub_rows is None else int(hub_rows)) + "\n" + body
 
 
 def export(data_dir: Path, out: Path) -> dict[str, Any]:
     """Write the parquet file and the card; return a short summary."""
     records = load_jsonl(data_dir / RECORDS_FILE)
     table = to_table(records, load_strata(data_dir / SLICE_FILE))
-    card = render_card(card_sources(data_dir, records, table))
+    hub_path = data_dir / HUB_FACTS
+    hub = hub_table(hubscan.read_rows(hub_path)) if hub_path.is_file() else None
+    sources = card_sources(data_dir, records, table)
+    if hub is not None:
+        sources["card"] = {**sources["card"], "hub_rows": hub.num_rows,
+                           "hub_loads": sum(1 for v in hub.column("loads_meta").to_pylist() if v)}
+    card = render_card(sources)
     parquet = out / PARQUET_REL
     parquet.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, parquet, compression="zstd")
+    hub_parquet = out / HUB_REL
+    if hub is not None:
+        pq.write_table(hub, hub_parquet, compression="zstd")
+    elif hub_parquet.exists():
+        hub_parquet.unlink()  # a stale file from an earlier export would contradict the card
     (out / "README.md").write_text(card, encoding="utf-8")
     return {"rows": table.num_rows, "columns": table.num_columns, "parquet": str(parquet),
             "parquet_bytes": parquet.stat().st_size, "card": str(out / "README.md"),
+            "hub_rows": None if hub is None else hub.num_rows, "hub_parquet": str(hub_parquet),
+            "hub_bytes": hub_parquet.stat().st_size if hub is not None else None,
             "not_measured": card.count("not measured yet")}
 
 
 def _cmd(args: argparse.Namespace) -> int:
     summary = export(Path(args.data_dir), Path(args.out))
+    hub = (f", {summary['hub_parquet']} ({summary['hub_rows']:,} Hub scan rows, {summary['hub_bytes']:,} bytes)"
+           if summary["hub_rows"] is not None else "")
     print(f"wrote {summary['parquet']} ({summary['rows']:,} rows, {summary['columns']} columns, "
-          f"{summary['parquet_bytes']:,} bytes) and {summary['card']} "
+          f"{summary['parquet_bytes']:,} bytes){hub} and {summary['card']} "
           f"({summary['not_measured']} values not measured yet). Nothing was uploaded.")
     return 0
 
