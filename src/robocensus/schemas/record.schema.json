@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robocensus.local/schemas/record.schema.json",
+  "title": "RoboCensus LLM-normalized record (validated)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repo_id", "task_canonical", "task_status", "skill", "objects", "camera_roles",
+               "embodiment", "flags", "served_model", "rejected_fields"],
+  "properties": {
+    "repo_id": {"type": "string", "minLength": 3, "pattern": "^[^/\\s]+/[^/\\s]+$"},
+    "task_canonical": {"type": ["string", "null"], "minLength": 1, "maxLength": 120},
+    "task_status": {"enum": ["usable", "uninformative", "multi"]},
+    "skill": {"enum": ["pick_place", "push", "open_close", "insert", "fold", "pour", "stack", "wipe",
+                       "handover", "navigate", "other"]},
+    "objects": {"type": "array", "maxItems": 10, "items": {"type": "string", "minLength": 1, "maxLength": 40}},
+    "camera_roles": {"type": "object", "additionalProperties": {"enum": ["wrist", "scene", "unknown"]}},
+    "embodiment": {"type": ["string", "null"], "maxLength": 60},
+    "flags": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 80}},
+    "served_model": {"type": "string"},
+    "rejected_fields": {"type": "array", "items": {"type": "string"}}
+  },
+  "allOf": [
+    {"if": {"properties": {"task_status": {"const": "uninformative"}}},
+     "then": {"properties": {"task_canonical": {"type": "null"}}}},
+    {"if": {"properties": {"task_status": {"enum": ["usable", "multi"]}}},
+     "then": {"properties": {"task_canonical": {"type": "string"}}}}
+  ]
+}

@@ -1,0 +1,68 @@
+# RoboCensus (robocensus): do the datasets of a Mix really load with lerobot 0.7.1?
+# Opens LeRobotDatasetMetadata + one frame per dataset (streaming, else episode 0) and uploads
+# loadable.json. No secrets. CPU only. Runtime capped by --budget (15 min) and the job timeout.
+name: verify-mix
+on:
+  workflow_dispatch:
+    inputs:
+      repo_ids:
+        description: "comma or space separated repo ids (empty = scripts/verify_repos.txt)"
+        default: ""
+      max:
+        description: "max datasets (hard cap 40)"
+        default: "15"
+  push:
+    paths:
+      - scripts/verify_loadable.py
+      - scripts/verify_repos.txt
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install lerobot 0.7.1 (CPU torch)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q --upgrade pip
+          python -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q "lerobot[dataset]==0.7.1"
+          python -c "import importlib.metadata as m; print('lerobot', m.version('lerobot'), 'torch', m.version('torch'))"
+      - name: Verify loadable
+        env:
+          REPO_IDS: ${{ inputs.repo_ids }}
+          MAX: ${{ inputs.max || '15' }}
+        run: |
+          if [ -n "$REPO_IDS" ]; then
+            python scripts/verify_loadable.py --repo-ids "$REPO_IDS" --max "$MAX" --budget 900 --out loadable.json
+          else
+            python scripts/verify_loadable.py --repo-ids-file scripts/verify_repos.txt --max "$MAX" --budget 900 --out loadable.json
+          fi
+      - name: Summary
+        if: always()
+        run: |
+          [ -f loadable.json ] || exit 0
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("loadable.json"))
+          print(f"### Loadable with lerobot {r['lerobot_version']} on {r['date']}: {r['passed']}/{r['checked']}")
+          print("| repo_id | ok | method | seconds | error |\n|---|---|---|---|---|")
+          for x in r["results"]:
+              err = (x.get("error") or "").replace("|", "/")[:160]
+              print(f"| {x['repo_id']} | {x['ok']} | {x.get('method')} | {x.get('seconds')} | {err} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loadable
+          path: loadable.json
+          if-no-files-found: warn

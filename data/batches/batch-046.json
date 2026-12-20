@@ -1,0 +1,533 @@
+{
+ "answer_path": "answers/batch-046.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-046",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.left_gripper": [
+     720,
+     1280,
+     3
+    ],
+    "observation.images.right_gripper": [
+     720,
+     1280,
+     3
+    ],
+    "observation.images.zed_left": [
+     1080,
+     1920,
+     3
+    ],
+    "observation.images.zed_right": [
+     1080,
+     1920,
+     3
+    ]
+   },
+   "card_excerpt": "# Pi Atlas Full — reviewed annotations (LeRobot v2.1)\n\n3365 episodes, 1906009 frames, 17.65 hours,\n89 task prompts at 30 Hz; recordings 2026-10-23 through 2026-11-20.\n\nThe final timing case has been reviewed by the user and restored with its approved pick/give segments and exact outer episode timestamps. All original 3,201 episodes and the 164 newer recordings are now included. The previous 3,364 episode IDs, samples and corrected labels remain unchanged; the final episode is appended as ID 3364. Drop/review labels and unknown outcomes do not exclude recordings. Existing sensor-validity masks retain their meaning.\n\n`task_index` is frame-specific: an episode can contain multiple corrected subtasks.\nExisting episode IDs are unchanged; restored episodes start at ID 3364.\n`meta/episode_id_map.jsonl` includes `previous_release_episode_index` for the immediately\npreceding release. `source.previous_episode_index` retains the original pre-review ID.\nThe immutable base release is `bbf198939c36ffdb0b2fd35819229ebdb9664b83`; the new release tag is `restored-20261121-152608`.\nUnchanged RGB/depth/native media are reused byte-for-byte; no existing media were re-encoded.\n\n## Per frame (30 Hz)\n\n| key | shape | notes |\n|---|---|---|\n| observation.images.zed_left / zed_right | 1080×1920×3 | ZED 2i head stereo, rectified |\n| observation.images.left_gripper / right_gripper | 720×1280×3 | wrist cameras, not undistorted |\n| observation.state | 37 | joints (rad), grippers (0 closed, 1 open), EE pos",
+   "license_declared": "apache-2.0",
+   "repo_id": "adityx23/Pi-Atlas-Full",
+   "robot_type": "yor",
+   "tasks": [
+    "put the eggplant on the plate",
+    "explore",
+    "open microwave",
+    "Place the Red Chili in the Basket using the right arm",
+    "Place the Red Chili in the Basket using the right arm v2",
+    "Place the Eggplant on the Plate using the right arm",
+    "Place the Red Chili on the Plate using the right arm",
+    "grab the soda",
+    "close the fridge",
+    "open the fridge",
+    "go to the basket in the workshop",
+    "go to the table in the living room",
+    "place the eggplant on the table in the living room",
+    "pick up the eggplant",
+    "place the eggplant in the basket",
+    "pick up the eggplant from the basket",
+    "open fridge",
+    "pick soda",
+    "close fridge",
+    "place soda"
+   ]
+  },
+  {
+   "cameras": {
+    "image": [
+     256,
+     256,
+     3
+    ],
+    "wrist_image": [
+     256,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\nThis dataset combines four individual Libero datasets: Libero-Spatial, Libero-Object, Libero-Goal and Libero-10. \nAll datasets were taken from [here](https://huggingface.co/datasets/openvla/modified_libero_rlds) and converted into LeRobot format.\n\n- **Homepage:** https://libero-project.github.io\n- **Paper:** https://arxiv.org/abs/2306.03310\n- **License:** CC-BY 4.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"panda\",\n    \"total_episodes\": 1693,\n    \"total_frames\": 273465,\n    \"total_tasks\": 40,\n    \"total_videos\": 0,\n    \"total_chunks\": 2,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:1693\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                256,\n                256,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ]\n        },\n        \"wrist_image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                256,\n                256,\n                3\n            ],\n            \"names\": [\n                \"height\",\n        ",
+   "license_declared": "cc-by-4.0",
+   "repo_id": "physical-intelligence/libero",
+   "robot_type": "panda",
+   "tasks": [
+    "put the white mug on the left plate and put the yellow and white mug on the right plate",
+    "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+    "put the yellow and white mug in the microwave and close it",
+    "turn on the stove and put the moka pot on it",
+    "put both the alphabet soup and the cream cheese box in the basket",
+    "put both the alphabet soup and the tomato sauce in the basket",
+    "put both moka pots on the stove",
+    "put both the cream cheese box and the butter in the basket",
+    "put the black bowl in the bottom drawer of the cabinet and close it",
+    "pick up the book and place it in the back compartment of the caddy",
+    "put the bowl on the plate",
+    "put the wine bottle on the rack",
+    "open the top drawer and put the bowl inside",
+    "put the cream cheese in the bowl",
+    "put the wine bottle on top of the cabinet",
+    "push the plate to the front of the stove",
+    "turn on the stove",
+    "put the bowl on the stove",
+    "put the bowl on top of the cabinet",
+    "open the middle drawer of the cabinet"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.fish0": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.fish1": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.zed": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# ICL Dataset\n\nBimanual robot manipulation data collected by human teleoperation on the **YOR** robot,\nin **LeRobot v2.1** format.\n\n**3,149 episodes · 2,385,871 frames · 22.1 hours · 36 tasks · 3 camera views**\n\nEach episode is a single teleoperated attempt at a manipulation task, recorded at 30 fps\nwith synchronised proprioception, commanded actions and three camera streams.\n\n---\n\n## ⚠️ Read this before training on it\n\n**This dataset contains failures, trimmed successes and unusable episodes, mixed in with\nthe training set.** They are not separated on disk — every episode lives in the same\n`data/` and `videos/` directories, distinguished by three boolean flags.\n\n| flag | meaning |\n|---|---|\n| `success` | the robot achieved the task |\n| `valid` | a usable recording — `false` means nothing meaningful happens in it |\n| **`keep`** | **in the balanced training set — this is the filter you want** |\n\n| `success` | `valid` | `keep` | episodes | frames | what it is |\n|:---:|:---:|:---:|---:|---:|---|\n| ✅ | ✅ | ✅ | 2,134 | 1,353,948 | the training set |\n| ✅ | ✅ | ❌ | 581 | 715,851 | real successes, cut only to balance their task |\n| ❌ | ✅ | ❌ | 329 | 268,438 | genuine attempt, goal not achieved |\n| ❌ | ❌ | ❌ | 105 | 47,634 | not a usable demonstration |\n\nThose four rows are the only combinations that occur. `keep` implies `success` and\n`valid`, so one test is enough:\n\n```python\nfrom datasets import load_dataset\n\nds = load_dataset(\"adityx23/icl-dataset\", split=\"train\")\n\n# the balanced ",
+   "license_declared": null,
+   "repo_id": "adityx23/icl-dataset",
+   "robot_type": "yor",
+   "tasks": [
+    "assemble the two gears",
+    "clean the plate",
+    "hit the yellow cube with the mallet using the left arm",
+    "hit the yellow cube with the mallet using the right arm",
+    "open the gatorade bottle",
+    "open the notebook",
+    "pass the red chilli from the left arm to the right arm",
+    "pass the red chilli from the right arm to the left arm",
+    "pass the salt shaker from the left arm to the right arm",
+    "pass the salt shaker from the right arm to the left arm",
+    "pass the yellow cube from the left arm to the right arm",
+    "pass the yellow cube from the right arm to the left arm",
+    "pick up the eggplant and place it on the plate with the left arm",
+    "pick up the eggplant and place it on the plate with the right arm",
+    "pick up the orange cube and place it in the box with the left arm on a cluttered table",
+    "pick up the orange cube and place it on the plate with the left arm on an uncluttered table",
+    "pick up the orange cube and place it in the box with the right arm on a cluttered table",
+    "pick up the orange cube and place it on the plate with the right arm on an uncluttered table",
+    "pick up the pumpkin and place it on the plate with the left arm",
+    "pick up the pumpkin and place it on the plate with the right arm"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.primary": [
+     160,
+     256,
+     3
+    ],
+    "observation.images.secondary": [
+     160,
+     256,
+     3
+    ],
+    "observation.images.wrist": [
+     160,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "# DROID (filtered) — LeRobot v2.1\n\nA filtered subset of the [DROID](https://droid-dataset.github.io/) robot manipulation\ndataset, converted to the [LeRobot](https://github.com/huggingface/lerobot) v2.1 format.\n\n## Summary\n\n| Field            | Value                                              |\n|------------------|----------------------------------------------------|\n| Codebase version | v2.1                                               |\n| Robot            | Franka (7-DoF, EEF-delta control)                  |\n| FPS              | 15                                                 |\n| Episodes         | 91,070                                             |\n| Frames           | 24,442,634                                         |\n| Tasks            | 31,308                                             |\n| Videos           | 273,210 (3 camera views per episode)              |\n| Chunks           | 92 (chunk size 1000)                               |\n\n## Features\n\n- **Cameras** (3× `160×256×3`, h264): `observation.images.primary` (exterior),\n  `observation.images.secondary` (exterior), `observation.images.wrist`.\n- **`action`**: 7-D `[x, y, z, roll, pitch, yaw, gripper]` end-effector **delta**,\n  pre-normalized to ~`[-1, 1]` (gripper `[0, 1]`). An `absolute_action` (also 7-D) is\n  present but unused.\n- **`observation.state`**: 8-D (index 6 = pad, index 7 = gripper).\n- **Language**: task text via `task_index` → `meta/tasks.jsonl`.\n\n`meta/stats.json` carries per-feature `min/max/m",
+   "license_declared": "mit",
+   "repo_id": "periphanes/droid_filter_lerobot",
+   "robot_type": "Franka",
+   "tasks": [
+    "",
+    "\nPut a rubber band around the cup",
+    " Close the top drawer of the kitchen unit",
+    "Add a fourth tile to the word",
+    "Add a new letter tile to the end of the word",
+    "Add a tile with the letter T at the end of the word sequence",
+    "Add one letter to the aligned word",
+    "Add one more letter to the assembled word",
+    "Adjust the desk lamp",
+    "Adjust the lamp upwards",
+    "Adjust the lamp.",
+    "After using the yellow towel to wipe the table, place the green block and the brown and pink dolls next to it. Next, place the brown and green dolls on the stove. Next, place the beige doll on the yellow towel. Finally, place the yellow and green blocks on the stove.",
+    "Align 3 letters in a straight line",
+    "Align all the black objects in a straight line.",
+    "Align four letter tiles at the top.",
+    "Align one of the things in the box with the other thing on the left side of the tray",
+    "Align the blocks in a straight line",
+    "Align the blocks on the table",
+    "Align the blue and orange legos together then put the purple legos on top of the blue and orange legos",
+    "Align the blue towel with the plate"
+   ]
+  },
+  {
+   "cameras": {
+    "robot0_agentview_left_image": [
+     128,
+     128,
+     3
+    ],
+    "robot0_agentview_right_image": [
+     128,
+     128,
+     3
+    ],
+    "robot0_eye_in_hand_image": [
+     128,
+     128,
+     3
+    ]
+   },
+   "card_excerpt": "# RoboCasa in LeRobot Format\n\nThis repository provides 68,598 simulated robot demonstration episodes from [RoboCasa](https://robocasa.ai/) in LeRobot v2.1 format. The episodes are organized into 25 subsets, each of which can be downloaded independently and loaded with a LeRobot v2.1-compatible loader.\n\nThe accompanying episode mapping identifies the source trajectories referenced by the atomic-action annotations in [RoboAtom](https://huggingface.co/datasets/InternRobotics/RoboAtom). The Hub preview features all 89 episodes from the navigation subset used in the download example below.\n\n## Usage\n\nDownload one task:\n\n```bash\nhf download yuanxuewei/lerobot_robocasa \\\n  --repo-type dataset \\\n  --include 'mbi6011svy2zb436wsf2hhc337aduwmw/**' \\\n  --local-dir ./lerobot_robocasa\n```\n\nUse the downloaded task folder (the one containing `data/`, `meta/`, and `videos/`) as the root for a LeRobot v2.1-compatible loader.\n\n```bibtex\n@misc{wei2026roboatomlargescaleatomicactionsupervision,\n      title={RoboAtom: Large-scale Atomic-Action Supervision for Robot Learning},\n      author={Xueyuan Wei and Xuanxu Wang and Xudong Li and Yuping He and Wanshui Gan and Jiaqi Peng and Wenqi Guo and Jianjun Zhou and Junting Dong and Chunhua Shen and Haoyu Guo and Mulin Yu and Tao Lu},\n      year={2026},\n      eprint={2610.40207},\n      archivePrefix={arXiv},\n      primaryClass={cs.RO},\n      url={https://arxiv.org/abs/2610.40207},\n}\n```",
+   "license_declared": null,
+   "repo_id": "yuanxuewei/lerobot_robocasa",
+   "robot_type": "piper",
+   "tasks": [
+    "navigate to the coffee machine",
+    "navigate to the toaster",
+    "navigate to the shelves",
+    "navigate to the stove",
+    "navigate to the microwave",
+    "navigate to the oven",
+    "navigate to the range hood",
+    "navigate to the dishwasher",
+    "navigate to the sink",
+    "navigate to the fridge"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.depth.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.depth.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.depth.right_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.rgb.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.rgb.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.rgb.right_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.seg_instance_id.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.seg_instance_id.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.seg_instance_id.right_wrist": [
+     480,
+     480,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"R1Pro\",\n    \"total_episodes\": 10000,\n    \"total_frames\": 119094660,\n    \"total_tasks\": 50,\n    \"total_videos\": 90000,\n    \"chunks_size\": 10000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:10000\"\n    },\n    \"data_path\": \"data/task-{episode_chunk:04d}/episode_{episode_index:08d}.parquet\",\n    \"video_path\": \"videos/task-{episode_chunk:04d}/{video_key}/episode_{episode_index:08d}.mp4\",\n    \"metainfo_path\": \"meta/episodes/task-{episode_chunk:04d}/episode_{episode_index:08d}.json\",\n    \"annotation_path\": \"annotations/task-{episode_chunk:04d}/episode_{episode_index:08d}.json\",\n    \"features\": {\n        \"observation.images.rgb.left_wrist\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                480,\n                480,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 30.0,\n                \"video.height\": 480,\n                \"video.width\": 480,\n                \"video.channels\": 3,\n                \"video.codec\": \"libx265\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_ma",
+   "license_declared": "mit",
+   "repo_id": "Dario-Shit4/behavior-1k_2025-challenge-demos",
+   "robot_type": "R1Pro",
+   "tasks": [
+    "Turn on the radio receiver that's on the table in the living room.",
+    "Put the three can of soda from the living room inside the tash can in the kitchen.",
+    "Place each of the two pumpkins and all three candles from the living room inside a cabinet in the living room (use any cabinet), then make sure every cabinet is closed, and position the cauldron so it is next to a table in the living room.",
+    "From the breakfast table in the kitchen, move both pizzas - keeping each on its plate - into the same refrigerator, put both bowls into one sink, and make sure the refrigerator is closed.",
+    "Open the kitchen cabinet, take out the two hinged jars, open them, place exactly two cooked bratwursts from the chopping board on the countertop into each jar, then close both jars, put them back inside the cabinet, and close the cabinet.",
+    "Take the four mousetraps from the cabinet in the bathroom and place them on the bathroom floor. Make sure all four end up on the same floor surface, and ensure that at least two of them are either under or directly next to the same bathroom sink.",
+    "Take the three Easter eggs out of the wicker basket on the lawn in the garden, then place them on the lawn next to a single tree (choose any tree) so that all three eggs are next to the same tree and none are left in the basket.",
+    "Put all the toys in the child's room - the three board games (two on the bed and one on the table), the two jigsaw puzzles on the table, and the tennis ball on the table - inside the toy box on the table in the child's room.",
+    "Move the toaster, food processor, and French press from the kitchen countertop into the same kitchen cabinet, and make sure that cabinet is closed at the end.",
+    "In the living room, take the wreath, three candy canes, and two pillar candles out of the wicker basket. Place the wreath and two of the candy canes on the same living-room sofa. Put the remaining candy cane on top of a dining-room table. Put both pillar candles together on top of one dining-room table (they can share the same table). Finally, place all three gift boxes under or right next to the Christmas tree in the living room.",
+    "Set up a coffee station on the kitchen countertop: keep the coffee maker on the countertop, move the bottle of coffee from the kitchen shelf to the counter next to the coffee maker, place a paper coffee filter on top of the coffee maker, put the saucer next to the coffee maker with the coffee cup on the saucer, and place the electric kettle next to the coffee maker.",
+    "In the kitchen, gather all eight plates from the two countertops, place them all inside a single cabinet (either one), and make sure all cabinets are closed when you're done.",
+    "Put both apple halves, the club sandwich, and the chocolate chip cookie from the chopping board on the kitchen countertop into the packing box on the countertop. Then take the bottle of tea out of the refrigerator, put it into the same box, and close the refrigerator when you're done.",
+    "Put the digital camera from the living room table into the container on the living room floor. Then take the container and the tennis racket to the garage, place both in the car trunk, and close it.",
+    "Take the sack of groceries out of the car trunk in the garage, bring it to the kitchen, and put both the tomato and the carton of milk into the refrigerator in the kitchen. When you're done, close the car trunk and make sure the refrigerator in the kitchen is closed.",
+    "Bring the three plywood sheets from the garden into the corridor and place them on the floor there.",
+    "Move the two storage containers from the living room to the garage. In the garage, place one container on the floor and stack the other container on top of it (either order is fine).",
+    "Retrieve the two bottles from the refrigerator in the kitchen, bring them to the living room, and place both on the coffee table. Make sure the refrigerator is closed when you finish.",
+    "In the bedroom, move the book from the bed onto either nightstand, and place the two sandals side by side next to the bed.",
+    "In the utility room, put the drill, pliers, flashlight, Allen wrench, and screwdriver from the tabletop into the toolbox, keep the toolbox on the tabletop, and close the toolbox."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.camera_front": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.camera_left": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.camera_right": [
+     224,
+     224,
+     3
+    ]
+   },
+   "card_excerpt": "# TeleArms YAM cubes v5: realistic domain randomization\n\nThe TeleArms teleoperated demonstrations (bimanual YAM cube manipulation, MuJoCo): the\ndemos of [`mliu48/telearms-yam-cube-v4-dr`](https://huggingface.co/datasets/mliu48/telearms-yam-cube-v4-dr)\nand the in-browser local-play demos recorded since 2026-08-06, and their synthetic colour\nand letter variants. Every episode is re-rendered at the real cameras\nunder domain randomization dressed like the real setup. LeRobot v3.0, 30 Hz.\n\n| | Episodes | Frames |\n|---|---|---|\n| Human demos, realistic (`<uuid>-d1`) | 309,119 | 376,833,266 |\n| Human demos, viewpoint (`<uuid>-d2`) | 309,119 | 376,833,266 |\n| Human demos, appearance (`<uuid>-d3`) | 309,119 | 376,833,266 |\n| Synthetic variants, realistic (`<variant>-d4`) | 197,543 | 223,064,182 |\n| Total | 1,124,900 | 1,353,563,980 |\n\nEach of the 309,119 human demos appears three times, with the same states and actions\nunder three different renderings; each synthetic variant appears once.\n`meta/episode_sources.json` lists which episodes are human and which synthetic.\n\n## Cameras\n\nEach camera renders at 640×360 (16:9) with its real vertical field of view (RealSense\nintrinsics) and is turned by its real principal-point offset, then is letterboxed to 224×224 with\nantialiasing (the full frame 224 wide, centred black bars, no crop), as the real robot does\nwith its frames. The top camera\nsits on its fixed mount 0.95 m above the table, 15.6° off vertical, centred between the arms,\nlens above",
+   "license_declared": "apache-2.0",
+   "repo_id": "mliu48/telearms-yam-cube-v5-realistic",
+   "robot_type": "bimanual_yam",
+   "tasks": [
+    "Stack red on the letter cube on the green patch, A facing the robot.",
+    "Put the red cube in front of the blue cube.",
+    "Put the letters in order from left to right, faces up.",
+    "Rotate the letter cube so the requested letter is upright and readable.",
+    "Put all blocks in one straight left-to-right row.",
+    "Line up red, green, and blue from nearest to farthest.",
+    "Make a straight row: red, blue, green, yellow.",
+    "Push red to the red target, then blue to the blue target.",
+    "Put red on the green patch and blue on top.",
+    "Stack red on the letter cube with A facing the robot.",
+    "Make a left-to-right row along the front edge.",
+    "Arrange the blocks into the requested shape.",
+    "Place the red cube at the center of the green patch.",
+    "Place the green cube on the yellow target patch.",
+    "Put the letter cube on the red patch with A facing up.",
+    "Put red on the green patch and blue on the yellow patch.",
+    "Put the red cube on the left side of the blue cube.",
+    "Cluster the cubes near the center without stacking.",
+    "Rotate the block so E is on top.",
+    "Put the red cube behind the blue cube."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.umi1": [
+     600,
+     800,
+     3
+    ],
+    "observation.images.umi2": [
+     600,
+     800,
+     3
+    ]
+   },
+   "card_excerpt": "# UMI-Live Dataset\n\nMerged LeRobot v3 dataset: **3,255 episodes, 4,288,182 paired frames, 39.705 hours at 30 FPS**. Paired time is counted once, not once per wrist camera. All episodes from the four pinned sources are retained without filtering or deduplication. Original datasets are unchanged.\n\n| Source | Episodes | Frames |\n|---|---:|---:|\n| brandonyang/dual-lidar-umi-relative | 183 | 168,314 |\n| brandonyang/dual-lidar-umi | 115 | 110,269 |\n| brandonyang/artem-pour-water | 1,444 | 1,975,465 |\n| brandonyang/artem-fold-towel | 1,513 | 2,034,134 |\n\n## State and action\n\n`observation.state` is float32 with 14 values, ordered left (umi1), then right (umi2):\n\n`[x, y, z, rx, ry, rz, gripper, x, y, z, rx, ry, rz, gripper]`\n\nEach arm has its own fixed episode-start coordinate frame:\n\n`T_state(t) = inverse(T_source(0)) @ T_source(t)`.\n\nEach arm's initial position and rotation vector are exactly zero. Position is in meters; orientation is an SO(3) rotation vector in radians. These are episode-relative poses, not frame-to-frame deltas or poses in a shared world frame. The source initial poses are preserved in the provenance file, so the original coordinate transforms remain recoverable.\n\n**`action[t]` is an exact same-frame copy of `observation.state[t]`.** It is not the previous or next row, a velocity, or a precomputed action chunk. Training loaders must select future target frames, respect episode boundaries, and convert them to the desired policy representation. Original UMI's query",
+   "license_declared": "apache-2.0",
+   "repo_id": "brandonyang/umi-live-dataset",
+   "robot_type": null,
+   "tasks": [
+    "places oranges in the bowl",
+    "pour water",
+    "fold towel"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_high": [
+     3,
+     480,
+     640
+    ],
+    "observation.images.cam_left_wrist": [
+     3,
+     480,
+     640
+    ],
+    "observation.images.cam_right_wrist": [
+     3,
+     480,
+     640
+    ]
+   },
+   "card_excerpt": "# ViFailback Dataset — LeRobot\n\nThis repository is a [LeRobot](https://github.com/huggingface/lerobot) v2.1 conversion of the trajectory portion of [sii-rhos-ai/ViFailback-Dataset](https://huggingface.co/datasets/sii-rhos-ai/ViFailback-Dataset), introduced in the CVPR 2026 paper [*Diagnose, Correct, and Learn from Manipulation Failures via Visual Symbols*](https://arxiv.org/abs/2512.02787).\n\n<p align=\"center\">\n  <a href=\"https://x1nyuzhou.github.io/vifailback.github.io/\">\n    <img src=\"https://img.shields.io/badge/Project-Page-4285F4?logo=googlechrome&logoColor=white\" alt=\"Project Page\">\n  </a>\n  <a href=\"https://arxiv.org/abs/2512.02787\">\n    <img src=\"https://img.shields.io/badge/arXiv-2512.02787-b31b1b?logo=arxiv&logoColor=white\" alt=\"arXiv\">\n  </a>\n  <a href=\"https://huggingface.co/sii-rhos-ai/ViFailback-8B\">\n    <img src=\"https://img.shields.io/badge/🤗_Model-ViFailback--8B-ffc107\" alt=\"HuggingFace Model\">\n  </a>\n  <a href=\"https://huggingface.co/datasets/sii-rhos-ai/ViFailback-Dataset\">\n    <img src=\"https://img.shields.io/badge/🤗_Dataset-ViFailback--Dataset-ffc107\" alt=\"HuggingFace Dataset\">\n  </a>\n  <a href=\"https://github.com/x1nyuzhou/ViFailback\">\n    <img src=\"https://img.shields.io/badge/GitHub-Code-181717?logo=github&logoColor=white\" alt=\"GitHub\">\n  </a>\n</p>\n\nViFailback contains real-world ALOHA dual-arm manipulation trajectories designed for studying failure diagnosis, failure localization, corrective guidance, recovery, and learning from failed demonstrations. ",
+   "license_declared": "mit",
+   "repo_id": "sii-rhos-ai/vifailback-dataset-lerobot",
+   "robot_type": "aloha",
+   "tasks": [
+    "Use the right arm to pick up the knife from the knife holder, cut a small piece of sausage and put it back on the knife holder.",
+    "Use the right gripper to drag the basket to the center of the table, then use the left gripper to grasp and place the blue cube into the basket.",
+    "Grab the socket with the right arm and unplug the charger with the left arm.",
+    "Use the left arm to grasp the bottle and place it into the pink bowl.",
+    "Use the right arm to grasp the Coke can and place it on the green tray.",
+    "Use the right arm to grasp the test tube and place it upright on the shelf.",
+    "Use the right arm to grasp the yellow duck and place it on the cup.",
+    "Use the left arm to grasp the filter and place it into the juicer.",
+    "Use the right arm to grasp the knife from the holder and place it in the drawer.",
+    "Use the left arm to grasp the knife from the holder and place it on the plate.",
+    "Use the right arm to grasp the marker and place it in the purple cup.",
+    "Use the left arm to grasp the wooden spatula and place it in the blue basket.",
+    "Use the right arm to grasp the wooden spatula and put it into the pot.",
+    "Use the right arm to grasp the test tube and place it in the blue bowl.",
+    "Use the right arm to hold the socket, left arm to insert the plug into it.",
+    "Use the left arm to lift the lid off the pot. Then use the right arm to grasp and place the red cube into the pot and the left arm put the lid back on the pot.",
+    "Use the right arm to lift the lid off the pot, then use the left arm to place the green duck into the pot.",
+    "Use the right arm to lift the lid off the pot, then use the left arm to place the green duck inside.",
+    "Use the left arm to lift the lid of the pot and place it over the pot.",
+    "Use the right arm to open the paper box. Then use the left arm to grasp and put the data cable into the paper box."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.wrist_image": [
+     224,
+     224,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 5100,\n    \"total_frames\": 3948057,\n    \"total_tasks\": 9,\n    \"total_videos\": 10200,\n    \"total_chunks\": 6,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:5100\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                224,\n                224,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 10.0,\n                \"video.height\": 224,\n                \"video.width\": 224,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.wrist_image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n          ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/furniture_bench_dataset_lerobot",
+   "robot_type": "franka",
+   "tasks": [
+    "assemble one_leg",
+    "assemble stool",
+    "assemble lamp",
+    "assemble round_table",
+    "assemble cabinet",
+    "assemble square_table",
+    "assemble drawer",
+    "assemble chair",
+    "assemble desk"
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

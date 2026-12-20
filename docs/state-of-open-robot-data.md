@@ -1,0 +1,242 @@
+# State of Open Robot Data
+
+A RoboCensus report: a census of LeRobot datasets on the Hugging Face Hub, harvested on **2026-12-20** (`2026-12-20T12:30:07Z`). Every figure is `k of n (%)`; `n` changes by section and is always stated. Source: `data/datasets.jsonl` (listing), `data/slice.jsonl` and `data/facts.jsonl` (one record per harvested dataset), produced by `robocensus harvest`; this page by `robocensus state`.
+
+## What was measured
+
+- **Listing**: 90,884 datasets carry the `LeRobot` tag (Hub API, sorted by downloads).
+- **Slice** (4,000 datasets; strata: family 1,868, org 132, random 1,000, top 1,000). A dataset takes the first stratum that applies:
+  1. `org`: every dataset of the `lerobot`, `HuggingFaceVLA` orgs;
+  2. `top`: the top 1000 remaining datasets by downloads;
+  3. `family`: datasets whose repo id, tags or `robot_type` match `so[-_ ]?10[01]|koch|lekiwi`, by downloads, until the slice reaches 3000 (16,693 listed datasets match).
+  4. `random`: a uniform sample of 1,000 of the other 87,884 listed datasets (seed 42).
+
+- Read per dataset: `meta/info.json`, the tasks file (`meta/tasks.parquet` or `meta/tasks.jsonl`, first 20 tasks kept), `README.md` (YAML `license`), and whether `meta/stats.json` exists (or `meta/episodes_stats.jsonl` for v2.1). No videos or data files are read.
+- The org/top/family strata are **not a random sample**: they over-represent popular and SO-100/SO-101/Koch/LeKiwi datasets. Slice-level figures mix all strata; per-stratum figures and Hub-wide estimates (from the `random` stratum, when present) are below.
+
+## Headline
+
+Hub-wide estimates over all 90,884 LeRobot-tagged datasets (method below):
+
+- `meta/info.json` readable as LeRobot metadata: **97.8%** (95% range 96.8–98.5%).
+- readable and with a stats file: **89.4%** (95% range 87.4–91.1%).
+- readable and with at least one usable task: **73.6%** (95% range 70.9–76.2%).
+- **all three: readable, stats, usable task**: **73.2%** (95% range 70.5–75.8%).
+
+Within the harvested slice (census strata plus the random sample):
+
+- **Meta-readable, with stats and at least one usable task:** 3,197 of 4,000 (79.9%) harvested datasets.
+- `meta/info.json` readable as LeRobot metadata: 3,658 of 4,000 (91.5%).
+- Stats file present: 3,565 of 3,658 (97.5%) meta-readable datasets.
+- Every task string uninformative: 365 of 3,571 (10.2%) datasets with tasks read.
+- Same robot type, different camera keys: 580,043 of 647,127 (89.6%) dataset pairs.
+
+## Listing (all LeRobot-tagged datasets)
+
+- License tag in the listing: 88,935 of 90,884 (97.9%).
+- Zero downloads (last 30 days, Hub counter): 25 of 90,884 (0.0%).
+- Top 100 datasets' share of all downloads: 33.2%.
+
+## Can it be read?
+
+Harvested: 4,000 datasets. `meta/info.json` answered: 3,658 of 4,000 (91.5%).
+
+| outcome | datasets |
+|---|---|
+| ok | 3658 |
+| gated_or_private | 269 |
+| info_json_missing | 73 |
+
+Codebase versions (meta-readable datasets):
+
+| codebase_version | datasets |
+|---|---|
+| v3.0 | 2040 |
+| v2.1 | 1423 |
+| v2.0 | 192 |
+| v2.2 | 2 |
+| v2.0-embeddings-sharded | 1 |
+
+## Robots and cameras
+
+- `robot_type` declared (not empty or `unknown`): 3,478 of 3,658 (95.1%); 276 distinct values.
+- No camera feature: 29 of 3,658 (0.8%).
+
+| robot_type | datasets |
+|---|---|
+| so_follower | 775 |
+| so100 | 594 |
+| so101_follower | 498 |
+| so101 | 208 |
+| unitree_g1 | 132 |
+| bi_so_follower | 62 |
+| Agilex_Cobot_Magic | 59 |
+| unitree_g1_brainco | 58 |
+| koch | 56 |
+| so100_follower | 53 |
+| franka | 51 |
+| aloha | 50 |
+| AI2_Alphabot_2 | 45 |
+| unitree_g1_inspire | 41 |
+| panda | 40 |
+
+Cameras per dataset:
+
+| cameras | datasets |
+|---|---|
+| 0 | 29 |
+| 1 | 491 |
+| 2 | 1897 |
+| 3 | 657 |
+| 4 | 414 |
+| 5 | 13 |
+| 6 | 36 |
+| 7 | 13 |
+| 8 | 60 |
+| 9 | 4 |
+| 10 | 39 |
+| 12 | 3 |
+| 23 | 2 |
+
+Camera key naming for the same `robot_type` (types with ≥ 5 datasets; a pair differs when the sets of camera keys are not identical):
+
+| robot_type | datasets | distinct key sets | pairs that differ | most common set |
+|---|---|---|---|---|
+| so_follower | 775 | 154 | 276,224 of 299,925 (92.1%) | top, wrist |
+| so100 | 594 | 155 | 151,180 of 176,121 (85.8%) | laptop, phone |
+| so101_follower | 498 | 110 | 117,827 of 123,753 (95.2%) | front, wrist |
+| so101 | 208 | 50 | 19,514 of 21,528 (90.6%) | laptop, phone |
+| unitree_g1 | 132 | 7 | 6,071 of 8,646 (70.2%) | head_stereo_left, head_stereo_left_rec, head_stereo_right, head_stereo_right_rec, wrist_left, wrist_left_ir, wrist_right, wrist_right_ir |
+| bi_so_follower | 62 | 30 | 1,797 of 1,891 (95.0%) | left_wrist, right_wrist, top |
+| Agilex_Cobot_Magic | 59 | 2 | 58 of 1,711 (3.4%) | cam_head_rgb, cam_left_wrist_rgb, cam_right_wrist_rgb |
+| unitree_g1_brainco | 58 | 3 | 563 of 1,653 (34.1%) | head_stereo_left, head_stereo_right, wrist_left, wrist_right |
+| koch | 56 | 23 | 1,304 of 1,540 (84.7%) | laptop, phone |
+| so100_follower | 53 | 25 | 1,305 of 1,378 (94.7%) | front |
+| franka | 51 | 28 | 1,214 of 1,275 (95.2%) | image, wrist_image |
+| aloha | 50 | 7 | 954 of 1,225 (77.9%) | cam_high, cam_left_wrist, cam_low, cam_right_wrist |
+| AI2_Alphabot_2 | 45 | 1 | 0 of 990 (0.0%) | cam_front_chest_rgb, cam_front_head_rgb, cam_left_wrist_rgb, cam_right_wrist_rgb |
+| unitree_g1_inspire | 41 | 2 | 288 of 820 (35.1%) | head_stereo_left, head_stereo_right, wrist_left, wrist_right |
+| panda | 40 | 13 | 695 of 780 (89.1%) | image, wrist_image |
+
+## Can they be merged?
+
+Rule: same robot_type, same fps and same features_merge_key (the lerobot 0.7.1 aggregate checks; metadata only, and v2.x datasets must be converted to v3 first). `features_merge_key` hashes the `features` of `meta/info.json` the way `features_equal_for_merge` compares them (video encoder settings ignored).
+
+- Datasets with a key: 3,658 of 3,658 (100.0%) meta-readable datasets.
+- With at least one merge partner: 2,562 of 3,658 (70.0%); 424 groups of 2+ among 1,520 distinct (robot_type, fps, key) combinations.
+
+| robot_type | fps | datasets in the group |
+|---|---|---|
+| so100 | 30 | 140 |
+| so_follower | 30 | 102 |
+| so_follower | 30 | 66 |
+| so_follower | 30 | 62 |
+| Agilex_Cobot_Magic | 30 | 58 |
+| so100 | 30 | 57 |
+| unitree_g1 | 30 | 54 |
+| so101 | 30 | 48 |
+| so101_follower | 30 | 42 |
+| Leju_Kuavo_4 | 30 | 37 |
+
+## Tasks
+
+Rule: a task string is uninformative if, after lowercasing and trimming, it is empty, has at most 2 words, or is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, <...>, ...); a dataset is flagged when every task string it declares is uninformative.
+
+- Tasks file read: 3,571 of 3,658 (97.6%) meta-readable datasets.
+- Every task uninformative: 365 of 3,571 (10.2%).
+- Distinct task strings that are uninformative: 560 of 5,889 (9.5%).
+- A single task: 3,007 of 3,571 (84.2%).
+
+Most common first task among flagged datasets:
+
+| task string | datasets |
+|---|---|
+| (empty) | 19 |
+| `NutAssemblySquare_Panda` | 9 |
+| `Pack container` | 5 |
+| `pick_cube` | 5 |
+| `TEST` | 4 |
+| `dummy task` | 4 |
+| `insert_marker_d1` | 4 |
+| `pick_and_place` | 4 |
+| `Assemble puzzle` | 3 |
+| `Fold towels.` | 3 |
+| `Galbot_G1_Pick_up_trash_new` | 3 |
+| `pick anything` | 3 |
+| `pick-and-place` | 3 |
+| `press D4` | 3 |
+| `1` | 2 |
+| `ClutterPickCubeTask` | 2 |
+| `Do Nothing` | 2 |
+| `Galbot_G1_Put_on_a_garbage_bag_1` | 2 |
+| `Grasp anything.` | 2 |
+| `Hanoi tower.` | 2 |
+
+## Licenses (declared in the card YAML, not checked)
+
+- Declared: 3,663 of 4,000 (91.6%) harvested datasets.
+
+| license | datasets |
+|---|---|
+| apache-2.0 | 3436 |
+| mit | 100 |
+| cc-by-4.0 | 66 |
+| cc-by-sa-4.0 | 30 |
+| other | 19 |
+| cc-by-nc-sa-4.0 | 5 |
+| cc-by-nc-4.0 | 3 |
+| odc-by | 3 |
+| cc-by-nc-nd-4.0 | 1 |
+
+## Size
+
+|  | n | min | p25 | median | p75 | p90 | max | sum |
+|---|---|---|---|---|---|---|---|---|
+| episodes | 3,658 | 0 | 29 | 52 | 182 | 595 | 1,197,318 | 10,555,222 |
+| frames | 3,658 | 0 | 11,636 | 29,875 | 100,745 | 359,694 | 1,353,563,980 | 6,086,296,994 |
+
+- Tiny datasets (< 5 episodes): 378 of 3,658 (10.3%) with an episode count.
+
+| fps | datasets |
+|---|---|
+| 30 | 3067 |
+| 20 | 156 |
+| 10 | 121 |
+| 15 | 103 |
+| 50 | 71 |
+| 25 | 38 |
+| 5 | 33 |
+| 60 | 19 |
+
+## Hub-wide estimate
+
+All 90,884 LeRobot-tagged datasets: the 3,000 census datasets (org, top, family) are counted exactly; the other 87,884 are estimated from the seeded random sample of 1,000. Range: 95% Wilson interval on the sample share.
+
+| indicator | census | random sample | Hub-wide estimate | 95% range |
+|---|---|---|---|---|
+| meta readable | 2,677 of 3,000 (89.2%) | 981 of 1,000 (98.1%) | 97.8% | 96.8–98.5% |
+| readable with stats | 2,671 of 3,000 (89.0%) | 894 of 1,000 (89.4%) | 89.4% | 87.4–91.1% |
+| readable with usable task | 2,473 of 3,000 (82.4%) | 733 of 1,000 (73.3%) | 73.6% | 70.9–76.2% |
+| readable with stats and usable task | 2,468 of 3,000 (82.3%) | 729 of 1,000 (72.9%) | 73.2% | 70.5–75.8% |
+| robot type declared | 2,536 of 3,000 (84.5%) | 942 of 1,000 (94.2%) | 93.9% | 92.3–95.1% |
+| license declared | 2,689 of 3,000 (89.6%) | 974 of 1,000 (97.4%) | 97.1% | 96.0–97.9% |
+
+## By stratum
+
+| stratum | meta-readable | has stats | all tasks uninformative | license declared |
+|---|---|---|---|---|
+| family | 1,836 of 1,868 (98.3%) | 1,832 of 1,836 (99.8%) | 108 of 1,836 (5.9%) | 1,823 of 1,868 (97.6%) |
+| org | 131 of 132 (99.2%) | 131 of 131 (100.0%) | 10 of 131 (7.6%) | 131 of 132 (99.2%) |
+| random | 981 of 1,000 (98.1%) | 894 of 981 (91.1%) | 165 of 898 (18.4%) | 974 of 1,000 (97.4%) |
+| top | 710 of 1,000 (71.0%) | 708 of 710 (99.7%) | 82 of 706 (11.6%) | 735 of 1,000 (73.5%) |
+
+## Task status and camera roles from the LLM
+
+Not measured yet (added by `robocensus normalize`).
+
+## Limits
+
+- Metadata only: a readable `info.json` does not prove the data files or videos load.
+- Licenses are as declared by the author; nobody checked them.
+- The task heuristic is a fixed rule, not a judgment: it flags short but meaningful tasks ("Fold towels.") and misses vague multi-word ones. The LLM pass replaces it with a judged label.
+- Downloads are the Hub's rolling counter at harvest time.

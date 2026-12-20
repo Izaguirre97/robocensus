@@ -1,0 +1,429 @@
+{
+ "answer_path": "answers/batch-049.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-049",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.fetch_hand": [
+     128,
+     128,
+     3
+    ],
+    "observation.images.left_base_camera_link": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.right_base_camera_link": [
+     256,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "# MIKASA SeasonDish, shake by number (DSFetch, assisted grasp) — 1000 successful episodes (LeRobot v3.0)\n\nOracle (motion-planner) demonstrations of the MIKASA memory task `MikasaSeasonDish-v0` on the\nDSFetch mobile manipulator (`ds_fetch`, https://github.com/jezvgg/MIKASA-Robo-MMM\n@ 4c5c8b3), ManiSkill 3, CPU PhysX, collection profile 28.\n\n**Assisted grasp is ON** (`assisted_grasp: true` in the collection env kwargs): OmniGibson’s rule welds the grasped object to the hand (rigid weld for free objects, spherical hold for handles) while at least two fingers touch it with the object between the pads and the gripper is closing, and releases it when the gripper opens. Evaluate policies in the same environment.\n\n- Episodes: 1000 (frames: 573881), 10 Hz, recorded at 20 Hz control\n  and kept every second step (actions held for two control steps and physically replayed at 10 Hz).\n- `action` (13D, `pd_joint_pos`): 7 arm joints, gripper, head pan, head tilt, torso, base forward speed, base yaw rate.\n- `observation.state` (12D): joint positions `qpos[3:]`; `global_state` (3D base pose) is debug-only, not a policy input.\n- Cameras (RGB only): left_base_camera_link 256x256, right_base_camera_link 256x256, fetch_hand 128x128.\n- Normalization statistics include q01/q10/q50/q90/q99 (pi0 / pi0.5 quantile normalization), globally and per episode.\n- Language instruction: 1 (each under 100 PaliGemma tokens), listed below.\n\n## Selection and success rate\n\nEvery attempted scene seed is kept in `meta",
+   "license_declared": "mit",
+   "repo_id": "nurtayev-d/seasondish-shake-ag-1000ep",
+   "robot_type": "ds_fetch",
+   "tasks": [
+    "Remember whether the picture on the fridge shows the white salt shaker or the black pepper shaker, and the number next to it. After the picture disappears, take that shaker, turn it upside down over the bowl, shake it as many times as the number showed and turn it upright again, leaving the other shaker untouched."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.front": [
+     128,
+     224,
+     3
+    ],
+    "observation.images.rear": [
+     64,
+     96,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"frodobot\",\n    \"total_episodes\": 185761,\n    \"total_frames\": 163360777,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 500,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:185761\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                2\n            ],\n            \"names\": [\n                \"linear_velocity\",\n                \"angular_velocity\"\n            ]\n        },\n        \"observation.images.front\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                128,\n                224,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channels\"\n            ],\n            \"info\": {\n                \"video.height\": 128,\n                \"video.width\": 224,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": fals",
+   "license_declared": "apache-2.0",
+   "repo_id": "BitRobot/berkeley-frodobots-lerobot-7k",
+   "robot_type": "frodobot",
+   "tasks": [
+    "autonomous_navigation"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_left_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left_ir1": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left_ir2": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right_ir1": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right_ir2": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (raw) |\n| `head_stereo_left_rec` / `head_stereo_right_rec` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n| `wrist_left_ir1` / `wrist_left_ir2` | Left wrist infrared cameras |\n| `wrist_right_ir1` / `wrist_right_ir2` | Right wrist infrared cameras |\n\n## Observations (`observation.state.*`, plus `observation.infrared_valid`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n| `infrared_valid",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_Pink_Tool_Storage_Hard",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Store all the tools on the table in the toolbox and lock the toolbox.@Put all tools from the table into the toolbox and lock it.@Gather every tool on the table into the toolbox then close and lock the box.@Collect all table tools and store them inside the locked toolbox.@Place all tools lying on the table into the toolbox and secure the lock."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Agilex_Cobot_Magic_make_sandwiche\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 515\n- **Total Frames:** 813553\n- **FPS:** 30\n- **Dataset Size:** 53.82 GB\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_right_wrist_rgb`, \n`cam_left_wrist_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_right_wrist_rgb; \ncam_left_wrist_rgb\n\n- **Scene:** `household->kitchen`\n- **Objects:** `table(unknown)`, \n`plate(unknown)`, \n`storage_box(unknown)`, \n`bread(unknown)`, \n`cheese(unknown)`, \n`lettuce(unknown)`, \n`bacon(unknown)`\n\n- **Task Description:** make sandwiches in the middle plate with the food from the boxes on both sides.\n\n### Primary Task Instruction\n> make sandwiches in the middle plate with the food from the boxes on both sides.\n\n### Robot Configuration\n\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the tele",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Agilex_Cobot_Magic_make_sandwiche",
+   "robot_type": "aloha",
+   "tasks": [
+    "Make sandwiches."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     128,
+     128,
+     3
+    ],
+    "observation.images.wrist_image": [
+     128,
+     128,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 1500,\n    \"total_frames\": 361883,\n    \"total_tasks\": 50,\n    \"total_videos\": 3000,\n    \"total_chunks\": 2,\n    \"chunks_size\": 1000,\n    \"fps\": 20,\n    \"splits\": {\n        \"train\": \"0:1500\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                128,\n                128,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 20.0,\n                \"video.height\": 128,\n                \"video.width\": 128,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.wrist_image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n           ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/utaustin_mutex_lerobot",
+   "robot_type": "franka",
+   "tasks": [
+    "\nKindly spot and seek the red cup placed ahead of you.\nCautiously adjust your gripper towards the red cup, gripping it gently.\nFind the after-storage area of the caddy.\nRelocate the red cup in your grip over the rear portion and softly release it into the compartment.",
+    "\nPlease move the gripper into proximity with the fryer handle.\nOnce close enough, gingerly grasp the handle and gently tug the fryer basket open in your direction.",
+    "\nCaressingly guide your clamp towards the toast.\nCompassionately possess the toast with your clamp.\nGradually tag the toast up from the worktable.\nComplaisantly, cruise the held-toasty-pillow to your white crockery.\nLast but notably, liberate the toast onto the shiny white tableware.",
+    "\nWith care, position your gripper close to the oven tray handle.\nMake sure to grip the handle tightly.\nDelicately and attentively pull the tray out from the oven.",
+    "\nGently maneuver your gripper in the book's direction.\nConfidently hold the book by angling your gripper properly.\nRelocate the book to the caddy.\nPinpoint the back pocket of the caddy and set the book down inside it.",
+    "\nKindly guide your pinchers towards the book laid out on the table.\nEnsure a firm grip on the book using your pinchers.\nNow, move both the pinchers and the book to the foremost compartment of the rack.\nThen, gently free the book into the leading segment of the rack.",
+    "Extend the gripper towards the oven tray handle.\nGrasp the handle and carefully pull the tray out of the oven.\nMove the gripper above the red bowl.\nGrab the red bowl gently.\nLift the bowl and place it onto the oven tray.",
+    "\nDiscover the targeted book and set your gripper to the appropriate amplitude.\nSmoothly guide your gripper in the direction of the book and snatch it firmly.\nSearch for the back section of the caddy.\nMove the held book towards the back section and lightly deposit it inside.",
+    "\nKindly move the gripper close to the hot dog bowl.\nGrip the bowl lightly with the gripper, taking care not to crush the hot dogs.\nElevate the bowl a little, ensuring it remains flat to stop hot dogs from tumbling.\nTransport the gripper and bowl to the white plate, then lower it down cautiously.\nRelinquish the gripper, letting the bowl rest on the plate.",
+    "\nGently grip the air fryer handle with your gripper and kindly pull it open by sliding your gripper away from the base.\nGradually bring your gripper in line with the blue bowl and gently capture it, without tightening your grip too much.\nSecurely place the blue bowl inside the opened air fryer with a steady position.\nLiberate your robot's gripper, and withdraw your gripper from the proximity of the air fryer.",
+    "\nObserve the blue drinking vessel close to you.\nPoint your gripping mechanism towards the blue drinking vessel.\nSoftly grip the blue drinking vessel using your gripping mechanism.\nMove your gripping mechanism and the blue drinking vessel above the receptacle.\nLet go of the blue drinking vessel into the receptacle.",
+    "\nFind the cornflower hued bowl that lies before your eyes.\nExtend your limb whilst freeing your grasp instrument.\nSteer it towards the box with interest and hold the cup.\nUplift and rotate till the further part of the holder comes in sight.\nDecently toss the cup into caddie's back pocket whilst freeing your hand.",
+    "Move your gripper towards the pink mug and hold it gently.\nLift the pink mug from the surface.\nPosition it above the basket, lowering it gently until it is placed inside.\nRelease the grip on the pink mug, completing the task.",
+    "\nPlease spot the blue cup positioned before you and pinpoint its location.\nCarefully open your gripper and guide it in the direction of the cup.\nSecure a firm hold on the blue cup using your gripper, ensuring not to crush or let it slip from your grasp.\nWith caution, shift the gripper carrying the cup above the baking sheet.\nTenderly set the cup down on the baking sheet, and unclasp your gripper to release the cup.",
+    "\nWith caution, bring your gripper towards the upper drawer's hold.\nGrasp the drawer hold tightly with your gripper tool.\nPull the drawer in your direction to reveal the contents of the top drawer.",
+    "\nGently stretch your hand towards the oven tray's handle, obtaining a firm grip, and draw it cautiously out of the oven.\nTransition your grip to the hot dog bowl, gingerly seizing the edge, and elevate it from the surface.\nHover the bowl over the tray, delicately lower it, and temper your grip, establishing the bowl's equilibrium.",
+    "\nKindly get your arm to the topmost drawer handle.\nGet a good grip on it, then softly pull to open it.",
+    "Move your gripper towards the bottom drawer handle.\nGrasp the handle gently with your gripper.\nApply gentle outward force to slide the bottom drawer open.",
+    "Look closely at the bright blue vase near you.\nGently move your arm towards it, carefully releasing your grip to hold the vase delicately.\nLift it slightly and place it securely on a sturdy surface, making sure it is balanced perfectly.\nWithdraw your supporting hand, leaving the vase in its stable position.",
+    "\nPlease reach out your grabber to the yellow dish.\nTenderly grip the yellow dish using your grabber.\nSet the yellow dish on the baking sheet.\nPosit your grabber on the rim of the baking sheet carrying the yellow dish.\nMindfully slide the baking sheet with the yellow dish into the oven.\nLet go of your grabber's hold on the baking sheet's edge when it is entirely in the oven."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_left_high": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_high": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **License:** apache-2.0\n\n- **Task Objective:** Assemble a small wooden stool from its parts.\n- **Task Instruction:** assemble the stool\n- **Episodes / Frames:** 1000 episodes, 2,837,242 frames (26.3 h).\n- **Operation Duration:** Each operation takes approximately 53 to 142 seconds (median 92 s).\n- **Recording Frequency:** 30 Hz.\n- **Robot Type:** 7-DOF dual-arm G1 robot (Unitree_G1_Dex1).\n- **End Effector:** Dex1 gripper.\n- **Dual-Arm Operation:** Yes.\n- **Image Resolution:** 640x480.\n- **Camera Positions:** Wrist-mounted (monocular camera) + head-mounted (binocular cameras).\n- **Data Content:** Robot's current state, robot's next action, current camera view images.\n- **Robot Initial Posture:** The first robot state in each dataset entry.\n- **Object Placement:** Randomly placed within the robot arm's motion range and the field of view of the robot's head-mounted camera.\n- **Camera View:** Follow the guidelines in Part 5 of the AVP Teleoperation Documentation (see Important Notes).\n\n## Important Notes\n\n1. Due to the inability to precisely describe spatial positions, adjust the scene to closely match the first frame of the dataset after installing the hardware as specified in **Part 5** of [AVP Teleoperation Documentation](https://github.com/unitreerobotics/avp_teleoperate).\n2. Data collection is not completed in a single session, and variations between data entries exis",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_Assemble_Stool",
+   "robot_type": "Unitree_G1_Dex1",
+   "tasks": [
+    "assemble the stool"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.robot0_agentview_left": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.robot0_agentview_right": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.robot0_eye_in_hand": [
+     256,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "# Pretraining (Human) — composite\n\nHuman teleoperation data for 235 composite (multi-step) tasks (~100 demos/task). The long-horizon half of RoboCasa365's 482-hour pretraining-human dataset.\n\nPart of the [**RoboCasa365 collection**](https://huggingface.co/collections/ember-lab-berkeley/robocasa365). Flat LeRobot v3.0 mirror of [RoboCasa365](https://robocasa.ai) — standard layout, drop-in loadable.\n\n## Stats\n\n- Episodes: **24,687**\n- Frames: **27,610,913** (20 fps → 383 h)\n- Tasks: **4,428** (natural-language phrasings; underlying RoboCasa task classes: 235)\n- Cameras: 3 × 256×256 h264 video (`robot0_agentview_left` / `_right` / `_eye_in_hand`)\n- Robot: PandaOmron (Panda 7-DoF arm + Omron mobile base + torso lift)\n\n## Loading\n\n```python\nfrom lerobot.datasets.lerobot_dataset import LeRobotDataset\nds = LeRobotDataset(\"ember-lab-berkeley/robocasa365-pretrain-composite\")\n```\n\n## Feature schema (shared across all 6 robocasa365 repos)\n\n- `observation.state`: float64[16] — `base_pos(3) + base_quat(4) + eef_pos_rel(3) + eef_quat_rel(4) + gripper_qpos(2)`\n- `action`: float64[12] — `base_motion(4) + control_mode(1) + eef_delta_pos(3) + eef_delta_aa(3) + gripper(1)`\n  - `control_mode` convention: **`-1` = arm active** (eef delta + gripper drive), **`+1` = base active** (base_motion drives). Source of truth: `robosuite.controllers.composite.HybridMobileBase`.\n- `observation.images.robot0_agentview_left` / `_right` / `_eye_in_hand`: video, 256×256×3\n\n## License\n\nMIT, inherited from [upstre",
+   "license_declared": "mit",
+   "repo_id": "ember-lab-berkeley/robocasa365-pretrain-composite",
+   "robot_type": "PandaOmron",
+   "tasks": [
+    "Put the two ice cubes in the blender.",
+    "Put the three ice cubes in the blender.",
+    "AddIceCubes",
+    "Take the lemon wedge from the fridge and place it on the plate with fish on the dining counter.",
+    "AddLemonToFish",
+    " Pick up the marshmallow and place it in the cup of hot chocolate on the dining counter.",
+    "AddMarshmallow",
+    "Take the two sugar cubes and place them on the plate with the cake.",
+    "AddSugarCubes",
+    "Put the three sugar cubes in the blender.",
+    "Put the two sugar cubes in the blender.",
+    "AddSweetener",
+    "Put the corn and eggplant in the pan. Then turn on the front right burner and set the heat to medium.",
+    "Put the carrot and eggplant in the pan. Then turn on the rear right burner and set the heat to medium.",
+    "Put the mushroom and corn in the pan. Then turn on the rear right burner and set the heat to medium.",
+    "Put the sweet potato and eggplant in the pan. Then turn on the rear right burner and set the heat to medium.",
+    "Put the bell pepper and potato in the pan. Then turn on the rear right burner and set the heat to medium.",
+    "Put the tomato and lemon wedge in the pan. Then turn on the rear right burner and set the heat to medium.",
+    "Put the squash and eggplant in the pan. Then turn on the rear left burner and set the heat to medium.",
+    "Put the carrot and lime in the pan. Then turn on the rear center burner and set the heat to medium."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_high_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Unitree_G1edu-u3_place_bread\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_high_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_high_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 1464\n- **Total Frames:** 500679\n- **FPS:** 30\n- **Dataset Size:** 6.51 GB\n- **Robot Name:** `Unitree_G1edu-u3`\n- **End-Effector Type:** `three_finger_end_effector`\n- **Teleoperation Type:** `data_glove`\n- **Sensors:** `cam_high_rgb`, \n`cam_left_wrist_rgb`, \n`cam_right_wrist_rgb`\n\n- **Camera Information:** cam_high_rgb; \ncam_left_wrist_rgb; \ncam_right_wrist_rgb\n\n- **Scene:** `Household->Kitchen`\n- **Objects:** `(brown)`, \n`(purple)`, \n`(white)`\n\n- **Task Description:** Grasp the bread from the table and place it into the plate.\n\n### Primary Task Instruction\n> Grasp the bread from the table and place it into the plate.\n\n### Robot Configuration\n\n- **Robot Name:** `Unitree_G1edu-u3`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `three_finger_end_effector`\n- **Teleoperation Type:** `data_glove`\n\n## Scene and Objects\n\n### Scene Type\n`Household->Kitchen`\n\n### Objects\n- `(brown)`\n- `(purple)`\n- `(white)`\n\n## Task Descriptions\n\n- **Standardized Task Description:** `Grasp the bread from the table and place it into the plate.`\n- **Operation Type:** `fixed_single_arm`\n\n- **Enviro",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Unitree_G1edu_u3_place_bread",
+   "robot_type": "Unitree_G1edu-u3",
+   "tasks": [
+    "Grasp the bread from the table and place it into the plate."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Agilex_Cobot_Magic_move_object\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 1163\n- **Total Frames:** 478405\n- **FPS:** 30\n- **Dataset Size:** 5.45 GB\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_left_wrist_rgb`, \n`cam_right_wrist_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_left_wrist_rgb; \ncam_right_wrist_rgb\n\n- **Scene:** `commercial & convenience->supermarket`\n- **Objects:** `table(unknown)`, \n`bowl(unknown)`, \n`pink_long_towel(unknown)`, \n`blue_long_towel(unknown)`, \n`round_plate(unknown)`, \n`rectangular_plate(unknown)`, \n`pot_spoon(unknown)`, \n`wok(unknown)`, \n`corn(unknown)`, \n`egg_tart(unknown)`, \n`egg_yolk_pastries(unknown)`, \n`coffee capsule(unknown)`, \n`coke (bottled)(unknown)`, \n`red_bull_canned_drink(unknown)`, \n`yibao(unknown)`, \n`mango(unknown)`, \n`eastern_leaves(unknown)`, \n`purple_incense(unknown)`, \n`duck(unknown)`, \n`toothpaste(unknown)`, \n`deli_water-based_marker(unknown)`, \n`bouncy_ball(unknown)`\n\n- **Task Description:** the g",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Agilex_Cobot_Magic_move_object",
+   "robot_type": "Agilex_Cobot_Magic",
+   "tasks": [
+    "the gripper move the object."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.fpv": [
+     540,
+     960,
+     3
+    ],
+    "observation.images.map": [
+     540,
+     540,
+     3
+    ],
+    "observation.images.uav": [
+     540,
+     960,
+     3
+    ]
+   },
+   "card_excerpt": "# AirLock+ Dataset\n\n**Seven UAV flights over Austin, TX, each pairing nadir aerial video with geo-referenced\nsatellite basemaps, per-frame drone telemetry, and — for five flights — first-person video\nand GPS from a car driving below.**\n\nBuilt for **UAV-to-satellite image registration** and **air-to-ground target\ngeolocalization**: you get the aerial view, the map it should register against, and\nindependently-measured ground truth for where the target vehicle actually was.\n\nAccompanies the WACV 2026 paper *AirLock+: Scaling UAV-to-Satellite Image Registration for\nTarget Geolocalization and Geospatial Augmented Reality*.\n\n[**Project site**](https://airlock-wacv2026.github.io/) ·\n[**Paper (CVF)**](https://openaccess.thecvf.com/content/WACV2026/papers/Deng_AirLock_Scaling_UAV-to-Satellite_Image_Registration_for_Target_Geolocalization_and_Geospatial_WACV_2026_paper.pdf) ·\n[**IEEE Xplore**](https://ieeexplore.ieee.org/abstract/document/11491464)\n\n---\n\n## Poster\n\n**AirLock+ locates UAV-observed targets in world coordinates and overlays map-aligned\ngraphics on live drone feeds.** This dataset is the data release behind that system.\n\n[![AirLock+ WACV 2026 poster](https://huggingface.co/datasets/zhiyundeng/AirLock-WACV2026/resolve/main/poster.png)](https://huggingface.co/datasets/zhiyundeng/AirLock-WACV2026/resolve/main/poster.pdf)\n\n*WACV 2026 poster — [full-resolution PDF](https://huggingface.co/datasets/zhiyundeng/AirLock-WACV2026/resolve/main/poster.pdf).*\n\n---\n\n## Preview\n\nEach cli",
+   "license_declared": "cc-by-4.0",
+   "repo_id": "zhiyundeng/AirLock-WACV2026",
+   "robot_type": "dji_air2s",
+   "tasks": [
+    "UAV-to-satellite registration and ground-vehicle geolocalization"
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

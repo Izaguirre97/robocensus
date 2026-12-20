@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboCensus · The open, audited census of robot data</title>
+<meta name="description" content="An open census of LeRobot datasets on Hugging Face: a machine-readable record per dataset. Does it load, which robot, which camera roles, is the task usable.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%230B1B2B'/%3E%3Ccircle cx='3' cy='3' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='6' cy='3' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='9' cy='3' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='3' cy='6' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='6' cy='6' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='9' cy='6' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='3' cy='9' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='6' cy='9' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='9' cy='9' r='1.4' fill='%23F2A33A'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#explore">Skip to the explorer</a>
+<header class="masthead">
+ <div class="wrap bar">
+  <a class="brand" href="#top" aria-label="Home">
+   <svg class="logo" viewBox="0 0 12 12" width="28" height="28" aria-hidden="true" focusable="false">
+    <rect width="12" height="12" rx="2" class="logo-bg"/>
+    <circle cx="3" cy="3" r="1.4" class="dot-on"/><circle cx="6" cy="3" r="1.4" class="dot-on"/>
+    <circle cx="9" cy="3" r="1.1" class="dot-off"/><circle cx="3" cy="6" r="1.4" class="dot-on"/>
+    <circle cx="6" cy="6" r="1.1" class="dot-off"/><circle cx="9" cy="6" r="1.4" class="dot-on"/>
+    <circle cx="3" cy="9" r="1.1" class="dot-off"/><circle cx="6" cy="9" r="1.4" class="dot-on"/>
+    <circle cx="9" cy="9" r="1.4" class="dot-on"/>
+   </svg>
+   <span data-brand="name">RoboCensus</span>
+  </a>
+  <nav aria-label="Sections">
+   <a href="#explore">Explore</a>
+   <a href="#before-after">Before → after</a>
+   <a href="#trust-panel">Trust</a>
+  </nav>
+  <span class="stamp mono" id="generated">data: not built yet</span>
+ </div>
+</header>
+
+<main id="top">
+ <section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-copy">
+   <p class="eyebrow mono">census · LeRobot datasets on Hugging Face</p>
+   <h1 id="hero-title" data-brand="tagline">The open, audited census of robot data.</h1>
+   <p class="lede" data-brand="hero"></p>
+   <ul class="pillars" id="pillars" aria-label="Principles"></ul>
+  </div>
+  <figure class="census" aria-labelledby="census-cap">
+   <div id="dotgrid" class="dotgrid" role="img" aria-label="One dot per indexed dataset"></div>
+   <figcaption id="census-cap">
+    <span class="key"><span class="k-on" aria-hidden="true"></span> loads and task usable</span>
+    <span class="key"><span class="k-off" aria-hidden="true"></span> flagged (does not load, or task uninformative)</span>
+    <span class="key"><span class="k-none" aria-hidden="true"></span> loads, not labelled yet</span>
+   </figcaption>
+  </figure>
+ </section>
+
+ <section class="wrap" aria-labelledby="headline-title">
+  <h2 id="headline-title" class="sr-only">State of open robot data</h2>
+  <dl class="headline" id="headline"></dl>
+ </section>
+
+ <section id="explore" class="wrap panel" aria-labelledby="explore-title">
+  <div class="section-head">
+   <h2 id="explore-title">Explore the census</h2>
+   <p class="muted">Filters apply instantly. Licenses are as declared by the dataset authors.</p>
+  </div>
+  <form class="filters" id="filters" role="search" aria-label="Filter datasets">
+   <div class="field wide">
+    <label for="search">Search</label>
+    <input id="search" type="search" placeholder="repo, task, robot… e.g. so101 pick" autocomplete="off">
+   </div>
+   <div class="field">
+    <label for="f-robot">Robot type</label>
+    <select id="f-robot"><option value="">Any robot</option></select>
+   </div>
+   <div class="field">
+    <label for="f-skill">Skill</label>
+    <select id="f-skill"><option value="">Any skill</option></select>
+   </div>
+   <div class="field">
+    <label for="f-cams">Camera roles</label>
+    <select id="f-cams">
+     <option value="">Any cameras</option>
+     <option value="wrist">Has a wrist camera</option>
+     <option value="scene">Has a scene camera</option>
+     <option value="both">Wrist + scene</option>
+    </select>
+   </div>
+   <div class="field">
+    <label for="f-license">Declared license</label>
+    <select id="f-license"><option value="">Any license</option></select>
+   </div>
+   <div class="field narrow">
+    <label for="f-min-eps">Min episodes</label>
+    <input id="f-min-eps" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+   </div>
+   <div class="field check">
+    <input id="f-usable" type="checkbox">
+    <label for="f-usable">Usable tasks only</label>
+   </div>
+   <div class="field check">
+    <input id="f-loads" type="checkbox">
+    <label for="f-loads">Loads only</label>
+   </div>
+   <button type="reset" class="ghost">Clear filters</button>
+  </form>
+  <p class="count mono" id="result-count" role="status" aria-live="polite">Loading…</p>
+  <ol class="results" id="results" aria-label="Matching datasets"></ol>
+  <button type="button" class="more" id="more" hidden>Show more</button>
+ </section>
+
+ <section id="before-after" class="wrap" aria-labelledby="wall-title">
+  <div class="section-head">
+   <h2 id="wall-title">Before → after</h2>
+   <p class="muted">Real task strings from the Hub, next to the census record. When the text does not say what
+    the robot does, the model abstains and the dataset is flagged <em>uninformative</em>
+    (a candidate for video-based relabelling such as <code>lerobot-annotate</code>).</p>
+  </div>
+  <ol class="wall" id="wall"></ol>
+ </section>
+
+ <section id="trust-panel" class="wrap panel" aria-labelledby="trust-title">
+  <div class="section-head">
+   <h2 id="trust-title">Trust: audited, not asserted</h2>
+   <p class="muted">Every number here is read from the published data files. Missing measurements say so.</p>
+  </div>
+  <div class="trust" id="trust"></div>
+ </section>
+</main>
+
+<footer class="wrap foot">
+ <p><span data-brand="name">RoboCensus</span> complements the Hugging Face Hub and LeRobot tools; it does not train
+  models and makes no claim that a mix improves a policy (not measured).</p>
+ <p class="muted mono" id="foot-meta"></p>
+</footer>
+<noscript><p class="wrap">This explorer needs JavaScript to read <code>data/census.min.json</code>.</p></noscript>
+<script src="app.js" defer></script>
+</body>
+</html>

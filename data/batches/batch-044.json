@@ -1,0 +1,503 @@
+{
+ "answer_path": "answers/batch-044.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-044",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.side": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.up": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"so101_follower\",\n    \"total_episodes\": 20,\n    \"total_frames\": 14466,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 500,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:20\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n",
+   "license_declared": "apache-2.0",
+   "repo_id": "Ivaanzx/so101-training-with-mate-part-4",
+   "robot_type": "so101_follower",
+   "tasks": [
+    "Pass the matecito"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.exterior_image_1_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.exterior_image_2_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.wrist_image_left": [
+     180,
+     320,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 92233,\n    \"total_frames\": 27044326,\n    \"total_tasks\": 31308,\n    \"total_videos\": 276699,\n    \"total_chunks\": 93,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:92233\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.exterior_image_1_left\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                180,\n                320,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 15.0,\n                \"video.height\": 180,\n                \"video.width\": 320,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.exterior_image_2_left\": {\n            \"dtype\": \"video\"",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/droid_lerobot",
+   "robot_type": "franka",
+   "tasks": [
+    "",
+    "Pick the bottle on the table and put it in the lower compartment of the tray",
+    "Push down the button on the toaster.",
+    "Place the lid on the jug",
+    "Slide the lid on the wooden toy box to the right.",
+    "Move the pillow",
+    "Remove the marker from the mug",
+    "Put the marker in the pot on the table",
+    "Open the microwave door",
+    "Move the towel to the right",
+    "Put the packet on the bottom shelf above the sink.",
+    "Slide the tap to the center of the sink and press down the  tap handle",
+    "Take the cloth off the screen and put it on the table",
+    "Put the orange thing in the can",
+    "Pick up the purple plush toy from the pot and put it in the sink",
+    "Move the can to the left",
+    "Open the airfryer",
+    "Pick up the pen from red mug cup and put it on the table.",
+    "Pour the contents of the orange cup into the bowl",
+    "Put the marker into the mug."
+   ]
+  },
+  {
+   "cameras": {
+    "image": [
+     360,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"language_table_xarm\",\n    \"total_episodes\": 1000,\n    \"total_frames\": 24891,\n    \"total_tasks\": 962,\n    \"total_videos\": 1000,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:1000\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                360,\n                640,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"info\": {\n                \"video.height\": 360,\n                \"video.width\": 640,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"video.fps\": 10,\n                \"video.channels\": 3,\n                \"has_audio\": false\n            }\n        },\n        \"state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                2\n            ],\n     ",
+   "license_declared": "apache-2.0",
+   "repo_id": "LehongWu/language_table_sim-lerobot",
+   "robot_type": "language_table_xarm",
+   "tasks": [
+    "move the blue moon in between the yellow pentagon and green cube",
+    "move the blue cube into the bottom of the red pentagon",
+    "slide the blue moon diagonally top left to the red pentagon",
+    "place your hand left to the yellow pentagon",
+    "move yellow star to the top of green cube",
+    "push the green cube towards the top side of the board",
+    "move the blue moon away from the red moon",
+    "place yellow star down to the green cube",
+    "push red pentagon into yellow star",
+    "push the blue cube into the blue crescent",
+    "push the blue moon above the green star",
+    "place green star to the left of yellow star",
+    "move the green cube to the right of the red pentagon",
+    "move the blue moon to the bottom of the green star",
+    "slide the red moon to the top left corner of the board",
+    "slide the red pentagon to the top center",
+    "push the red pentagon slightly downwards",
+    "slide the green cube slightly to the left",
+    "move the red moon near to the right side of the blue cube",
+    "move the red pentagon into the  blue cube from the bottom"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.depth.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.depth.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.depth.right_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.rgb.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.rgb.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.rgb.right_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.seg_instance_id.head": [
+     720,
+     720,
+     3
+    ],
+    "observation.images.seg_instance_id.left_wrist": [
+     480,
+     480,
+     3
+    ],
+    "observation.images.seg_instance_id.right_wrist": [
+     480,
+     480,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"R1Pro\",\n    \"total_episodes\": 10000,\n    \"total_frames\": 119094660,\n    \"total_tasks\": 50,\n    \"total_videos\": 90000,\n    \"chunks_size\": 10000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:10000\"\n    },\n    \"data_path\": \"data/task-{episode_chunk:04d}/episode_{episode_index:08d}.parquet\",\n    \"video_path\": \"videos/task-{episode_chunk:04d}/{video_key}/episode_{episode_index:08d}.mp4\",\n    \"metainfo_path\": \"meta/episodes/task-{episode_chunk:04d}/episode_{episode_index:08d}.json\",\n    \"annotation_path\": \"annotations/task-{episode_chunk:04d}/episode_{episode_index:08d}.json\",\n    \"features\": {\n        \"observation.images.rgb.left_wrist\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                480,\n                480,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 30.0,\n                \"video.height\": 480,\n                \"video.width\": 480,\n                \"video.channels\": 3,\n                \"video.codec\": \"libx265\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_ma",
+   "license_declared": "mit",
+   "repo_id": "behavior-1k/2025-challenge-demos",
+   "robot_type": "R1Pro",
+   "tasks": [
+    "Turn on the radio receiver that's on the table in the living room.",
+    "Put the three can of soda from the living room inside the tash can in the kitchen.",
+    "Place each of the two pumpkins and all three candles from the living room inside a cabinet in the living room (use any cabinet), then make sure every cabinet is closed, and position the cauldron so it is next to a table in the living room.",
+    "From the breakfast table in the kitchen, move both pizzas - keeping each on its plate - into the same refrigerator, put both bowls into one sink, and make sure the refrigerator is closed.",
+    "Open the kitchen cabinet, take out the two hinged jars, open them, place exactly two cooked bratwursts from the chopping board on the countertop into each jar, then close both jars, put them back inside the cabinet, and close the cabinet.",
+    "Take the four mousetraps from the cabinet in the bathroom and place them on the bathroom floor. Make sure all four end up on the same floor surface, and ensure that at least two of them are either under or directly next to the same bathroom sink.",
+    "Take the three Easter eggs out of the wicker basket on the lawn in the garden, then place them on the lawn next to a single tree (choose any tree) so that all three eggs are next to the same tree and none are left in the basket.",
+    "Put all the toys in the child's room - the three board games (two on the bed and one on the table), the two jigsaw puzzles on the table, and the tennis ball on the table - inside the toy box on the table in the child's room.",
+    "Move the toaster, food processor, and French press from the kitchen countertop into the same kitchen cabinet, and make sure that cabinet is closed at the end.",
+    "In the living room, take the wreath, three candy canes, and two pillar candles out of the wicker basket. Place the wreath and two of the candy canes on the same living-room sofa. Put the remaining candy cane on top of a dining-room table. Put both pillar candles together on top of one dining-room table (they can share the same table). Finally, place all three gift boxes under or right next to the Christmas tree in the living room.",
+    "Set up a coffee station on the kitchen countertop: keep the coffee maker on the countertop, move the bottle of coffee from the kitchen shelf to the counter next to the coffee maker, place a paper coffee filter on top of the coffee maker, put the saucer next to the coffee maker with the coffee cup on the saucer, and place the electric kettle next to the coffee maker.",
+    "In the kitchen, gather all eight plates from the two countertops, place them all inside a single cabinet (either one), and make sure all cabinets are closed when you're done.",
+    "Put both apple halves, the club sandwich, and the chocolate chip cookie from the chopping board on the kitchen countertop into the packing box on the countertop. Then take the bottle of tea out of the refrigerator, put it into the same box, and close the refrigerator when you're done.",
+    "Put the digital camera from the living room table into the container on the living room floor. Then take the container and the tennis racket to the garage, place both in the car trunk, and close it.",
+    "Take the sack of groceries out of the car trunk in the garage, bring it to the kitchen, and put both the tomato and the carton of milk into the refrigerator in the kitchen. When you're done, close the car trunk and make sure the refrigerator in the kitchen is closed.",
+    "Bring the three plywood sheets from the garden into the corridor and place them on the floor there.",
+    "Move the two storage containers from the living room to the garage. In the garage, place one container on the floor and stack the other container on top of it (either order is fine).",
+    "Retrieve the two bottles from the refrigerator in the kitchen, bring them to the living room, and place both on the coffee table. Make sure the refrigerator is closed when you finish.",
+    "In the bedroom, move the book from the bed onto either nightstand, and place the two sandals side by side next to the bed.",
+    "In the utility room, put the drill, pliers, flashlight, Allen wrench, and screwdriver from the tabletop into the toolbox, keep the toolbox on the tabletop, and close the toolbox."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.exterior_image_1_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.exterior_image_2_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.wrist_image_left": [
+     180,
+     320,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## DROID: A Large-Scale In-the-Wild Robot Manipulation Dataset\n\nOne of the biggest open-source dataset for robotics with 27.044,326 frames, 92,223 episodes, 31,308 unique task description in natural language.\n\nPorted from Tensorflow Dataset format (2TB) to LeRobotDataset format (400GB) with the help from [IPEC-COMMUNITY](https://huggingface.co/IPEC-COMMUNITY).\n\n- **Visualization:** [LeRobot](https://huggingface.co/spaces/lerobot/visualize_dataset?dataset=cadene%2Fdroid&episode=0)\n- **Homepage:** [Droid](https://droid-dataset.github.io)\n- **Paper:** [Arxiv](https://arxiv.org/abs/2403.12945)\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 92233,\n    \"total_frames\": 27044326,\n    \"total_tasks\": 0,\n    \"total_videos\": 92233,\n    \"total_chunks\": 0,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:92233\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.exterior_image_2_left\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                180,\n                320,\n                3\n            ],\n            \"names\": [\n                \"height\",\n            ",
+   "license_declared": "apache-2.0",
+   "repo_id": "cadene/droid",
+   "robot_type": "franka",
+   "tasks": [
+    "",
+    "Pick the bottle on the table and put it in the lower compartment of the tray",
+    "Push down the button on the toaster.",
+    "Place the lid on the jug",
+    "Slide the lid on the wooden toy box to the right.",
+    "Move the pillow",
+    "Remove the marker from the mug",
+    "Move the cup closer to the marker",
+    "Put all the containers on the white plate, and all the boxes on the grey surface",
+    "Pick up the white cloth and put it on the table.",
+    "Move the bowl to the right and put the rubik's cube inside it",
+    "Unfold the white towel",
+    "Remove the marker from the cup and put it on the table",
+    "Close the coffee machine chamber",
+    "Hang the orange clothing on the back of the chair",
+    "Remove the toy from the pot and put it in the sink",
+    "Remove the white straw from the blue bowl and place it in the coffee cup on the left.",
+    "Pick up the white plate and move it from the left side of the dishwasher to the right side",
+    "Place objects on the kitchen counter into the trash bin",
+    "Pour the contents of the left silver bowl into the right silver bowl"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image_0": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.image_1": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.image_2": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.image_3": [
+     256,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"widowx\",\n    \"total_episodes\": 53192,\n    \"total_frames\": 1893026,\n    \"total_tasks\": 19974,\n    \"total_videos\": 212768,\n    \"total_chunks\": 54,\n    \"chunks_size\": 1000,\n    \"fps\": 5,\n    \"splits\": {\n        \"train\": \"0:53192\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image_3\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                256,\n                256,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 5.0,\n                \"video.height\": 256,\n                \"video.width\": 256,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.image_2\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n      ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/bridge_orig_lerobot",
+   "robot_type": "widowx",
+   "tasks": [
+    "put small spoon from basket to tray",
+    "put the blue cube on the right side of the table on top of the rectangular block",
+    "put the red object into the pot",
+    "put the rectangle block on top of the red arch and yellow block",
+    "",
+    "take broccoli out of pan",
+    "Picked the piece of chocolate and put it into the drawer",
+    "Move the blue fork to the lower right burner",
+    "open the drawer",
+    "Move the can in the middle bottom of the table",
+    "end effector reaching pot or pan",
+    "bmbfbbfgjjg",
+    "move the silver pot to the lower right burner",
+    "sweep into pile",
+    "move the pot put on the purple cloth",
+    "fold the cloth from bottom left to top right",
+    "end effector reaching stuffedrabbit",
+    "Put a hollow cylinder through a cylinder",
+    "fold from left to the right",
+    "put broccoli in pot"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.rgb": [
+     360,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"xarm\",\n    \"total_episodes\": 442226,\n    \"total_frames\": 7045476,\n    \"total_tasks\": 127605,\n    \"total_videos\": 442226,\n    \"total_chunks\": 443,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:442226\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.rgb\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                360,\n                640,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 10.0,\n                \"video.height\": 360,\n                \"video.width\": 640,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n             ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/language_table_lerobot",
+   "robot_type": "xarm",
+   "tasks": [
+    "push the blue triangle closer to yellow heart",
+    "push the blue cube to the center",
+    "slide the green star in between the green circle and cube",
+    "place your arm to the bottom left of the cube",
+    "adjust the heart to the diagonal left of the green circle",
+    "move blue triangle towards the top left",
+    "push the green star into the blue cube",
+    "move the yellow hexagon towards the top left of the board",
+    "push the green star towards the left side of the board",
+    "push the yellow hexagon to the center",
+    "move the green star to the top left",
+    "push the green star into the red star",
+    "move the yellow heart to the right side of the yellow hexagon",
+    "push the blue cube towards the yellow hexagon",
+    "move the green circle below the blue triangle",
+    "move the blue cube to yellow hexagon",
+    "slide the blue triangle closer to the blue cube",
+    "place the red star left to the red circle",
+    "push the blue cube into the red circle",
+    "move the yellow hexagon to the bottom right side of the yellow heart"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     512,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"kuka_iiwa\",\n    \"total_episodes\": 209880,\n    \"total_frames\": 2455879,\n    \"total_tasks\": 1,\n    \"total_videos\": 209880,\n    \"total_chunks\": 210,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:209880\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                512,\n                640,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 10.0,\n                \"video.height\": 512,\n                \"video.width\": 640,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n           ",
+   "license_declared": "apache-2.0",
+   "repo_id": "introvoyz041/kuka_lerobot",
+   "robot_type": "kuka_iiwa",
+   "tasks": [
+    "pick anything"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     256,
+     320,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"google_robot\",\n    \"total_episodes\": 87212,\n    \"total_frames\": 3786400,\n    \"total_tasks\": 599,\n    \"total_videos\": 87212,\n    \"total_chunks\": 88,\n    \"chunks_size\": 1000,\n    \"fps\": 3,\n    \"splits\": {\n        \"train\": \"0:87212\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                256,\n                320,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 3.0,\n                \"video.height\": 256,\n                \"video.width\": 320,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n            ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/fractal20220817_data_lerobot",
+   "robot_type": "google_robot",
+   "tasks": [
+    "pick rxbar chocolate from bottom drawer and place on counter",
+    "close middle drawer",
+    "pick apple from white bowl",
+    "move coke can near water bottle",
+    "pick brown chip bag from top drawer and place on counter",
+    "pick green jalapeno chip bag from bottom drawer and place on counter",
+    "pick sponge from top drawer and place on counter",
+    "open middle drawer",
+    "pick 7up can from bottom shelf of fridge",
+    "knock orange can over",
+    "pick rxbar chocolate",
+    "pick apple",
+    "move green rice chip bag near brown chip bag",
+    "pick banana from white bowl",
+    "pick sponge from middle drawer and place on counter",
+    "place coke can into bottom drawer",
+    "place water bottle upright",
+    "place green jalapeno chip bag into top drawer",
+    "open top drawer",
+    "pick water bottle"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.exterior_1_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.exterior_2_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.wrist_left": [
+     180,
+     320,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"Franka\",\n    \"total_episodes\": 95600,\n    \"total_frames\": 27612581,\n    \"total_tasks\": 0,\n    \"total_videos\": 286800,\n    \"total_chunks\": 95,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:95600\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"is_first\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"is_last\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"is_terminal\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"language_instruction\": {\n            \"dtype\": \"string\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"language_instruction_2\": {\n            \"dtype\": \"string\",\n            \"shape\": [\n                1\n            ],\n            \"names",
+   "license_declared": "apache-2.0",
+   "repo_id": "cadene/droid_1.0.1",
+   "robot_type": "Franka",
+   "tasks": [
+    "",
+    "Put the blue block in the green bowl",
+    "Move the bottom right tip of the duvet to the left",
+    "Pick up the longer upright white container from the table and put it in the orange plastic bag",
+    "Move the tile letter s to the left",
+    "Remove the yellow toy from the green bowl and put it on the table.",
+    "Pick the marker and put it in the plastic box",
+    "Put the purple plush toy in the white bowl.",
+    "Put the orange cup onto the windowsill",
+    "Close the open drawer",
+    "Use the white cloth to wipe the table",
+    "Put the towel in the bowl",
+    "Take the white plate off of the can and place it on the blue bowl",
+    "Put the marker in the pot",
+    "Put the green block on top of the other blocks",
+    "Take the blue shirt and put it on the seat of the chair",
+    "Open the drawer",
+    "Put the white bottle on the orange plate",
+    "Pick up the lid from the table and close the pot",
+    "Pick the bottles and a red object and put them on the plate"
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

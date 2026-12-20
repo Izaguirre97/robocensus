@@ -1,0 +1,443 @@
+{
+ "answer_path": "answers/batch-048.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-048",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.umi1": [
+     600,
+     800,
+     3
+    ],
+    "observation.images.umi2": [
+     600,
+     800,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/brandonyang/artem-pour-water-viewer?path=brandonyang/artem-pour-water\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                14\n            ],\n            \"names\": [\n                \"umi1_x\",\n                \"umi1_y\",\n                \"umi1_z\",\n                \"umi1_rx\",\n                \"umi1_ry\",\n                \"umi1_rz\",\n                \"umi1_gripper\",\n                \"umi2_x\",\n                \"umi2_y\",\n                \"umi2_z\",\n                \"umi2_rx\",\n                \"umi2_ry\",\n                \"umi2_rz\",\n                \"umi2_gripper\"\n            ]\n        },\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                12\n            ],\n            \"names\": [\n                \"d_umi1_x\",\n                \"d_umi1_y\",\n                ",
+   "license_declared": "apache-2.0",
+   "repo_id": "brandonyang/artem-pour-water",
+   "robot_type": null,
+   "tasks": [
+    "pour water"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     256,
+     256,
+     3
+    ],
+    "observation.images.wrist_image": [
+     256,
+     256,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 3921,\n    \"total_frames\": 569249,\n    \"total_tasks\": 73,\n    \"total_videos\": 7842,\n    \"total_chunks\": 3,\n    \"chunks_size\": 1000,\n    \"fps\": 20,\n    \"splits\": {\n        \"train\": \"0:3921\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                256,\n                256,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.height\": 256,\n                \"video.width\": 256,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"video.fps\": 20,\n                \"video.channels\": 3,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.wrist_image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n             ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/libero_90_no_noops_lerobot",
+   "robot_type": "franka",
+   "tasks": [
+    "pick up the book and place it in the right compartment of the caddy",
+    "pick up the alphabet soup and put it in the basket",
+    "pick up the cream cheese and put it in the tray",
+    "pick up the tomato sauce and put it in the basket",
+    "put the black bowl on top of the cabinet",
+    "put the middle black bowl on the plate",
+    "put the white bowl on top of the cabinet",
+    "put the wine bottle on the wine rack",
+    "put the black bowl in the top drawer of the cabinet",
+    "put the yellow and white mug on the right plate",
+    "put the white bowl on the plate",
+    "turn on the stove and put the frying pan on it",
+    "pick up the book and place it in the front compartment of the caddy",
+    "put the right moka pot on the stove",
+    "put the middle black bowl on top of the cabinet",
+    "put the red mug on the plate",
+    "put the frying pan under the cabinet shelf",
+    "close the microwave",
+    "put the butter at the back in the top drawer of the cabinet and close it",
+    "put the red mug on the left plate"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.camera_front": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.camera_left": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.camera_right": [
+     224,
+     224,
+     3
+    ]
+   },
+   "card_excerpt": "# TeleArms YAM cubes v4: camera-realistic, with colour and letter variants\n\nThe demonstrations of [`mliu48/telearms-yam-cube-v4`](https://huggingface.co/datasets/mliu48/telearms-yam-cube-v4)\n(48 bimanual YAM cube-manipulation tasks, MuJoCo), re-rendered the way the real\ncameras see them and extended with colour and letter variants. LeRobot v3.0, 30 Hz,\nabout 330 GB.\n\n| | Episodes | Frames |\n|---|---|---|\n| Original teleoperated demos (48 tasks) | 61,027 | 30,803,657 |\n| Synthetic variants (1,436 tasks) | 38,469 | 19,810,359 |\n| Total | 99,496 | 50,614,016 |\n\n## Cameras\n\nEach camera renders at 640×360 (16:9) with its real field of view, then goes through\npi0.5's `resize_with_pad` to 224×224: bilinear scaling, centred black bars, no crop.\n\n| Key | Real camera | Field of view (H × V) |\n|---|---|---|\n| `observation.images.camera_front` | RealSense D435IF colour | 69° × 42° |\n| `observation.images.camera_left`, `camera_right` | RealSense D405 (wrists) | 87° × 56° |\n\n`meta/info.json` records `camera_resolution: [640, 360]`; feed real frames through\nthe same letterbox. For pi0.5, the keys map to `base_0_rgb`, `left_wrist_0_rgb` and\n`right_wrist_0_rgb`.\n\n## Visual domain randomization\n\nEvery episode draws its own light position, direction, colour and strength;\nprocedural table, floor and background textures in low-saturation colours, or\nthe original ones (15 %); camera pose jitter (±2 cm and ±2° on top, ±0.5 cm and ±2° on\nthe wrists); and field-of-view jitter of ±2°. Physics and acti",
+   "license_declared": "apache-2.0",
+   "repo_id": "mliu48/telearms-yam-cube-v4-dr",
+   "robot_type": "bimanual_yam",
+   "tasks": [
+    "Place the letter cube on the green patch with A facing the robot, then stack the red cube on top. Turn A toward the robot, then center and release the letter cube on the green patch. Lift the red cube above it. Center, lower, and release the red cube. The complete stack is stable on the green patch, A is upright and readable toward the robot, and nothing is held.",
+    "Place red directly in front of blue. Move red to the smaller-X side of blue. Align their Y positions. Keep both cubes resting on the table. Release both cubes. Red is in front of blue, Y-aligned, table-supported, and released.",
+    "Make a left-to-right row with the visible letters in alphabetical order. Turn each letter face upward. Place the earliest letter on the left and continue in order toward the right. Make every letter upright and easy to read. The row is straight, the letters are correctly ordered, and all cubes are released.",
+    "Rotate the letter cube so the requested letter face is upright and readable. Find the requested letter face. Turn the cube until that letter is flat on top or facing the requested viewing direction. Straighten the cube so the letter is easy to read. Set the cube securely on the table. The requested letter face is aligned correctly, the cube is stable on the table, and it is released.",
+    "Place all blocks in one straight row from left to right. Move the blocks into the same front-to-back position. Straighten the row. Every block is stable on the table, the row is straight, and nothing is held.",
+    "Make a front-to-back line ordered red, green, blue from nearest to farthest. Place red nearest the robot. Place green behind red. Place blue farthest from the robot. Align the cubes and leave clear gaps. The front-to-back color order is correct and nothing is held.",
+    "Make a straight row in the sequence red, blue, green, yellow. The sequence may run in either direction. Place the four colors next to one another in the required sequence. Straighten the row. Make the gaps consistent. The sequence is correct in either direction and all cubes are stable and released.",
+    "Push the red block to its red target, then push the blue block to its blue target. Complete the red block placement first. After red is on target, move the blue block to the blue target. Both blocks are on their matching targets in the required order. Releasing the blocks is not required for this task.",
+    "Stack blue on red, with the completed stack standing on the green target patch. Place the red cube securely on the green patch. Lift and center the blue cube over red. Lower blue onto red without moving the base off the patch. The blue-on-red stack is stable on the green patch and released.",
+    "Stack the red cube on top of the letter cube, with A facing the robot. Turn A toward the robot and leave the letter cube stable as the base. Lift the red cube and center it over the base. Lower and release red carefully. Red is stable on the letter cube, A is upright and readable toward the robot, and nothing is held.",
+    "Arrange the blocks into the shape named by the task. For a line, make it run either left to right or front to back, not diagonally. For a circle, distribute the blocks evenly around an open center. For a pyramid footprint, make centered rows that become shorter toward the tip. The requested shape is clear when viewed from above. Releasing the blocks is not required for this task.",
+    "Place the red cube precisely at the center of the green patch. Move the red cube above the green patch. Align its center with the patch center. Lower it onto the patch and release. The red cube is centered on the green patch and released.",
+    "Place the green cube on the yellow target patch. Pick up the green cube and move it over the yellow patch. Center it on the patch and lower it to table height. Release the cube. The green cube is on the yellow patch at rest height, color-verified, and released.",
+    "Place the semantic cube on the red patch with A facing upward. Pick up or slide the semantic cube toward the red patch. Center the cube on the red patch. Rotate the cube so A is readable on the top face. Release the cube. The semantic cube is centered on the red patch, A faces up, and the cube is released.",
+    "Place the red cube on the green patch and the blue cube on the yellow patch. Center red on the green patch and release it. Center blue on the yellow patch and release it. Correct either cube if it is near the edge of its patch. Both cubes are centered on their assigned patches and nothing is held.",
+    "Place red to the left of blue. Move red to the larger-Y side of blue. Keep both cubes on the tabletop. Release them. Red is left of blue by the required separation, both cubes are on the table, and neither is held.",
+    "Move all colored cubes near the center of the workspace. Move the cubes toward the center one at a time. Keep every cube on the table without stacking. Make sure every cube is near the center; they do not need to touch. All cubes are resting near the center and nothing is held.",
+    "Turn the E face upward. Find the E face. Rotate the cube until E is flat on top. Set the cube securely on the table. The E face points straight up and the cube is released.",
+    "Place the red cube directly behind the blue cube. Move red to the larger-X side of blue. Keep red and blue aligned in Y. Set both cubes stably on the table. Release them. Red is behind blue, Y-aligned, table-stable, and both cubes are released.",
+    "Place the blue cube on the white forward-right target. The target center is X=0.50, Y=-0.10. Its visible square shows the ±3 cm XY tolerance. Rest the cube on the table and release it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.rgb_gripper": [
+     84,
+     84,
+     3
+    ],
+    "observation.images.rgb_static": [
+     150,
+     200,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 3242,\n    \"total_frames\": 213972,\n    \"total_tasks\": 403,\n    \"total_videos\": 6484,\n    \"total_chunks\": 4,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:3242\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.images.rgb_static\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                150,\n                200,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"rgb\"\n            ],\n            \"info\": {\n                \"video.fps\": 15.0,\n                \"video.height\": 150,\n                \"video.width\": 200,\n                \"video.channels\": 3,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.images.rgb_gripper\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n     ",
+   "license_declared": "apache-2.0",
+   "repo_id": "IPEC-COMMUNITY/taco_play_lerobot",
+   "robot_type": "franka",
+   "tasks": [
+    "rotate the yellow block to the left",
+    "push right the yellow block",
+    "open the drawer",
+    "place the pink block on top of the purple block",
+    "turn off the blue led light",
+    "grasp the drawer handle, then open it",
+    "go push the pink block into the drawer",
+    "rotate the pink block towards the right",
+    "push the green button to turn off the green light",
+    "turn off the blue light lamp",
+    "turn off the red light lamp",
+    "place the yellow object in the drawer",
+    "move to the white box and store the purple object",
+    "grasp the handle of the drawer and open it",
+    "put the yellow block in the drawer",
+    "pick up the pink block",
+    "turn on the green light lamp",
+    "go push the yellow block to the left",
+    "move the door all the way to the left and let go",
+    "put the yellow object on the table"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Agilex_Cobot_Magic_place_towel_flat\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 962\n- **Total Frames:** 1023212\n- **FPS:** 30\n- **Dataset Size:** 62.89 GB\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_right_wrist_rgb`, \n`cam_left_wrist_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_right_wrist_rgb; \ncam_left_wrist_rgb\n\n- **Scene:** `office_workspace->office`\n- **Objects:** `table(unknown)`, \n`basket(unknown)`, \n`blue_towel(unknown)`\n\n- **Task Description:** take out the towel from the basket and lay it flat on the table.\n\n### Primary Task Instruction\n> take out the towel from the basket and lay it flat on the table.\n\n### Robot Configuration\n\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n\n## Scene and Objects\n\n### Scene Type\n`office_workspace->office`\n\n### O",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Agilex_Cobot_Magic_place_towel_flat",
+   "robot_type": "aloha",
+   "tasks": [
+    "Remove the towel and place it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.egocentric": [
+     360,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# SIMPLE decoupled-WBC, teleop tasks\n\nThe 12 teleop tasks of [`USC-PSI-Lab/SIMPLE-decoupled-wbc`](https://huggingface.co/datasets/USC-PSI-Lab/SIMPLE-decoupled-wbc) (all tasks except the 5 motion-planning `*MP` tasks), as one **LeRobot v2.1** dataset. Recorded rows and videos are byte-identical to the merged dataset; only episode, frame and task indices were renumbered and the statistics recomputed (see *Subset notes*). The MP tasks are in [`USC-PSI-Lab/SIMPLE-decoupled-wbc-MP`](https://huggingface.co/datasets/USC-PSI-Lab/SIMPLE-decoupled-wbc-MP).\n\n- Robot: Unitree G1, 50 fps, egocentric 360x640 H.264 video (libx264 crf 23, yuv420p, keyframe every 10 frames, no B-frames)\n- Episodes: 1128, frames: 465228, tasks: 12\n- `states` (32-d) / `action` (36-d): layout in `meta/modality.json`\n\n## State / action layout\n\nAll joint values are in radians. For i < 31, `states[i]` and `action[i]` are the same joint.\nThe names are also in `meta/info.json` under `features.states.names` and `features.action.names`.\n\n| dims | `action` (36-d) | `states` (32-d) |\n|---|---|---|\n| 0-6 | left hand joint targets: thumb_0, thumb_1, thumb_2, **middle_0, middle_1, index_0, index_1** | measured left hand joints, same order |\n| 7-13 | right hand joint targets: thumb_0, thumb_1, thumb_2, **index_0, index_1, middle_0, middle_1** | measured right hand joints, same order |\n| 14-20 | left arm joint targets: shoulder pitch/roll/yaw, elbow, wrist roll/pitch/yaw | measured left arm joints |\n| 21-27 | right arm joint ",
+   "license_declared": "mit",
+   "repo_id": "USC-PSI-Lab/SIMPLE-decoupled-wbc-Teleop",
+   "robot_type": "g1",
+   "tasks": [
+    "bend the robot and pick up the cracker box, then place it on the container.",
+    "bend to grasp the cracker box and drop it in the basket.",
+    "bend the robot and pick up the cracker box",
+    "move forward to the door and close it",
+    "Hand over cracker box from right hand to left hand and place it on the container.",
+    " pick up the cracker box from table1,locomotion to table2,and place  on table2.",
+    "turn the faucet",
+    "move forward to the oven and open it",
+    "move forward to the trash can and open it",
+    " pick up the apple from table1,hug the container,walk to table2,and place  on table2.",
+    "move forward to the office chair and push it to the table",
+    "move forward to pick up the cracker box"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.back_left_fisheye": [
+     768,
+     960,
+     3
+    ],
+    "observation.images.back_right_fisheye": [
+     768,
+     960,
+     3
+    ],
+    "observation.images.hand_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.hand_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_center_fisheye": [
+     768,
+     960,
+     3
+    ],
+    "observation.images.head_left_fisheye": [
+     768,
+     960,
+     3
+    ],
+    "observation.images.head_right_fisheye": [
+     768,
+     960,
+     3
+    ],
+    "observation.images.top_head": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# AgiBotWorld-Beta (LeRobot lance format)\n\n[agibot-world/AgiBotWorld-Beta](https://huggingface.co/datasets/agibot-world/AgiBotWorld-Beta)\nconverted to the LeRobot lance storage format, uploaded in coordination with the AgiBot team.\n160,454 episodes, 286,556,463 frames, 8 RGB cameras (AV1, copied from the source without re-encoding),\nstate[20] and action[22] at 30 fps.\n\nRead it in place, no download needed (lerobot with the `lancedb` extra):\n\n```python\nfrom lerobot.datasets import LeRobotDataset\n\nds = LeRobotDataset(\"lance-format/agibotworld-beta-rgb-lance\")\nitem = ds[0]  # 8 decoded cameras + state/action/task, fetched on demand\n```\n\nWorks directly with `lerobot-train`, `eval_split`, and `lerobot-dataset-viz` (rerun or foxglove).\nNote: sustained multi-worker training against Hub storage can hit rate limits; for heavy training,\nmirror to your own object store and pass it as `root=`.\n\nLicense: CC BY-NC-SA 4.0, same as the source. Credit AgiBot / OpenDriveLab.",
+   "license_declared": "cc-by-nc-sa-4.0",
+   "repo_id": "lance-format/agibotworld-beta-rgb-lance",
+   "robot_type": "a2d",
+   "tasks": [
+    "Chop vegetables into cubes with a dicer..The robot faces the countertop, where a plate containing vegetables and a vegetable cutter are placed, both within the robot's field of vision.",
+    "Convey merchandise.The cash register is in front of the robot, the shopping bag is to the right of the cash register, and the items are inside the shopping bag.",
+    "Pickup items in the supermarket.The robot is positioned in front of the fruit stand in the supermarket environment.",
+    "Open the wardrobe and hang the clothes..The wardrobe door closes, and the robot grasps the hanger with clothes in its left hand.\nThe clothes on the hanger (short sleeves, long sleeves, shirts, jackets, long pants, shorts) are changed every 10 items, and the clothes and their quantities in the wardrobe are changed every 30 items.",
+    "Open the fridge to get food..A robot is placed in front of the refrigerator, with the refrigerator door closed.",
+    "Pickup items in the supermarket.The robot is in front of the supermarket shelf, with a shopping cart beside it.",
+    "Packing in the supermarket.A robot is positioned in front of the checkout counter, where three different types of items and a shopping bag are placed.",
+    "Wash dishes with dishwasher.Initial position: The dishwasher lid is slightly ajar, with objects to be cleaned placed in the right sink;\nStarting state: Hands are within the field of view of the head;\nThe placement of initial operation items and environmental items, as well as the arrangement of objects inside the dishwasher, changes every 30 entries.",
+    "Toast bread.1. A bowl containing two slices of toast or a pack of bread slices is placed to the left front of the robot, with a toaster positioned to the right front.\n2. The environmental setup changes every 20 data entries.",
+    "Sort in the warehouse.A robot stands in front of a table with a 2-grid material frame and a target frame placed on the surface. The target frame is on the right, and the 2-grid material frame is on the left.",
+    "Flatten shorts.A robot is placed in front of the bed in the bedroom, with a pair of shorts messily lying on the bed.",
+    "Fold shorts.A pair of shorts is laid out horizontally on the bed in the bedroom.",
+    "Open the drawer to store clothes..The robot faces the wardrobe with its door open, holding folded clothes on its arm (the folded clothes in the drawer are changed every 10 items, the hanging clothes and their quantity in the wardrobe are changed every 10 items, and the upper and lower drawers are changed every 10 items).",
+    "Sort personal care products.A robot stands in front of a table, on which there is a 3-grid material frame and a target frame, with the target frame on the left and the 3-grid material frame on the right.",
+    "Sort food.A robot stands in front of a table with a 4-grid material frame and a target frame placed on the surface. The target frame is on the left, and the 4-grid material frame is on the right.",
+    "Take toast from toaster.1. An empty plate is placed to the left front of the robot, and a toaster with two slices of toasted bread is placed to the right front;\n2. The arrangement of items in the environment changes every 20 data entries.",
+    "Cook vegetables with oven.1. Initial Position: A baking tray is placed in front of the robot, containing two slices of vegetables to be roasted. An oven is positioned to the front left, and an oil dish and seasoning bottles are placed to the front right.\n2. The placement of environmental items changes every 30 data entries.",
+    "Remove clothes from the washing machine.A washing machine is placed in front of the robot, with a laundry basket on the right side;\nThe color of the clothes changes every 20 items.",
+    "Packing in the supermarket.1. The robot is positioned in front of the cash register, where four different types of items and a soft woven bag are placed;\n2. Alter the positions and orientations of the items and the soft woven bag on the cash register.",
+    "Sweep the floor.Initial position: Dustpan and broom leaning (not fastened) in front of the robot, with trash on the ground and a trash bin nearby.\nThe initial positions of the trash bin and trash are changed every 30 rounds."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Agilex_Cobot_Magic_storage_towel\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 1176\n- **Total Frames:** 512832\n- **FPS:** 30\n- **Dataset Size:** 34.54 GB\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_right_wrist_rgb`, \n`cam_left_wrist_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_right_wrist_rgb; \ncam_left_wrist_rgb\n\n- **Scene:** `office_workspace->office`\n- **Objects:** `table(unknown)`, \n`basket(unknown)`, \n`towel(unknown)`\n\n- **Task Description:** pick up the folded towels and put them in the basket.\n\n### Primary Task Instruction\n> pick up the folded towels and put them in the basket.\n\n### Robot Configuration\n\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n\n## Scene and Objects\n\n### Scene Type\n`office_workspace->office`\n\n### Objects\n- `table(unknown)`\n- `b",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Agilex_Cobot_Magic_storage_towel",
+   "robot_type": "aloha",
+   "tasks": [
+    "Fold towels and Place the corner."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.front": [
+     1200,
+     1920,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=brandonyang/robot-umi-lidar3d-e2e\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"observation.images.front\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                1200,\n                1920,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channels\"\n            ],\n            \"info\": {\n                \"video.height\": 1200,\n                \"video.width\": 1920,\n                \"video.codec\": \"h264\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.fps\": 30,\n                \"video.channels\": 3,\n                \"has_audio\": false,\n                \"video.g\": 2,\n                \"video.crf\": 30,\n                \"video.preset\": null,\n                \"video.fast_decode\": 0,\n                \"video.video_backend\": \"pyav\",\n",
+   "license_declared": "apache-2.0",
+   "repo_id": "brandonyang/robot-umi-lidar3d-e2e",
+   "robot_type": null,
+   "tasks": [
+    "umi demo task"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_front_chest_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_front_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# AI2_Alphabot_2_arrange_teaset\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_front_chest_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_front_chest_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 399\n- **Total Frames:** 318301\n- **FPS:** 30\n- **Dataset Size:** 11.51 GB\n- **Robot Name:** `AI2_Alphabot_2`\n- **End-Effector Type:** `two_finger_end_effector`\n- **Teleoperation Type:** `vr_controller`\n- **Sensors:** `cam_front_chest_rgb`, \n`cam_front_head_rgb`, \n`cam_left_wrist_rgb`, \n`cam_right_wrist_rgb`\n\n- **Camera Information:** cam_front_chest_rgb; \ncam_front_head_rgb; \ncam_left_wrist_rgb; \ncam_right_wrist_rgb\n\n- **Scene:** `Catering->Restaurant`\n- **Objects:** `glass cup(transparent)`, \n`tray(brown)`\n\n- **Task Description:** Pick up the glass from the table and place it on the tray.\n\n### Primary Task Instruction\n> Pick up the glass from the table and place it on the tray.\n\n### Robot Configuration\n\n- **Robot Name:** `AI2_Alphabot_2`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_end_effector`\n- **Teleoperation Type:** `vr_controller`\n\n## Scene and Objects\n\n### Scene Type\n`Catering->Restaurant`\n\n### Objects\n- `glass cup(transparent)`\n- `tray(brown)`\n\n## Task Descriptions\n\n- **Standardized Task Description:** `Pick up the glass from the t",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/AI2_Alphabot_2_arrange_teaset",
+   "robot_type": "AI2_Alphabot_2",
+   "tasks": [
+    "Pick up the glass from the table and place it on the tray."
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

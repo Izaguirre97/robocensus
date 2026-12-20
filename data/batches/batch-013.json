@@ -1,0 +1,300 @@
+{
+ "answer_path": "answers/batch-013.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-013",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.hand_image": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.image": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.image2": [
+     224,
+     224,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=lerobot/utokyo_xarm_pick_and_place\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 102,\n    \"total_frames\": 7490,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:102\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"observation.images.hand_image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                224,\n                224,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"video_info\": {\n                \"video.fps\": 10.0,\n                \"video.codec\": \"av1\",\n                \"video.p",
+   "license_declared": "apache-2.0",
+   "repo_id": "lerobot/utokyo_xarm_pick_and_place",
+   "robot_type": "unknown",
+   "tasks": [
+    "Pick up a white plate, and then place it on the red plate."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.image": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.second_image": [
+     224,
+     224,
+     3
+    ],
+    "observation.images.wrist_image": [
+     224,
+     224,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=pepijn223/vlabench_unified_v3\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"franka\",\n    \"total_episodes\": 10977,\n    \"total_frames\": 3114872,\n    \"total_tasks\": 295,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 200,\n    \"fps\": 10,\n    \"splits\": {\n        \"train\": \"0:10977\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"observation.images.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                224,\n                224,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channels\"\n            ],\n            \"fps\": 10,\n            \"info\": {\n            ",
+   "license_declared": "apache-2.0",
+   "repo_id": "lerobot/vlabench_unified",
+   "robot_type": "franka",
+   "tasks": [
+    "primitive: Pick up the mahjong of 1 pin",
+    "primitive: Please pick the poker 2 of hearts",
+    "primitive: Please pick the poker 2 of diamonds",
+    "primitive: Take out the FeCl3 solution",
+    "primitive: Please take the book the_story_of_american_freedom",
+    "primitive: Take out the KMnO4 solution",
+    "primitive: Please select the painting of style ukiyo-e.",
+    "primitive: Put the ace into the giftbox_seen",
+    "primitive: Please pick the poker 4 of hearts",
+    "primitive: Pick up the mahjong of 5 pin",
+    "primitive: Pick up the mahjong of 2 sou",
+    "primitive: Take out the juice_seen from the fridge_open",
+    "primitive: Please pick the poker ace of clubs",
+    "primitive: Put the mickey into the giftbox_seen",
+    "primitive: Pick up the mahjong of 8 sou",
+    "primitive: Please select the painting of style surrealism.",
+    "primitive: Put the banana into the plate_seen",
+    "primitive: Put the jessie into the giftbox_seen",
+    "primitive: Put the sanji into the giftbox_seen",
+    "primitive: Insert the rose into the vase_seen."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 800,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"video_info\": {\n                \"video.fps\": 15.0,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n        ",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_lift_medium",
+   "robot_type": "unknown",
+   "tasks": [
+    "Pick up the cube and lift it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 0,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": null,\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n                    \"motor_1\",\n                    \"motor_2\",\n                    \"motor_3\"\n                ]\n            }\n        },\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                3\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_lift_medium_image",
+   "robot_type": "unknown",
+   "tasks": [
+    "Pick up the cube and lift it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 800,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"video_info\": {\n                \"video.fps\": 15.0,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n        ",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_lift_medium_replay",
+   "robot_type": "unknown",
+   "tasks": [
+    "Pick up the cube and lift it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 0,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": null,\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n                    \"motor_1\",\n                    \"motor_2\",\n                    \"motor_3\"\n                ]\n            }\n        },\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                3\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_lift_medium_replay_image",
+   "robot_type": "unknown",
+   "tasks": [
+    "Pick up the cube and lift it."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 800,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"video_info\": {\n                \"video.fps\": 15.0,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n        ",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_push_medium",
+   "robot_type": "unknown",
+   "tasks": [
+    "Push the cube onto the target."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 0,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": null,\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n                    \"motor_1\",\n                    \"motor_2\",\n                    \"motor_3\"\n                ]\n            }\n        },\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                3\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_push_medium_image",
+   "robot_type": "unknown",
+   "tasks": [
+    "Push the cube onto the target."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 800,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"video\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ],\n            \"video_info\": {\n                \"video.fps\": 15.0,\n                \"video.codec\": \"av1\",\n                \"video.pix_fmt\": \"yuv420p\",\n                \"video.is_depth_map\": false,\n                \"has_audio\": false\n            }\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n        ",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_push_medium_replay",
+   "robot_type": "unknown",
+   "tasks": [
+    "Push the cube onto the target."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.image": [
+     84,
+     84,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** https://www.nicklashansen.com/td-mpc/\n- **Paper:** https://arxiv.org/abs/2203.04955\n- **License:** mit\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"unknown\",\n    \"total_episodes\": 800,\n    \"total_frames\": 20000,\n    \"total_tasks\": 1,\n    \"total_videos\": 0,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:800\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": null,\n    \"features\": {\n        \"observation.image\": {\n            \"dtype\": \"image\",\n            \"shape\": [\n                84,\n                84,\n                3\n            ],\n            \"names\": [\n                \"height\",\n                \"width\",\n                \"channel\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                4\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",\n                    \"motor_1\",\n                    \"motor_2\",\n                    \"motor_3\"\n                ]\n            }\n        },\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                3\n            ],\n            \"names\": {\n                \"motors\": [\n                    \"motor_0\",",
+   "license_declared": "mit",
+   "repo_id": "lerobot/xarm_push_medium_replay_image",
+   "robot_type": "unknown",
+   "tasks": [
+    "Push the cube onto the target."
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

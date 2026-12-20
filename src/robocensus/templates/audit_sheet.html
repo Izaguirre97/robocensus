@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboCensus audit sheet · {{TOTAL}} items</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--text:#15181d;--muted:#525a66;--line:#d5d9df;--accent:#0b5cad;--accent-text:#fff;
+--ok:#1d6b35;--bad:#a1261b;--warn:#7a5200;--focus:#f2b705}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 0}
+header.top .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header.top h1{font-size:1.1rem;margin:0;flex:1 1 auto}
+.bar{flex:1 1 100%;height:12px;background:#e7e9ed;border-radius:6px;overflow:hidden}
+.bar>span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#progress-text{font-variant-numeric:tabular-nums;color:var(--muted)}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+button.big{font-size:1.15rem;padding:14px 26px}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:18px 0}
+.intro h2{font-size:1rem;margin:.2rem 0}
+.intro ol{margin:.3rem 0 .8rem 1.2rem;padding:0}
+.keys{color:var(--muted);font-size:.9rem}
+kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;margin-left:3px;font:.8rem ui-monospace,monospace;color:var(--muted);background:#f3f4f6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0;scroll-margin-top:110px}
+.card.current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.card.done h2::after{content:" ✓ answered";color:var(--ok);font-size:.85rem;font-weight:600}
+.card h2{font-size:1.05rem;margin:0 0 8px;word-break:break-all}
+.num{display:inline-block;color:var(--muted);font-weight:500;margin-right:8px;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:680px){.cols{grid-template-columns:1fr}html{font-size:16px}}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 0}
+.ai{background:#f1f6fc;border-radius:8px;padding:6px 12px}
+dl{margin:0}dt{font-weight:600;margin-top:6px}dd{margin:0}
+dd ul{margin:0;padding-left:1.1rem}
+code{font:.85rem ui-monospace,monospace;background:#f1f2f4;padding:0 3px;border-radius:3px;word-break:break-all}
+.pill{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--accent)}
+.excerpt{white-space:pre-wrap;font-size:.9rem;color:var(--muted);max-height:14rem;overflow:auto}
+.muted{color:var(--muted)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;margin:12px 0 0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px}
+fieldset.q legend{font-weight:600;padding:0 4px}
+.es{display:block;font-weight:400;color:var(--muted);font-size:.9rem}
+fieldset.q label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;flex:1 1 120px}
+fieldset.q label:has(input:checked){border-color:var(--accent);background:#e8f0fa;font-weight:600}
+fieldset.q input{width:20px;height:20px;accent-color:var(--accent)}
+label.note{display:block;margin-top:10px;font-size:.9rem;color:var(--muted)}
+label.note .es{display:inline;margin-left:6px}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 10px;resize:vertical}
+footer{text-align:center;padding:24px 0 60px}
+#status{min-height:1.5em;color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap row">
+  <h1>RoboCensus audit · {{TOTAL}} datasets · seed {{SEED}}</h1>
+  <span id="progress-text">0 / {{TOTAL}} answered</span>
+  <button type="button" class="primary" id="download-top">Download answers</button>
+  <div class="bar" role="progressbar" id="progress" aria-label="Answered items" aria-valuemin="0"
+   aria-valuemax="{{TOTAL}}" aria-valuenow="0"><span></span></div>
+ </div>
+</header>
+<main class="wrap">
+ <section class="intro" aria-labelledby="ins-en">
+  <h2 id="ins-en">Instructions</h2>
+  <ol>
+   <li>Each card is one robot dataset: on the left what its authors wrote, on the right what the AI answered.</li>
+   <li>For each card answer two questions: is the AI's task label right, and are its camera roles right? Use "Can't tell" when unsure.</li>
+   <li>Your answers save in this browser as you go. When finished, press "Download answers" and send the file <code>audit_answers.json</code>.</li>
+  </ol>
+  <h2 lang="es">Instrucciones</h2>
+  <ol lang="es">
+   <li>Cada tarjeta es un dataset de robot: a la izquierda lo que escribieron sus autores, a la derecha lo que respondió la IA.</li>
+   <li>En cada tarjeta responde dos preguntas: ¿es correcta la etiqueta de tarea de la IA? ¿y los roles de cámara? Usa "Can't tell" si dudas.</li>
+   <li>Las respuestas se guardan solas en este navegador. Al acabar, pulsa "Download answers" y envía el fichero <code>audit_answers.json</code>.</li>
+  </ol>
+  <p class="keys">Keyboard / teclado: task <kbd>1</kbd> correct <kbd>2</kbd> wrong <kbd>3</kbd> can't tell ·
+   cameras <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> · follow-up <kbd>Y</kbd> <kbd>N</kbd> ·
+   next / previous card <kbd>J</kbd> <kbd>K</kbd></p>
+  <p class="keys">"Camera roles": <strong>wrist</strong> = camera mounted on the robot's hand;
+   <strong>scene</strong> = fixed camera that sees the workspace; <strong>unknown</strong> = the text does not say.</p>
+ </section>
+ {{CARDS}}
+ <footer>
+  <p id="status" role="status" aria-live="polite"></p>
+  <button type="button" class="primary big" id="download">Download answers</button>
+  <p class="muted">Saves <code>audit_answers.json</code>. Answers also stay in this browser.</p>
+ </footer>
+</main>
+<script type="application/json" id="meta">{{META_JSON}}</script>
+<script>
+(function () {
+  "use strict";
+  var meta = JSON.parse(document.getElementById("meta").textContent);
+  var KEY = "robocensus-audit-" + meta.sample_id;
+  var cards = Array.prototype.slice.call(document.querySelectorAll("article.card"));
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+  var current = 0;
+
+  function entry(repo) {
+    if (!state[repo]) { state[repo] = { task: null, cameras: null, text_informative: null, note: "" }; }
+    return state[repo];
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+  }
+  function isDone(e) { return !!(e && e.task && e.cameras && (e.task !== "wrong" || e.text_informative)); }
+  function syncCard(card) {
+    var e = entry(card.dataset.repo);
+    var follow = card.querySelector(".follow");
+    follow.hidden = e.task !== "wrong";
+    card.classList.toggle("done", isDone(e));
+  }
+  function progress() {
+    var done = cards.filter(function (c) { return isDone(state[c.dataset.repo]); }).length;
+    var bar = document.getElementById("progress");
+    bar.setAttribute("aria-valuenow", String(done));
+    bar.firstElementChild.style.width = (cards.length ? (100 * done / cards.length) : 0) + "%";
+    document.getElementById("progress-text").textContent = done + " / " + cards.length + " answered";
+    return done;
+  }
+  function setCurrent(i, scroll) {
+    if (i < 0 || i >= cards.length) { return; }
+    cards[current].classList.remove("current");
+    current = i;
+    cards[current].classList.add("current");
+    if (scroll) { cards[current].scrollIntoView({ block: "start", behavior: "smooth" }); cards[current].focus({ preventScroll: true }); }
+  }
+  function choose(card, q, value) {
+    var input = card.querySelector('fieldset[data-q="' + q + '"] input[value="' + value + '"]');
+    if (input) { input.checked = true; record(card, q, value); }
+  }
+  function record(card, q, value) {
+    var e = entry(card.dataset.repo);
+    e[q] = value;
+    if (q === "task" && value !== "wrong") { e.text_informative = null; }
+    save(); syncCard(card); progress();
+  }
+
+  cards.forEach(function (card, i) {
+    var e = state[card.dataset.repo];
+    if (e) {
+      ["task", "cameras", "text_informative"].forEach(function (q) {
+        if (e[q]) {
+          var input = card.querySelector('fieldset[data-q="' + q + '"] input[value="' + e[q] + '"]');
+          if (input) { input.checked = true; }
+        }
+      });
+      card.querySelector("textarea").value = e.note || "";
+    }
+    syncCard(card);
+    card.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (t.type === "radio") { record(card, t.closest("fieldset").dataset.q, t.value); }
+    });
+    card.querySelector("textarea").addEventListener("input", function (ev) {
+      entry(card.dataset.repo).note = ev.target.value.slice(0, 500); save();
+    });
+    card.addEventListener("focusin", function () { setCurrent(i, false); });
+    card.addEventListener("click", function () { setCurrent(i, false); });
+  });
+  var firstOpen = cards.findIndex(function (c) { return !isDone(state[c.dataset.repo]); });
+  if (cards.length) { setCurrent(firstOpen < 0 ? 0 : firstOpen, false); }
+  progress();
+
+  var KEYS = { "1": ["task", "correct"], "2": ["task", "wrong"], "3": ["task", "cant_tell"],
+    "4": ["cameras", "correct"], "5": ["cameras", "wrong"], "6": ["cameras", "cant_tell"],
+    "y": ["text_informative", "yes"], "n": ["text_informative", "no"] };
+  document.addEventListener("keydown", function (ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "textarea" || (tag === "input" && ev.target.type === "text")) { return; }
+    var k = ev.key.toLowerCase();
+    if (!cards.length) { return; }
+    var card = cards[current];
+    if (k === "j") { setCurrent(current + 1, true); ev.preventDefault(); return; }
+    if (k === "k") { setCurrent(current - 1, true); ev.preventDefault(); return; }
+    var action = KEYS[k];
+    if (!action) { return; }
+    if (action[0] === "text_informative" && card.querySelector(".follow").hidden) { return; }
+    ev.preventDefault();
+    choose(card, action[0], action[1]);
+    var e = entry(card.dataset.repo);
+    var needsFollow = e.task === "wrong" && !e.text_informative;
+    if (isDone(e) && !needsFollow && action[0] !== "task") { setCurrent(current + 1, true); }
+  });
+
+  function download() {
+    var answers = meta.items.map(function (repo) {
+      var e = state[repo] || {};
+      return { repo_id: repo, task: e.task || null, cameras: e.cameras || null,
+        text_informative: e.text_informative || null, note: e.note || "" };
+    });
+    var done = progress();
+    var payload = { schema: meta.schema, seed: meta.seed, sample_id: meta.sample_id, auditor: meta.auditor,
+      saved_at: new Date().toISOString(), answers: answers };
+    var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "audit_answers.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    document.getElementById("status").textContent = done === cards.length
+      ? "Downloaded audit_answers.json with all " + done + " items. Thank you!"
+      : "Downloaded audit_answers.json (" + done + " of " + cards.length + " complete). You can continue and download again.";
+  }
+  document.getElementById("download").addEventListener("click", download);
+  document.getElementById("download-top").addEventListener("click", download);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-20",
+  "lerobot_version": "0.7.1",
+  "where": "local container (4 vCPU, 15 GB RAM, no GPU), anonymous Hugging Face access, no HF token; nothing was pushed",
+  "environment": {"python": "3.12.3", "torch": "2.15.0+cpu", "install": "lerobot[dataset,training]==0.7.1"},
+  "env_vars": {"HF_LEROBOT_HOME": "<scratch>/hf-merge", "HF_HOME": "<scratch>/hf-home-merge"},
+  "attempts": [
+    {
+      "step": "merge (3 datasets Atlas grouped as compatible)",
+      "command": "lerobot-edit-dataset --new_repo_id=local/so101-vials-proof --operation.type=merge --operation.repo_ids=\"['CursedRock17/so101_teleop_vials_rack_real', 'CursedRock17/so101_teleop_vials_sim_dr_tests', 'liorbenhorin-nv/so101_teleop_mat_to_tray_with_modalities']\" --push_to_hub=false",
+      "exit_code": 1,
+      "seconds": 22,
+      "outcome": "rejected",
+      "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata)",
+      "cause": "Same robot_type, fps, camera keys and shapes, dims, joint names and dtypes. The only difference: observation.state and action carry a per-feature 'fps': 30 key in sim_dr_tests and mat_to_tray_with_modalities but not in rack_real. features_equal_for_merge (feature_utils.py:143) compares the whole dict, so merge refuses.",
+      "downloaded_mb": 156
+    },
+    {
+      "step": "merge (the 2 datasets with the same feature dict)",
+      "command": "lerobot-edit-dataset --new_repo_id=local/so101-vials-proof --operation.type=merge --operation.repo_ids=\"['CursedRock17/so101_teleop_vials_sim_dr_tests', 'liorbenhorin-nv/so101_teleop_mat_to_tray_with_modalities']\" --push_to_hub=false",
+      "exit_code": 0,
+      "seconds": 7,
+      "outcome": "merged",
+      "result": {
+        "episodes": 17,
+        "frames": 3092,
+        "sources": {
+          "CursedRock17/so101_teleop_vials_sim_dr_tests": {"episodes": 7, "frames": 1072},
+          "liorbenhorin-nv/so101_teleop_mat_to_tray_with_modalities": {"episodes": 10, "frames": 2020}
+        },
+        "tasks": ["Pick up the vial and place it in the yellow rack", "Pick up the vial and place it in the tray"]
+      },
+      "reload_check": "LeRobotDataset('local/so101-vials-proof') reopened: len 3092; last frame has observation.state [6], action [6], two images [3, 480, 640] and its task string"
+    },
+    {
+      "step": "rewrite tasks on the merged local repo",
+      "command": "lerobot-edit-dataset --repo_id=local/so101-vials-proof --operation.type=modify_tasks --operation.task_replacements='{\"Pick up the vial and place it in the tray\": \"pick up the vial and place it in the tray\", \"Pick up the vial and place it in the yellow rack\": \"pick up the vial and place it in the yellow rack\"}' --push_to_hub=false",
+      "exit_code": 0,
+      "outcome": "tasks rewritten in place: ['pick up the vial and place it in the tray', 'pick up the vial and place it in the yellow rack']"
+    },
+    {
+      "step": "training smoke test on the merged repo (proves lerobot-train opens it; not a training result)",
+      "command": "lerobot-train --dataset.repo_id=local/so101-vials-proof --policy.type=act --policy.device=cpu --policy.push_to_hub=false --steps=2 --batch_size=2 --num_workers=0 --log_freq=1 --save_checkpoint=false --output_dir=<scratch>/train-out --job_name=so101-vials-proof",
+      "first_try": "exit 1: ImportError: 'accelerate' is required ... pip install 'lerobot[training]' (lerobot[dataset] alone is not enough for lerobot-train)",
+      "exit_code": 0,
+      "seconds": 24,
+      "outcome": "2 steps ran; logged dataset.num_frames=3092, dataset.num_episodes=17",
+      "training_utility": "not measured"
+    }
+  ],
+  "findings": [
+    "Atlas's signature (robot_type, fps, cameras, dims, joint names) is necessary but not sufficient: merge also needs the per-feature key sets to match. mix.py now also groups by an optional 'features_merge_key' when the harvest provides it.",
+    "lerobot-train needs the [training] extra (accelerate); lerobot[dataset] only covers loading."
+  ]
+}
