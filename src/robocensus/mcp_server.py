@@ -59,8 +59,8 @@ def build_server(data_dir: Path | str | None = None) -> Any:
         """List datasets that lerobot 0.7.1 could merge with `repo_id`, plus a merge + train recipe.
 
         Partners share robot_type, fps and merge key; near misses and v2.x exclusions are listed with
-        reasons. With offline=true (default) only the committed census is read; with offline=false a
-        dataset missing from the census has its meta/info.json read from the public Hugging Face Hub.
+        reasons. With offline=true (default) only committed files are read (the census and the Hub-wide
+        scan); with offline=false a dataset in neither has its meta/info.json read from the public Hub.
         """
         return mcp_tools.census_partners(repo_id, offline, data_dir=data)
 
@@ -77,15 +77,16 @@ def build_server(data_dir: Path | str | None = None) -> Any:
         return mcp_tools.census_mix(robot_type, skill, user, name, convert_v21, data_dir=data)
 
     @server.tool()
-    def census_fix_plan(repo_id: str, target: str | None = None) -> dict[str, Any]:
-        """Plan how to make a LeRobot dataset (`owner/name`) merge-compatible with a census group.
+    def census_fix_plan(repo_id: str, target: str | None = None, offline: bool = True) -> dict[str, Any]:
+        """Plan how to make a LeRobot dataset (`owner/name`) merge-compatible with a group on the Hub.
 
-        Offline. Returns status (ready, fixable, convert_first, refused), the merge partner, the camera
-        key renames and the exact commands: convert (codebase v2.1), `robocensus fix apply` on a local copy,
-        then lerobot 0.7.1's merge. Optional `target` picks the dataset to merge with. A refused plan
-        says why renames are not enough (fps, robot_type, dims, camera format). Nothing is run.
+        Searches the census and the Hub-wide scan. Returns status (ready, fixable, convert_first,
+        refused), the merge partner, the camera key renames and the exact commands: convert (codebase
+        v2.1), `robocensus fix apply` on a local copy, then lerobot 0.7.1's merge. Optional `target` picks the
+        dataset to merge with. With offline=false a dataset in neither has its meta/info.json read from
+        the public Hub. A refused plan says why renames are not enough. Nothing is run.
         """
-        return mcp_tools.census_fix_plan(repo_id, target, data_dir=data)
+        return mcp_tools.census_fix_plan(repo_id, target, offline, data_dir=data)
 
     @server.tool()
     def census_robot(robot_type: str) -> dict[str, Any]:

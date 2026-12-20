@@ -37,6 +37,8 @@ def fmt(value: Any, flt: str | None) -> str:
         return MISSING if value is None else "none"
     if flt in ("pct", "percent") and isinstance(value, (int, float)) and not isinstance(value, bool):
         return f"{(100 if flt == 'pct' else 1) * value:.1f} %"
+    if flt == "sci" and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{value:.1e}"
     if flt in ("ci", "cip") and isinstance(value, list) and len(value) == 2:
         scale = 100 if flt == "ci" else 1
         return f"{scale * value[0]:.1f}–{scale * value[1]:.1f} %"

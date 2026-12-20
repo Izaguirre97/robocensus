@@ -9,6 +9,7 @@ import copy
 import gzip
 import json
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -435,3 +436,39 @@ def test_census_models_for_ranks_offline(tmp_path):
     assert res["trained_on_this"][0]["link"] == "train_config"
     assert "error" in mcp_tools.census_models_for("a/b", top=0, data_dir=data)
     assert "error" in mcp_tools.census_models_for(data_dir=data)
+
+
+# --------------------------------------------------------------------------- Hub scan rows in partners and fix plan
+
+def _with_hub_file(data: Path, rows: list[dict[str, Any]]) -> Path:
+    from robocensus import hubscan
+    hubscan.write_rows(data / "hub" / "hub-facts.jsonl.gz", [{k: r.get(k) for k in hubscan.LEAN_KEYS} for r in rows])
+    return data
+
+
+def test_census_partners_and_fix_plan_search_the_hub_scan_rows(fix_data):
+    scan_only = _rec("scan/only", _cams_info(("wrist", "cam_side")))  # no exact partner anywhere
+    scan_partner = _rec("scan/twin", _cams_info(("wrist", "top")))
+    _with_hub_file(fix_data, [scan_only, scan_partner])
+    plan = mcp_tools.census_fix_plan("scan/only", data_dir=fix_data)
+    assert plan["status"] == "fixable" and plan["target"]["source"] == "hub_scan"
+    res = mcp_tools.census_partners("g/0", offline=True, data_dir=fix_data)
+    assert "scan/twin" in [p["repo_id"] for p in res["partners"]]
+
+
+def test_census_fix_plan_reads_the_hub_only_when_online(fix_data, monkeypatch):
+    fetched = []
+
+    class Hub:
+        client = type("C", (), {"close": lambda self: None})()
+
+    def fake_fetch(_hub, repo_id):
+        fetched.append(repo_id)
+        return _rec(repo_id, _cams_info(("wrist", "cam_side")))
+
+    monkeypatch.setattr(partners, "_make_hub", Hub)
+    monkeypatch.setattr(partners, "fetch_target", fake_fetch)
+    assert "not in the census" in mcp_tools.census_fix_plan("new/upload", data_dir=fix_data)["error"]
+    assert fetched == []
+    plan = mcp_tools.census_fix_plan("new/upload", offline=False, data_dir=fix_data)
+    assert fetched == ["new/upload"] and plan["status"] == "fixable" and plan["target"]["source"] == "hub"

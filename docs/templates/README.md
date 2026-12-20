@@ -129,7 +129,16 @@ uv run robocensus drift lerobot/svla_so101_pickplace --vs dreamscale-labs/so101-
 - `lerobot/svla_so100_pickplace`, v2.1 tag vs main: `{{drift.examples.0.verdict}}`. `{{drift.examples.0.flagged.0.name}}` fits x → 90 − x (a mirror) and `{{drift.examples.0.flagged.1.name}}` fits x → x − 90 (an offset), in `observation.state` and `action` alike, over the same {{drift.examples.0.counts.total_episodes.1}} episodes and {{drift.examples.0.counts.total_frames.1}} frames. The other joints did not move. That is consistent with a recalibration: a model trained on one revision sees those two joints in a different frame from the other. A forum post had found it by hand ([post]({{drift.source_post}})).
 - The {{drift.verdicts.format_only}} other v2.1 → v3.0 conversions checked kept their statistics (`format_only`) ([examples](data/drift-examples.json)).
 
-### Does this checkpoint fit my data?
+<!--if:train_utility.verdict-->### Does merging help training? One pre-registered proxy
+
+lerobot can merge a group, but does the extra data help a model? RoboCensus ran one proxy test. Its [design](data/train-utility-design.json) was committed before any model was fit, in the development history; the [results](data/train-utility-proof.json) record the design file's sha256, so the design here is the one the run read.
+
+- **Setup.** 5 datasets of one `so101_follower` merge group. A small MLP predicts actions from robot state (no images) on each dataset's held-out episodes, trained on the dataset alone or on the dataset plus the rest of the group, with the same number of steps. Episodes copied from a held-out episode into another dataset were dropped first.
+- **Result.** With the group, held-out action error was lower in {{train_utility.primary_test.pairs_lower}} of {{train_utility.primary_test.pairs}} seed pairs (exact Wilcoxon p = {{train_utility.primary_test.wilcoxon_exact.p_two_sided|sci}}; the pairs share data, so this overstates the evidence). Pre-registered verdict: `{{train_utility.verdict}}`, for this proxy.
+- **Against it.** A linear model shows the opposite for most of the 5 datasets; the gain grows with training length (the dataset-alone runs overfit); and the group without the dataset also beat the dataset alone in {{train_utility.transfer_test.pairs_lower}} of {{train_utility.transfer_test.pairs}} pairs.
+- **Not measured:** images, a real LeRobot policy (ACT, diffusion, SmolVLA), success rates, closed-loop control, other robots. It is {{train_utility.wording}}.
+
+<!--end-->### Does this checkpoint fit my data?
 
 ```bash
 uv run robocensus fit WY1007/act_so101_red_cube YOUR_HF_USER/your-dataset
@@ -236,7 +245,7 @@ The auditor judges each label as correct, wrong or can't tell, so task label and
 <!--if:audit.n_answered-->- **One auditor** (the builder), {{audit.n_sampled}} items.
 <!--end--><!--ifnot:audit.n_answered-->- **Audit in progress.** Until `data/audit/audit.json` exists, label accuracy is not measured.
 <!--end-->
-- **Training utility of any mix: not measured.** RoboCensus does not claim that a mix improves a policy.
+- **Training utility of a policy: not measured.** RoboCensus does not claim that a mix improves a policy. One proxy (state-only action prediction, one group) is reported above with its limits.
 - No robot hardware and no simulation were used.
 
 ## Reproduce

@@ -27,6 +27,7 @@ PARITY_FILE = "merge_key_parity.json"
 LOADABLE_FILE = "loadable.json"
 DUPLICATES_FILE = "duplicates.json"
 CONVERSION_FILE = "conversion.json"
+HUB_FACTS_FILE = Path("hub") / "hub-facts.jsonl.gz"
 MIN_TOP = 1
 MAX_TOP = 50
 DEFAULT_TOP = 10
@@ -85,6 +86,23 @@ def _load_records(data_dir: Path) -> list[dict[str, Any]]:
     if not path.exists():
         raise FileNotFoundError(f"{path} not found; run `robocensus index` first")
     return list(_records_cached(*_stat_key(path)))
+
+
+@functools.lru_cache(maxsize=2)
+def _hub_rows_cached(path_str: str, mtime_ns: int, size: int) -> tuple[dict[str, Any], ...]:
+    del mtime_ns, size  # part of the cache key so a rebuilt scan is reloaded
+    rows, _ = partners.with_hub_rows([], Path(path_str))
+    return tuple(rows)
+
+
+def _load_records_with_hub(data_dir: Path) -> list[dict[str, Any]]:
+    """Census records plus the Hub-scan rows of datasets outside the census (census rows win)."""
+    records = _load_records(data_dir)
+    hub_path = data_dir / HUB_FACTS_FILE
+    if not hub_path.is_file():
+        return records
+    known = {str(r.get("repo_id")).lower() for r in records}
+    return records + [r for r in _hub_rows_cached(*_stat_key(hub_path)) if str(r["repo_id"]).lower() not in known]
 
 
 def _listing_path(data_dir: Path) -> Path | None:
@@ -155,8 +173,8 @@ def census_partners(repo_id: str, offline: bool = True, *, data_dir: Path | str 
                     user: str = DEFAULT_USER, name: str = DEFAULT_NAME) -> dict[str, Any]:
     """Datasets that lerobot could merge with `repo_id`, plus the merge + train recipe.
 
-    With offline=True only the committed census is read; offline=False reads meta/info.json from the
-    public Hub when the repo is not in the census.
+    With offline=True only committed files are read (the census and the Hub-wide scan rows);
+    offline=False reads meta/info.json from the public Hub when the repo is in neither.
     """
     rid = _check_repo_id(repo_id)
     if not isinstance(offline, bool):
@@ -164,7 +182,7 @@ def census_partners(repo_id: str, offline: bool = True, *, data_dir: Path | str 
     mix._check_name(user, "user")
     mix._check_name(name, "mix name")
     data = _data_dir(data_dir)
-    records = _load_records(data)
+    records = _load_records_with_hub(data)
     by_id = {str(r.get("repo_id")): r for r in records}
     target, source = partners._resolve_target(rid, by_id, offline)
     result = partners.find_partners(target, records, downloads=_load_downloads(data),
@@ -208,23 +226,25 @@ def census_mix(robot_type: str, skill: str | None = None, user: str = DEFAULT_US
 
 
 @_never_raises
-def census_fix_plan(repo_id: str, target: str | None = None, *,
+def census_fix_plan(repo_id: str, target: str | None = None, offline: bool = True, *,
                     data_dir: Path | str | None = None) -> dict[str, Any]:
-    """The steps that make `repo_id` merge-compatible with a census group, or with `target`.
+    """The steps that make `repo_id` merge-compatible with a group, or with `target`.
 
-    Offline (census records only, the comparison of `robocensus check`): convert (codebase v2.1), the camera
-    key renames, and the exact commands (`robocensus fix apply` on a local copy, then lerobot's merge). With
-    status "refused", `reasons` says why renames are not enough. Training utility is not measured.
+    Searches the census and the Hub-wide scan rows (the comparison of `robocensus check`): convert (codebase
+    v2.1), the camera key renames, and the exact commands (`robocensus fix apply` on a local copy, then
+    lerobot's merge). offline=False reads meta/info.json from the public Hub for a dataset in neither.
+    With status "refused", `reasons` says why renames are not enough. Training utility is not measured.
     """
     rid = _check_repo_id(repo_id)
     tid = _check_repo_id(target) if target is not None else None
+    if not isinstance(offline, bool):
+        raise TypeError("offline must be true or false")
     data = _data_dir(data_dir)
-    records = _load_records(data)
-    record = fix.find_record(records, rid)
-    if record is None:
-        raise LookupError(f"{rid}: not in the census ({len(records):,} records); the plan is offline")
+    records = _load_records_with_hub(data)
+    by_id = {str(r.get("repo_id")): r for r in records}
+    record, source = partners._resolve_target(rid, by_id, offline, prog="census_fix_plan")
     conversion = partners._read_json_if_present(data / CONVERSION_FILE)
-    return fix.plan(record, records, partner_id=tid, conversion=conversion)
+    return fix.plan(record, records, partner_id=tid, conversion=conversion, source=source)
 
 
 @_never_raises

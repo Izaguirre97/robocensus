@@ -27,3 +27,10 @@ def test_blocks_are_independent_and_non_greedy():
 def test_lookup_indexes_lists():
     src = {"i": {"runs": [{"id": "R1", "n": 800}]}}
     assert render("{{i.runs.0.n}} {{i.runs.1.n}}", src) == f"800 {MISSING}"
+
+
+def test_sci_filter_keeps_small_p_values():
+    from robocensus.docfill import fmt
+    assert fmt(6.103515625e-05, "sci") == "6.1e-05"
+    assert fmt(0.00042724609375, "sci") == "4.3e-04"
+    assert fmt(6.103515625e-05, None) == "0.0"  # the default 3-decimal form would hide it

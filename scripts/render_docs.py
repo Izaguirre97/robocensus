@@ -42,6 +42,7 @@ SOURCES = {
     "ex_models_for": "data/examples/models-for-svla_so101_pickplace.json",
     "ex_lineage": "data/examples/lineage-smolvla_base.json",
     "ex_fit": "data/examples/fit-smolvla-svla_so101_pickplace.json",
+    "train_utility": "data/train-utility-proof.json",
 }
 TARGETS = {
     "docs/templates/README.md": "README.md",

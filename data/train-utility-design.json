@@ -1,0 +1,821 @@
+{
+  "schema": "robocensus.train-utility-design/1",
+  "date": "2026-12-20",
+  "status": "pre-registered: written and committed before any model was trained",
+  "question": "For a target dataset T in a merge group, does adding the other datasets of the same group help predict T's actions on T's held-out episodes, compared with training on T alone with the same compute?",
+  "wording": "a state-only action-prediction proxy on held-out episodes; not a policy success rate",
+  "group": {
+    "source_command": "uv run atlas mix --user demo --name m --robot-type so101_follower --json <scratch>/plan.json",
+    "robot_type": "so101_follower",
+    "signature": {
+      "robot_type": "so101_follower",
+      "fps": 30,
+      "cameras": {
+        "observation.images.ego": [
+          480,
+          640,
+          3
+        ],
+        "observation.images.external_D455": [
+          480,
+          640,
+          3
+        ]
+      },
+      "state_dim": 6,
+      "action_dim": 6,
+      "joint_names": [
+        "shoulder_pan.pos",
+        "shoulder_lift.pos",
+        "elbow_flex.pos",
+        "wrist_flex.pos",
+        "wrist_roll.pos",
+        "gripper.pos"
+      ],
+      "merge_key": "ab9375d2f71bb894"
+    },
+    "totals": {
+      "datasets": 27,
+      "episodes": 1502,
+      "frames": 439029
+    },
+    "exclusions": "as done by atlas mix: identical copies listed in data/duplicates.json and repo names that look like evaluation rollouts are not in the group; none of the 27 is in a duplicates.json group",
+    "datasets": [
+      {
+        "repo_id": "CursedRock17/so101_teleop_vials_sim_dr_tests",
+        "episodes": 7,
+        "frames": 1072,
+        "revision": "ce750ad07b5ed75455c664d65594d7c15b4f2ae8",
+        "data_bytes": 94582,
+        "meta_bytes": 81157,
+        "codebase_version": "v3.0",
+        "total_episodes": 7,
+        "total_frames": 1072,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "CursedRock17/so101_teleop_vials_sim_dr_train",
+        "episodes": 133,
+        "frames": 22592,
+        "revision": "056809e01d573612f4ee0fc69d6f470fa5a29c93",
+        "data_bytes": 1942495,
+        "meta_bytes": 620105,
+        "codebase_version": "v3.0",
+        "total_episodes": 133,
+        "total_frames": 22592,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "CursedRock17/so101_teleop_vials_sim_dr_train_trimmed",
+        "episodes": 125,
+        "frames": 20907,
+        "revision": "1f1f28ff17fa57b99ad0c23313a8258d9b4f48f2",
+        "data_bytes": 1806953,
+        "meta_bytes": 581179,
+        "codebase_version": "v3.0",
+        "total_episodes": 125,
+        "total_frames": 20907,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "ein354/so101_teleop_vials_rack_left_relative",
+        "episodes": 75,
+        "frames": 18250,
+        "revision": "2dde30221c37857d3d6fcf75670ab9b3a57b8892",
+        "data_bytes": 2532136,
+        "meta_bytes": 3993421,
+        "codebase_version": "v3.0",
+        "total_episodes": 75,
+        "total_frames": 18250,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "liorbenhorin-nv/so101_teleop_mat_to_tray_with_modalities",
+        "episodes": 10,
+        "frames": 2020,
+        "revision": "d3f416fcebde44afd6f762c94a3643731ab7690b",
+        "data_bytes": 171319,
+        "meta_bytes": 548567,
+        "codebase_version": "v3.0",
+        "total_episodes": 10,
+        "total_frames": 2020,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "liorbenhorin-nv/so101_teleop_vials",
+        "episodes": 25,
+        "frames": 9393,
+        "revision": "ab05605c64e49641a42b4f43f3c0cca42016155b",
+        "data_bytes": 715432,
+        "meta_bytes": 1344464,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 9393,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials",
+        "episodes": 61,
+        "frames": 33321,
+        "revision": "4ff365b77028ab44c17092b6cfc1040ff67df2be",
+        "data_bytes": 2193186,
+        "meta_bytes": 2398964,
+        "codebase_version": "v3.0",
+        "total_episodes": 61,
+        "total_frames": 33321,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials_clean_completion_clips",
+        "episodes": 109,
+        "frames": 35780,
+        "revision": "50ffaa66866bd0e7bb0a9491b7331a92f26a854f",
+        "data_bytes": 2619806,
+        "meta_bytes": 426042,
+        "codebase_version": "v3.0",
+        "total_episodes": 109,
+        "total_frames": 35780,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials_clean_completion_clips_v3",
+        "episodes": 72,
+        "frames": 32487,
+        "revision": "caabbac75587e027cf501c33630452b76ae94742",
+        "data_bytes": 2374646,
+        "meta_bytes": 295750,
+        "codebase_version": "v3.0",
+        "total_episodes": 72,
+        "total_frames": 32487,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "samla2000/so101_teleop_vials",
+        "episodes": 80,
+        "frames": 30957,
+        "revision": "34f109c72c4fbc978bfe36d289abaa2d599e0e49",
+        "data_bytes": 2313246,
+        "meta_bytes": 4257959,
+        "codebase_version": "v3.0",
+        "total_episodes": 80,
+        "total_frames": 30957,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt1",
+        "episodes": 26,
+        "frames": 8790,
+        "revision": "22cd6abbfacd8368513f8292ebbd8f9943e0c39b",
+        "data_bytes": 679388,
+        "meta_bytes": 1396356,
+        "codebase_version": "v3.0",
+        "total_episodes": 26,
+        "total_frames": 8790,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt2",
+        "episodes": 25,
+        "frames": 9255,
+        "revision": "5b79e96b9855925d040c69f0a12feb43e282df11",
+        "data_bytes": 706581,
+        "meta_bytes": 1343369,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 9255,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt3",
+        "episodes": 26,
+        "frames": 9602,
+        "revision": "54444410a838b3adaf150fbf19d212acd01af26e",
+        "data_bytes": 735148,
+        "meta_bytes": 1396335,
+        "codebase_version": "v3.0",
+        "total_episodes": 26,
+        "total_frames": 9602,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt4",
+        "episodes": 25,
+        "frames": 8964,
+        "revision": "c38541ef767f35cfb53a3d593c026d67beb17949",
+        "data_bytes": 691607,
+        "meta_bytes": 1343434,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 8964,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_rack_left_augment_01",
+        "episodes": 82,
+        "frames": 20324,
+        "revision": "c7e9f0ec835d47569e1a777620c4795387996253",
+        "data_bytes": 1138919,
+        "meta_bytes": 232242,
+        "codebase_version": "v3.0",
+        "total_episodes": 82,
+        "total_frames": 20324,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_rack_left_cosmos_70",
+        "episodes": 145,
+        "frames": 38990,
+        "revision": "4ade071b59846076dcd76b5a4d8f86dbf24a2901",
+        "data_bytes": 1573650,
+        "meta_bytes": 248408,
+        "codebase_version": "v3.0",
+        "total_episodes": 145,
+        "total_frames": 38990,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_camera_tweak",
+        "episodes": 72,
+        "frames": 14644,
+        "revision": "55a53d7e903899806d947e0b2026f12010edc410",
+        "data_bytes": 1252066,
+        "meta_bytes": 3834872,
+        "codebase_version": "v3.0",
+        "total_episodes": 72,
+        "total_frames": 14644,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_more_dr",
+        "episodes": 71,
+        "frames": 13357,
+        "revision": "0bb309f0cbaef7d854ebcc3c8973b85a6509b830",
+        "data_bytes": 1174591,
+        "meta_bytes": 3781023,
+        "codebase_version": "v3.0",
+        "total_episodes": 71,
+        "total_frames": 13357,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_pt1",
+        "episodes": 50,
+        "frames": 11451,
+        "revision": "b43d4952e4cb8fe96fa43c20d7a8b72ccfa9ccfa",
+        "data_bytes": 960267,
+        "meta_bytes": 2669620,
+        "codebase_version": "v3.0",
+        "total_episodes": 50,
+        "total_frames": 11451,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_pt2",
+        "episodes": 50,
+        "frames": 10472,
+        "revision": "93835b2e2140cae6e1f5f60426fbbde072384e4f",
+        "data_bytes": 899417,
+        "meta_bytes": 2669568,
+        "codebase_version": "v3.0",
+        "total_episodes": 50,
+        "total_frames": 10472,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt1",
+        "episodes": 25,
+        "frames": 10697,
+        "revision": "7e120258bb2b33427c3c63b27213ae3d66ce6edf",
+        "data_bytes": 807027,
+        "meta_bytes": 1343230,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 10697,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt2",
+        "episodes": 25,
+        "frames": 10342,
+        "revision": "b9aadd361bf6e22f0f9c4bbfbcde77eeb3c24552",
+        "data_bytes": 782963,
+        "meta_bytes": 1343304,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 10342,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt4",
+        "episodes": 30,
+        "frames": 11767,
+        "revision": "ea20c731ac6e0aa7e34f6ec081dd6c50be4e2b72",
+        "data_bytes": 896844,
+        "meta_bytes": 1608210,
+        "codebase_version": "v3.0",
+        "total_episodes": 30,
+        "total_frames": 11767,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray",
+        "episodes": 27,
+        "frames": 10027,
+        "revision": "9722b77486c28ea1d67f11759f5ab81f4ddd60ee",
+        "data_bytes": 768659,
+        "meta_bytes": 1449257,
+        "codebase_version": "v3.0",
+        "total_episodes": 27,
+        "total_frames": 10027,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray_pt3",
+        "episodes": 26,
+        "frames": 9547,
+        "revision": "7ddc7ecb558ecac51b9c1b4522d66ad1a49a6753",
+        "data_bytes": 741346,
+        "meta_bytes": 1396238,
+        "codebase_version": "v3.0",
+        "total_episodes": 26,
+        "total_frames": 9547,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray_pt4",
+        "episodes": 25,
+        "frames": 8963,
+        "revision": "8fa1407fd1196f5ea0168a1ada5a000f54ee306c",
+        "data_bytes": 696357,
+        "meta_bytes": 1343173,
+        "codebase_version": "v3.0",
+        "total_episodes": 25,
+        "total_frames": 8963,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      },
+      {
+        "repo_id": "strangestegg/so101_teleop_vials_DATA",
+        "episodes": 75,
+        "frames": 25058,
+        "revision": "bfba74342150ef7740f97381954353b6c9183a6a",
+        "data_bytes": 1862270,
+        "meta_bytes": 3992641,
+        "codebase_version": "v3.0",
+        "total_episodes": 75,
+        "total_frames": 25058,
+        "state_shape": [
+          6
+        ],
+        "action_shape": [
+          6
+        ]
+      }
+    ]
+  },
+  "target_selection": {
+    "rule": "datasets of the group with >= 20 episodes (plan metadata), ordered by sha256(repo_id + '20261220') ascending hex; the first 5",
+    "ordering": [
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray",
+        "sha256_prefix": "01273f31f33c"
+      },
+      {
+        "repo_id": "CursedRock17/so101_teleop_vials_sim_dr_train_trimmed",
+        "sha256_prefix": "064a4fe83b49"
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials_clean_completion_clips",
+        "sha256_prefix": "065a506f0a40"
+      },
+      {
+        "repo_id": "ein354/so101_teleop_vials_rack_left_relative",
+        "sha256_prefix": "1566157dd47d"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_more_dr",
+        "sha256_prefix": "166c89feef6e"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt4",
+        "sha256_prefix": "26c002e0282b"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt3",
+        "sha256_prefix": "342827123ac3"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_pt2",
+        "sha256_prefix": "36eb79133b66"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt2",
+        "sha256_prefix": "422f5803a820"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_rack_left_augment_01",
+        "sha256_prefix": "542ed5109a86"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_pt1",
+        "sha256_prefix": "69a5c16405e9"
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials",
+        "sha256_prefix": "7d2a5a1d0c3e"
+      },
+      {
+        "repo_id": "CursedRock17/so101_teleop_vials_sim_dr_train",
+        "sha256_prefix": "82b2382f098d"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt1",
+        "sha256_prefix": "a9c2533deb82"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_pt1",
+        "sha256_prefix": "b70c2a636458"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_rack_left_cosmos_70",
+        "sha256_prefix": "c0485a1785d1"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt4",
+        "sha256_prefix": "c79c4a781e81"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_pt2",
+        "sha256_prefix": "c862959e9d85"
+      },
+      {
+        "repo_id": "samla2000/so101_teleop_vials",
+        "sha256_prefix": "ce9c760397ce"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray_pt4",
+        "sha256_prefix": "cfa34799bf0a"
+      },
+      {
+        "repo_id": "strangestegg/so101_teleop_vials_DATA",
+        "sha256_prefix": "ebdcb433a865"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_to_tray_camera_tweak",
+        "sha256_prefix": "ed88a3ca70d3"
+      },
+      {
+        "repo_id": "liorbenhorin-nv/so101_teleop_vials",
+        "sha256_prefix": "ee56520dd1fc"
+      },
+      {
+        "repo_id": "sreetz-nv/so101_teleop_vials_tray_to_tray_pt3",
+        "sha256_prefix": "f4d72571c85b"
+      },
+      {
+        "repo_id": "ltchang/so101_teleop_vials_clean_completion_clips_v3",
+        "sha256_prefix": "f9b6bb578aa8"
+      }
+    ],
+    "targets": [
+      "sreetz-nv/so101_teleop_vials_tray_to_tray",
+      "CursedRock17/so101_teleop_vials_sim_dr_train_trimmed",
+      "ltchang/so101_teleop_vials_clean_completion_clips",
+      "ein354/so101_teleop_vials_rack_left_relative",
+      "sreetz-nv/so101_teleop_vials_to_tray_more_dr"
+    ]
+  },
+  "held_out": {
+    "rule": "per target: sorted episode indices; n = max(3, ceil(0.2 * episodes)); random.Random(int(sha256(repo_id + 'heldout20261220')[:16], 16)).sample(indices, n). If the episode indices in the data differ from range(total_episodes), the same rule runs on the indices found and the change is recorded as a deviation",
+    "episodes": {
+      "sreetz-nv/so101_teleop_vials_tray_to_tray": [
+        9,
+        11,
+        12,
+        14,
+        19,
+        23
+      ],
+      "CursedRock17/so101_teleop_vials_sim_dr_train_trimmed": [
+        10,
+        11,
+        13,
+        20,
+        28,
+        34,
+        36,
+        37,
+        41,
+        42,
+        44,
+        48,
+        56,
+        59,
+        65,
+        67,
+        70,
+        71,
+        78,
+        84,
+        109,
+        117,
+        119,
+        122,
+        124
+      ],
+      "ltchang/so101_teleop_vials_clean_completion_clips": [
+        2,
+        7,
+        9,
+        18,
+        27,
+        37,
+        40,
+        55,
+        58,
+        61,
+        64,
+        65,
+        66,
+        72,
+        78,
+        79,
+        81,
+        83,
+        98,
+        100,
+        104,
+        107
+      ],
+      "ein354/so101_teleop_vials_rack_left_relative": [
+        0,
+        1,
+        4,
+        6,
+        16,
+        22,
+        23,
+        31,
+        34,
+        38,
+        57,
+        58,
+        62,
+        71,
+        73
+      ],
+      "sreetz-nv/so101_teleop_vials_to_tray_more_dr": [
+        2,
+        4,
+        6,
+        10,
+        20,
+        21,
+        23,
+        27,
+        28,
+        31,
+        35,
+        54,
+        60,
+        63,
+        67
+      ]
+    }
+  },
+  "leakage_guard": {
+    "rule": "a frame key is round(concat(state, action), 3); for every training-candidate episode e (T's own training episodes and every group episode) and every held-out episode h of T, with D = distinct keys: drop e from all training sets if |D_e & D_h| / |D_e| >= 0.5 or |D_e & D_h| / |D_h| >= 0.5. Catches copies, trims and clips of held-out episodes inside other datasets (exact values only). Episodes with non-finite state/action values or fewer than 10 frames contribute no samples"
+  },
+  "data_loading": "parquet only (no videos) at the pinned revision; columns observation.state, action, episode_index, frame_index; only files matching lerobot v3.0's data_path data/chunk-*/file-*.parquet (other parquet files under data/ are ignored and listed); rows sorted by (episode, frame); rows that repeat an (episode, frame) pair are dropped and counted; episodes found vs meta are recorded",
+  "samples": {
+    "input": "observation.state at t, t-1, t-2 (clamped to the episode start): 18 numbers",
+    "output": "action at t .. t+9 (chunk of 10): 60 numbers",
+    "valid_t": "0 <= t <= episode_length - 10 (no padding of actions)"
+  },
+  "model": {
+    "mlp": {
+      "layers": "Linear(18,256)-ReLU-Linear-ReLU-Linear-ReLU-Linear(256,60)",
+      "hidden": [
+        256,
+        256,
+        256
+      ],
+      "loss": "L1 on normalized actions",
+      "optimizer": "AdamW lr=0.001 weight_decay=0.0001, constant lr",
+      "steps": 20000,
+      "batch_size": 256,
+      "sampling": "uniform over the arm's training samples, with replacement (torch.randint)",
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "seed_use": "torch.manual_seed(seed) for init (same init across arms), generator(seed) for batches",
+      "threads": 3,
+      "deterministic": "torch.use_deterministic_algorithms(True)",
+      "eval_steps": [
+        5000,
+        10000,
+        20000
+      ],
+      "primary_eval_step": 20000
+    },
+    "ridge": {
+      "what": "second, deterministic estimator: same inputs/outputs, standardized with the arm's stats",
+      "lambda": 1.0,
+      "fit": "closed form on all training samples of the arm, with intercept"
+    },
+    "normalization": "per arm: mean/std of state and action over all frames of the arm's training episodes, std floored at 0.01"
+  },
+  "arms": {
+    "target_only": "T's training episodes",
+    "target_plus_group": "T's training episodes + all other group datasets; uniform sampling over all their samples, i.e. a frame-proportional mix; T's share of samples is recorded",
+    "group_only": "all other group datasets, no T (transfer)"
+  },
+  "metric": {
+    "primary": "l1_norm: mean over held-out samples, chunk steps and the 6 action dims of |pred - true| / std_T_train[dim] (std of T's training episodes, floored at 0.01), at step 20000",
+    "also": [
+      "l1 (original units)",
+      "mse",
+      "mse_norm",
+      "l1_norm_step0 (first action of the chunk)"
+    ]
+  },
+  "test": {
+    "primary": "paired differences d = l1_norm(target_plus_group) - l1_norm(target_only), 5 targets x 3 seeds = 15 pairs; exact two-sided Wilcoxon signed-rank (zeros dropped, average ranks for ties)",
+    "secondary": [
+      "exact two-sided sign test on the same 15 pairs",
+      "the same tests for group_only vs target_only (descriptive, not part of the verdict)",
+      "ridge: per-target differences (descriptive, one value per arm)",
+      "l1_norm at eval steps 5000 and 10000 (descriptive, not part of the verdict)"
+    ],
+    "known_limit": "the 3 seeds of a target share its split and data, so the 15 pairs are not independent and the p-value overstates the evidence; the per-target count below guards against that"
+  },
+  "decision_rule": {
+    "per_target": "mean over seeds of d; seed spread = max over the two arms of (max - min of l1_norm over the 3 seeds); outcome 'plus_group_lower' if mean d < -spread, 'plus_group_higher' if mean d > +spread, else 'no_clear_difference'",
+    "verdict": "'mix helps' if >= 4 of 5 targets are plus_group_lower and the Wilcoxon p < 0.05 with median d < 0; 'mix hurts' if >= 4 of 5 are plus_group_higher and p < 0.05 with median d > 0; otherwise 'no clear difference'"
+  },
+  "budget": {
+    "cpu_threads": 3,
+    "gpu": false,
+    "download_cap_gb": 6,
+    "videos": "not downloaded"
+  },
+  "not_measured": [
+    "images / video inputs",
+    "real policy success rates",
+    "ACT, diffusion, SmolVLA or any real LeRobot policy",
+    "GPU training",
+    "other robot types or groups"
+  ],
+  "script": "atlas/scripts/train_utility_proxy.py, committed together with this file; stages design -> run -> stats. The run stage reads this file, so a rerun repeats the same experiment",
+  "run_policy": {
+    "hard_stop": "2026-12-20T21:30:00Z; the run starts no new (target, arm, seed) after 21:15 UTC and then writes what it has with status 'incomplete'",
+    "order": "targets in the listed order; per target the 3 arms for seed 0, then seed 1, then seed 2",
+    "deviations": "any change forced after this commit is recorded in the results file with its reason"
+  },
+  "pre_seal_checks": {
+    "note": "hand-written; everything below happened before this commit",
+    "done": [
+      "Hub metadata for the 27 datasets (revision, sizes, meta/info.json): all v3.0, state and action shape [6]",
+      "synthetic-data smoke test of the full code path (random walks, 60 steps), incl. a planted copy and a trimmed copy of held-out episodes: the guard dropped both",
+      "real parquet download (79 MB incl. meta) and loading; integrity counts only",
+      "leakage guard on real data, episodes dropped per target: tray_to_tray 0; sim_dr_train_trimmed 26 (25 from sim_dr_train, 1 from sim_dr_tests); clean_completion_clips 60 (17 of its own overlapping clips, 20 from ltchang/so101_teleop_vials, 23 from clean_completion_clips_v3); rack_left_relative 30 (15 from rack_left_augment_01, 15 from rack_left_cosmos_70); to_tray_more_dr 0"
+    ],
+    "data_facts_found": [
+      "ein354/so101_teleop_vials_rack_left_relative carries a stray data/train-00000-of-00001.parquet with a second copy of all 18,250 frames; lerobot's data_path never reads it, so the loader reads only data/chunk-*/file-*.parquet",
+      "within one dataset, some parquet files store list<float> and others fixed_size_list<float>[6]; files are flattened one by one",
+      "ltchang/so101_teleop_vials (group only, never a target): 59 of 61 meta episodes, 31,958 of 33,321 meta frames present in its data files; used as found"
+    ],
+    "not_done": "no MLP and no ridge model was fit on real data before this commit; no held-out metric was computed"
+  }
+}
