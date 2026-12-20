@@ -21,10 +21,14 @@ PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\.([A-Za-z0-9_.]+)\s*(?:\|\s*([a-z]+)
 
 
 def lookup(data: Any, path: str) -> Any:
+    """`a.b.0.c`: dict keys, and list indices as digits."""
     for key in path.split("."):
-        if not isinstance(data, dict) or key not in data:
+        if isinstance(data, list) and key.isdigit() and int(key) < len(data):
+            data = data[int(key)]
+        elif isinstance(data, dict) and key in data:
+            data = data[key]
+        else:
             return None
-        data = data[key]
     return data
 
 

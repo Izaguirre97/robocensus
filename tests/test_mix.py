@@ -226,7 +226,8 @@ def test_eval_rollouts_are_excluded(repo_id):
     plan = mix.plan_mix(recs, user="me", name="m")
     assert [d["repo_id"] for d in plan["included"]] == ["a/demo"]
     (ex,) = plan["excluded"]
-    assert ex == {"repo_id": repo_id, "reason": "eval_rollout", "detail": mix.EVAL_DETAIL}
+    want = {"repo_id": repo_id, "reason": "eval_rollout", "detail": mix.EVAL_DETAIL}
+    assert {k: ex[k] for k in want} == want
     assert ex["detail"] == "looks like a policy evaluation rollout, not demonstrations"
 
 
@@ -261,3 +262,154 @@ def test_records_without_merge_key_still_group():
     plan = mix.plan_mix([rec("a/x"), rec("b/y")], user="me", name="m")
     assert plan["signature"]["merge_key"] is None
     assert len(plan["included"]) == 2
+
+
+@pytest.mark.parametrize("repo_id", ["a/rollout_act_so101", "a/so101_rollouts", "a/x-rollout2-y"])
+def test_rollout_names_are_eval_rollouts(repo_id):
+    assert mix.looks_like_eval(repo_id)
+
+
+def test_unlabelled_record_says_not_labelled_when_a_skill_is_asked():
+    r = rec("a/raw", tasks=["pick red cube"])
+    r.pop("skill", None)
+    r.pop("task_status", None)
+    plan = mix.plan_mix([r], user="me", name="m", skill="pick_place")
+    assert plan["excluded"][0]["reason"] == "not_labelled"
+
+
+def test_render_lists_only_same_robot_exclusions_and_no_merge_note_for_one_dataset():
+    recs = [rec("a/demo", tasks=["pick red cube"]), {**rec("b/koch", tasks=["pick red cube"]), "robot_type": "koch"}]
+    plan = mix.plan_mix(recs, user="me", name="m", robot_type=recs[0]["robot_type"])
+    text = mix.render_text(plan)
+    assert "b/koch" not in text and "Not considered: 1 datasets of other robot types" in text
+    assert "one merge" not in text and "merge downloads" not in text
+
+
+DUPES = {"groups": [{"candidates": ["alice/so101_a", "zed/so101_a_copy"],
+                     "identical": [["alice/so101_a", "zed/so101_a_copy"]]}]}
+
+
+def test_verified_identical_copy_is_excluded_once_and_kept_once(records):
+    copy_rec = rec("zed/so101_a_copy")
+    plan = mix.plan_mix([*records, copy_rec], user="me", name="m", robot_type="so101_follower",
+                        duplicates=DUPES)
+    included = [d["repo_id"] for d in plan["included"]]
+    assert "alice/so101_a" in included and "zed/so101_a_copy" not in included
+    entry = next(e for e in plan["excluded"] if e["repo_id"] == "zed/so101_a_copy")
+    assert entry["reason"] == "identical_copy"
+    assert "alice/so101_a" in entry["detail"] and "byte-identical" in entry["detail"]
+    # the copy does not inflate the totals
+    assert plan["totals"]["episodes"] == sum(d["episodes"] for d in plan["included"])
+
+
+def test_identical_copy_kept_when_the_other_one_is_not_eligible(records):
+    # the alphabetical first copy is an eval rollout, so the other copy stands
+    dupes = {"groups": [{"identical": [["alice/eval_so101", "zed/so101_a_copy"]]}]}
+    recs = [*records, rec("alice/eval_so101"), rec("zed/so101_a_copy")]
+    plan = mix.plan_mix(recs, user="me", name="m", robot_type="so101_follower", duplicates=dupes)
+    assert "zed/so101_a_copy" in [d["repo_id"] for d in plan["included"]]
+    assert _excluded(plan)["alice/eval_so101"] == "eval_rollout"
+
+
+def test_keeps_the_most_downloaded_copy(records):
+    dupes = {"groups": [{"identical": [["alice/so101_a", "zed/so101_a_copy"]]}]}
+    recs = [*records, rec("zed/so101_a_copy", downloads=900)]
+    recs[0] = rec("alice/so101_a", downloads=3)
+    plan = mix.plan_mix(recs, user="me", name="m", robot_type="so101_follower", duplicates=dupes)
+    assert _excluded(plan)["alice/so101_a"] == "identical_copy"
+
+
+def test_no_duplicates_file_changes_nothing(records):
+    a = mix.plan_mix(records, user="me", name="m")
+    b = mix.plan_mix(records, user="me", name="m", duplicates=None)
+    assert a == b
+
+
+def test_text_summarises_same_robot_exclusions_by_reason(records):
+    plan = mix.plan_mix(records, user="me", name="m", robot_type="so101_follower")
+    text = mix.render_text(plan)
+    line = next(x for x in text.splitlines() if x.startswith("  by reason: "))
+    # most frequent first, then by name; other robot types are not counted here
+    same = [e["reason"] for e in plan["excluded"] if e["robot_type"] == "so101_follower"]
+    for reason in set(same):
+        assert f"{reason} {same.count(reason)}" in line
+    assert "different_robot_type" not in line
+
+
+# --- --convert-v21: v2.1 datasets as lerobot's official converter would leave them (data/conversion.json)
+
+CONV_KEY = "k-converted"
+
+
+def _conv_records():
+    return [
+        rec("alice/v3_conv", features_merge_key=CONV_KEY),           # v3.0 that carries the conversion marker
+        rec("bob/old_tagged", codebase_version="v2.1", features_merge_key="k-v21-b"),
+        rec("carol/old_untagged", codebase_version="v2.1", features_merge_key="k-v21-c"),
+        rec("dave/old_unscanned", codebase_version="v2.1", features_merge_key="k-v21-d"),
+        rec("erin/eval_old", codebase_version="v2.1", features_merge_key="k-v21-e"),
+    ]
+
+
+CONVERSION = {"rows": {
+    "bob/old_tagged": {"m": False, "kc": CONV_KEY, "kn": "x", "t": True},
+    "carol/old_untagged": {"m": False, "kc": CONV_KEY, "kn": "x", "t": False},
+    "erin/eval_old": {"m": False, "kc": CONV_KEY, "kn": "x", "t": True},
+}}
+
+
+def test_without_convert_flag_v21_stays_excluded():
+    plan = mix.plan_mix(_conv_records(), user="me", name="m", robot_type="so101_follower")
+    assert _excluded(plan)["bob/old_tagged"] == "unsupported_codebase_version"
+
+
+def test_convert_v21_includes_tagged_v21_with_its_converted_key():
+    plan = mix.plan_mix(_conv_records(), user="me", name="m", robot_type="so101_follower", conversion=CONVERSION)
+    included = {d["repo_id"]: d for d in plan["included"]}
+    assert set(included) == {"alice/v3_conv", "bob/old_tagged"}
+    assert included["bob/old_tagged"]["converted_from"] == "v2.1"
+    assert "official converter" in included["bob/old_tagged"]["loadable"]
+    ex = _excluded(plan)
+    assert ex["carol/old_untagged"] == "v21_no_tag"
+    assert ex["dave/old_unscanned"] == "unsupported_codebase_version"
+    assert ex["erin/eval_old"] == "eval_rollout"  # other checks still apply after conversion
+    steps = plan["recipe"]["steps"]
+    assert [s["name"] for s in steps][:2] == ["convert", "merge"]
+    assert steps[0]["argv"] == ["python", "-m", "lerobot.scripts.convert_dataset_v21_to_v30",
+                                "--repo-id=bob/old_tagged", "--push-to-hub=false"]
+    assert "convert_dataset_v21_to_v30.py" in steps[0]["source"]
+    assert any("--push-to-hub=false" in c and "write access" in c for c in plan["caveats"])
+
+
+def test_convert_text_says_how_many_are_converted():
+    plan = mix.plan_mix(_conv_records(), user="me", name="m", robot_type="so101_follower", conversion=CONVERSION)
+    text = mix.render_text(plan)
+    assert "1 converted from v2.1" in text
+
+
+def test_cli_convert_v21_reads_conversion_file(tmp_path, capsys):
+    from robocensus import cli
+
+    src = tmp_path / "census.jsonl"
+    src.write_text("".join(json.dumps(r) + "\n" for r in _conv_records()), encoding="utf-8")
+    conv = tmp_path / "conversion.json"
+    conv.write_text(json.dumps(CONVERSION), encoding="utf-8")
+    out = tmp_path / "plan.json"
+    rc = cli.main(["mix", "--records", str(src), "--user", "me", "--name", "m", "--robot-type", "so101_follower",
+                   "--duplicates", str(tmp_path / "none.json"), "--convert-v21", "--conversion", str(conv),
+                   "--json", str(out)])
+    assert rc == 0
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert {d["repo_id"] for d in plan["included"]} == {"alice/v3_conv", "bob/old_tagged"}
+    assert "1 converted from v2.1" in capsys.readouterr().out
+
+
+def test_cli_convert_v21_without_conversion_file_is_a_clear_error(tmp_path, capsys):
+    from robocensus import cli
+
+    src = tmp_path / "census.jsonl"
+    src.write_text("".join(json.dumps(r) + "\n" for r in _conv_records()), encoding="utf-8")
+    rc = cli.main(["mix", "--records", str(src), "--user", "me", "--name", "m", "--convert-v21",
+                   "--conversion", str(tmp_path / "missing.json")])
+    assert rc == 2
+    assert "robocensus conversion" in capsys.readouterr().err

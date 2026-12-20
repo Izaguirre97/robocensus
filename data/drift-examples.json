@@ -1,0 +1,1007 @@
+{
+ "schema": "atlas.drift-examples/v1",
+ "generated_at": "2026-12-20T14:51:53Z",
+ "tool": "atlas drift (src/atlas/drift.py): meta/info.json and the stats file at two revisions or of two datasets; statistics only, no data or video files",
+ "selection": "LeRobot datasets with a v2.1 tag and a converted v3.0 main (census rows with the conversion marker, data/conversion.json), the two named in the forum post (lerobot/svla_so100_pickplace, lerobot/svla_so101_pickplace) plus lerobot/pusht, one dataset without a v2.1 tag, and three --vs pairs",
+ "source_post": "https://discuss.huggingface.co/t/i-diffed-7-public-lerobot-datasets-across-versions-one-silently-recalibrated-two-robot-joints/190802",
+ "thresholds": {
+  "shift_std_max": 0.5,
+  "std_ratio": [
+   0.67,
+   1.5
+  ],
+  "range_move_max": 0.25,
+  "sign_flip_min_shift_std": 1.0,
+  "moved_together_ratio": [
+   0.5,
+   2.0
+  ],
+  "note": "heuristics, not lerobot rules"
+ },
+ "verdicts": {
+  "calibration_changed": 1,
+  "data_changed": 1,
+  "format_only": 8,
+  "same": 3
+ },
+ "hub_calls": {
+  "api": 11,
+  "resolvers": 52
+ },
+ "examples": [
+  {
+   "command": "atlas drift lerobot/svla_so100_pickplace",
+   "dataset": "lerobot/svla_so100_pickplace",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/svla_so100_pickplace",
+    "revision": "v2.1",
+    "commit": "87169e502b742f989b96c952bff7af55e248d467",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/svla_so100_pickplace",
+    "revision": "main",
+    "commit": "728583b5eaf9e739a7f119e2def466fa1d552402",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "calibration_changed",
+   "reason": "2 joint(s) moved the same way in observation.state and action, and every dimension fits one linear map per joint over the same frames",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     19631,
+     19631
+    ]
+   },
+   "flagged": [
+    {
+     "dim": "observation.state[1]",
+     "name": "main_shoulder_lift",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": -5.698824,
+     "std_ratio": 1.0,
+     "range_move": 1.046698,
+     "sign_flip": true,
+     "fit": {
+      "kind": "mirror",
+      "c": 89.9999
+     }
+    },
+    {
+     "dim": "observation.state[2]",
+     "name": "main_elbow_flex",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": -4.295307,
+     "std_ratio": 0.999999,
+     "range_move": 0.740419,
+     "sign_flip": false,
+     "fit": {
+      "kind": "offset",
+      "c": -90.0001
+     }
+    },
+    {
+     "dim": "action[1]",
+     "name": "main_shoulder_lift",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": -5.798798,
+     "std_ratio": 1.0,
+     "range_move": 1.059219,
+     "sign_flip": true,
+     "fit": {
+      "kind": "mirror",
+      "c": 90.0001
+     }
+    },
+    {
+     "dim": "action[2]",
+     "name": "main_elbow_flex",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": -4.193007,
+     "std_ratio": 1.0,
+     "range_move": 0.72779,
+     "sign_flip": false,
+     "fit": {
+      "kind": "offset",
+      "c": -89.9998
+     }
+    }
+   ],
+   "sign_flips": [
+    "observation.state[1] main_shoulder_lift",
+    "action[1] main_shoulder_lift"
+   ],
+   "moved_together": [
+    "main_shoulder_lift",
+    "main_elbow_flex"
+   ],
+   "stats_identical": false,
+   "dims_compared": 12,
+   "date": "2026-12-20T14:51:39Z",
+   "note": "The main commit (728583b) is titled 'Fix SO-arm joint frame: old-convention degrees -> post-#777 physical degrees' on the Hub. Same 50 episodes and 19,631 frames; untouched joints have identical statistics. This is the forum post's 'two action dimensions got mirrored and shifted 90°'."
+  },
+  {
+   "command": "atlas drift lerobot/svla_so101_pickplace",
+   "dataset": "lerobot/svla_so101_pickplace",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/svla_so101_pickplace",
+    "revision": "v2.1",
+    "commit": "e18e43de5e31997effab6abbe3810ff0e2e637d5",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/svla_so101_pickplace",
+    "revision": "main",
+    "commit": "f641879e22172be7e8161d5e6c1503c2d2feb657",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     11939,
+     11939
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 12,
+   "date": "2026-12-20T14:51:40Z",
+   "note": "Forum post: 0 changed episodes in the v2.1 -> v3.0 migration. Same here: statistics identical."
+  },
+  {
+   "command": "atlas drift lerobot/pusht",
+   "dataset": "lerobot/pusht",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/pusht",
+    "revision": "v2.1",
+    "commit": "6e1d9c95aaf8abb19342e723935b6af7c54b5903",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/pusht",
+    "revision": "main",
+    "commit": "7628202a2180972f291ba1bc6723834921e72c19",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "next.reward": [
+      "fps_marker"
+     ],
+     "next.success": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     206,
+     206
+    ],
+    "total_frames": [
+     25650,
+     25650
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 4,
+   "date": "2026-12-20T14:51:42Z",
+   "note": "Forum post: every episode flagged because the task label text changed format, data untouched. drift does not read task text; the state and action statistics are identical."
+  },
+  {
+   "command": "atlas drift lerobot/aloha_sim_transfer_cube_human",
+   "dataset": "lerobot/aloha_sim_transfer_cube_human",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/aloha_sim_transfer_cube_human",
+    "revision": "v2.1",
+    "commit": "8f81f044cbc65d9c1efbe5a302e8f9f4c16a86ed",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/aloha_sim_transfer_cube_human",
+    "revision": "main",
+    "commit": "6a43d500f101255823a9d2b9dc244eeb01a2cd31",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     20000,
+     20000
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 28,
+   "date": "2026-12-20T14:51:43Z"
+  },
+  {
+   "command": "atlas drift lerobot/aloha_sim_insertion_human",
+   "dataset": "lerobot/aloha_sim_insertion_human",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/aloha_sim_insertion_human",
+    "revision": "v2.1",
+    "commit": "a7de9cf6a59d1ad641d4c8e17e4f586abfe70580",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/aloha_sim_insertion_human",
+    "revision": "main",
+    "commit": "cc571a3c661df81b566dbfde3d5c1e85fcdf7884",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     25000,
+     25000
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 28,
+   "date": "2026-12-20T14:51:44Z"
+  },
+  {
+   "command": "atlas drift lerobot/aloha_static_coffee",
+   "dataset": "lerobot/aloha_static_coffee",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/aloha_static_coffee",
+    "revision": "v2.1",
+    "commit": "7da22eb685a613a28bcc58aa0bf7d1094578234a",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/aloha_static_coffee",
+    "revision": "main",
+    "commit": "b144896feb1f37398a862927b22cd3abdf005a6b",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "observation.effort": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     55000,
+     55000
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 28,
+   "date": "2026-12-20T14:51:45Z"
+  },
+  {
+   "command": "atlas drift lerobot/xarm_lift_medium",
+   "dataset": "lerobot/xarm_lift_medium",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/xarm_lift_medium",
+    "revision": "v2.1",
+    "commit": "89d5752c021e580d26d90ceec7e8192ef01e7c30",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/xarm_lift_medium",
+    "revision": "main",
+    "commit": "79efb0e3cef0e530ddec4b8569b190966ab45808",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "next.reward": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     800,
+     800
+    ],
+    "total_frames": [
+     20000,
+     20000
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 8,
+   "date": "2026-12-20T14:51:47Z"
+  },
+  {
+   "command": "atlas drift lerobot/droid_100",
+   "dataset": "lerobot/droid_100",
+   "vs": null,
+   "from": {
+    "repo_id": "lerobot/droid_100",
+    "revision": "v2.1",
+    "commit": "78f887947f976d85dd04594bcbd0b05c29893349",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "lerobot/droid_100",
+    "revision": "main",
+    "commit": "87301a2d2e99340e2010c9ef0f1d8e780b08aaf9",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "next.done": [
+      "fps_marker"
+     ],
+     "next.reward": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     100,
+     100
+    ],
+    "total_frames": [
+     32212,
+     32212
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 14,
+   "date": "2026-12-20T14:51:48Z"
+  },
+  {
+   "command": "atlas drift unitreerobotics/G1_Dex3_ObjectPlacement_Dataset",
+   "dataset": "unitreerobotics/G1_Dex3_ObjectPlacement_Dataset",
+   "vs": null,
+   "from": {
+    "repo_id": "unitreerobotics/G1_Dex3_ObjectPlacement_Dataset",
+    "revision": "v2.1",
+    "commit": "dcc04687c0702a1dd333a1bbc9a5e15ad006078c",
+    "chosen": "tag v2.1",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "unitreerobotics/G1_Dex3_ObjectPlacement_Dataset",
+    "revision": "main",
+    "commit": "2e1d63e5fd9587e1240b889c51c6553be6910027",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "format_only",
+   "reason": "only the format changed: codebase_version, features_changed",
+   "format": {
+    "codebase_version": [
+     "v2.1",
+     "v3.0"
+    ],
+    "features_changed": {
+     "action": [
+      "fps_marker"
+     ],
+     "episode_index": [
+      "fps_marker"
+     ],
+     "frame_index": [
+      "fps_marker"
+     ],
+     "index": [
+      "fps_marker"
+     ],
+     "observation.state": [
+      "fps_marker"
+     ],
+     "task_index": [
+      "fps_marker"
+     ],
+     "timestamp": [
+      "fps_marker"
+     ]
+    }
+   },
+   "counts": {
+    "total_episodes": [
+     210,
+     210
+    ],
+    "total_frames": [
+     98266,
+     98266
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 56,
+   "date": "2026-12-20T14:51:49Z"
+  },
+  {
+   "command": "atlas drift dreamscale-labs/so101-pick-place",
+   "dataset": "dreamscale-labs/so101-pick-place",
+   "vs": null,
+   "from": {
+    "repo_id": "dreamscale-labs/so101-pick-place",
+    "revision": "8a7dee379b7c8502bcb215dbf9097a44357bd076",
+    "commit": "8a7dee379b7c8502bcb215dbf9097a44357bd076",
+    "chosen": "oldest commit on main with meta/info.json",
+    "stats_file": "meta/stats.json"
+   },
+   "to": {
+    "repo_id": "dreamscale-labs/so101-pick-place",
+    "revision": "main",
+    "commit": "6edd907329a36977f71fbca9afe9052639fd6e5f",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "same",
+   "reason": "same format, same counts, statistics within the thresholds",
+   "format": {},
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     11939,
+     11939
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 12,
+   "date": "2026-12-20T14:51:50Z",
+   "note": "No v2.1 tag, so --from fell back to the oldest commit on main with meta/info.json (already v3.0)."
+  },
+  {
+   "command": "atlas drift lerobot/svla_so101_pickplace --vs dreamscale-labs/so101-pick-place",
+   "dataset": "lerobot/svla_so101_pickplace",
+   "vs": "dreamscale-labs/so101-pick-place",
+   "from": {
+    "repo_id": "lerobot/svla_so101_pickplace",
+    "revision": "main",
+    "commit": "f641879e22172be7e8161d5e6c1503c2d2feb657",
+    "chosen": "given",
+    "stats_file": "meta/stats.json"
+   },
+   "to": {
+    "repo_id": "dreamscale-labs/so101-pick-place",
+    "revision": "main",
+    "commit": "6edd907329a36977f71fbca9afe9052639fd6e5f",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "same",
+   "reason": "same format, same counts, statistics within the thresholds",
+   "format": {},
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     11939,
+     11939
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 12,
+   "date": "2026-12-20T14:51:51Z",
+   "note": "Same counts and identical state/action statistics as lerobot/svla_so101_pickplace: consistent with a re-upload of it. drift compares statistics, not files."
+  },
+  {
+   "command": "atlas drift lerobot/xarm_lift_medium_image --vs lerobot/xarm_push_medium_image",
+   "dataset": "lerobot/xarm_lift_medium_image",
+   "vs": "lerobot/xarm_push_medium_image",
+   "from": {
+    "repo_id": "lerobot/xarm_lift_medium_image",
+    "revision": "main",
+    "commit": "e09bcd486afc459a55b2e3e8a2248a3c4fad56ba",
+    "chosen": "given",
+    "stats_file": "meta/stats.json"
+   },
+   "to": {
+    "repo_id": "lerobot/xarm_push_medium_image",
+    "revision": "main",
+    "commit": "2e78f5aee53cb0445651b2104a565b4cbf8d445c",
+    "stats_file": "meta/stats.json"
+   },
+   "verdict": "same",
+   "reason": "same format, same counts, statistics within the thresholds",
+   "format": {},
+   "counts": {
+    "total_episodes": [
+     800,
+     800
+    ],
+    "total_frames": [
+     20000,
+     20000
+    ]
+   },
+   "flagged": [],
+   "sign_flips": [],
+   "moved_together": [],
+   "stats_identical": true,
+   "dims_compared": 7,
+   "date": "2026-12-20T14:51:52Z",
+   "note": "data/duplicates.json lists these two as byte-identical data files although their names say lift and push; drift agrees (identical statistics)."
+  },
+  {
+   "command": "atlas drift AK51/so100_test3 --vs AK51/so100_test4",
+   "dataset": "AK51/so100_test3",
+   "vs": "AK51/so100_test4",
+   "from": {
+    "repo_id": "AK51/so100_test3",
+    "revision": "main",
+    "commit": "796cecd0c1743db3651cc7222916d97f5e052ae6",
+    "chosen": "given",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "to": {
+    "repo_id": "AK51/so100_test4",
+    "revision": "main",
+    "commit": "140a82e5b0b03eb7a97897d46d31854c5ecd71d3",
+    "stats_file": "meta/episodes_stats.jsonl"
+   },
+   "verdict": "data_changed",
+   "reason": "10 dimension(s) moved past the thresholds",
+   "format": {},
+   "counts": {
+    "total_episodes": [
+     50,
+     50
+    ],
+    "total_frames": [
+     12450,
+     12450
+    ]
+   },
+   "flagged": [
+    {
+     "dim": "observation.state[0]",
+     "name": "main_shoulder_pan",
+     "why": [
+      "std",
+      "range"
+     ],
+     "shift_std": -0.18026,
+     "std_ratio": 1.726789,
+     "range_move": 0.388514,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "observation.state[1]",
+     "name": "main_shoulder_lift",
+     "why": [
+      "mean",
+      "std"
+     ],
+     "shift_std": -0.62335,
+     "std_ratio": 0.559088,
+     "range_move": 0.141284,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "observation.state[3]",
+     "name": "main_wrist_flex",
+     "why": [
+      "range"
+     ],
+     "shift_std": -0.137572,
+     "std_ratio": 1.069956,
+     "range_move": 0.324778,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "observation.state[4]",
+     "name": "main_wrist_roll",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": 4.045754,
+     "std_ratio": 0.88625,
+     "range_move": 0.97037,
+     "sign_flip": true,
+     "fit": null
+    },
+    {
+     "dim": "observation.state[5]",
+     "name": "main_gripper",
+     "why": [
+      "mean"
+     ],
+     "shift_std": 0.825108,
+     "std_ratio": 1.01764,
+     "range_move": 0.043656,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "action[0]",
+     "name": "main_shoulder_pan",
+     "why": [
+      "std",
+      "range"
+     ],
+     "shift_std": -0.185552,
+     "std_ratio": 1.723063,
+     "range_move": 0.380531,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "action[1]",
+     "name": "main_shoulder_lift",
+     "why": [
+      "mean",
+      "std"
+     ],
+     "shift_std": -0.624273,
+     "std_ratio": 0.5544,
+     "range_move": 0.136568,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "action[3]",
+     "name": "main_wrist_flex",
+     "why": [
+      "range"
+     ],
+     "shift_std": -0.134668,
+     "std_ratio": 1.077571,
+     "range_move": 0.330435,
+     "sign_flip": false,
+     "fit": null
+    },
+    {
+     "dim": "action[4]",
+     "name": "main_wrist_roll",
+     "why": [
+      "mean",
+      "range"
+     ],
+     "shift_std": 3.976543,
+     "std_ratio": 0.884705,
+     "range_move": 0.990859,
+     "sign_flip": true,
+     "fit": null
+    },
+    {
+     "dim": "action[5]",
+     "name": "main_gripper",
+     "why": [
+      "mean"
+     ],
+     "shift_std": 0.828993,
+     "std_ratio": 0.986142,
+     "range_move": 0.015625,
+     "sign_flip": false,
+     "fit": null
+    }
+   ],
+   "sign_flips": [
+    "observation.state[4] main_wrist_roll",
+    "action[4] main_wrist_roll"
+   ],
+   "moved_together": [],
+   "stats_identical": false,
+   "dims_compared": 12,
+   "date": "2026-12-20T14:51:53Z",
+   "note": "Same robot, fps, merge key and counts (a data/duplicates.json candidate group) but different data files. Action follows state in teleoperated data, so every joint moved the same way in both; the statistics fit no single linear map per joint, so the verdict is data_changed, not calibration_changed."
+  }
+ ]
+}

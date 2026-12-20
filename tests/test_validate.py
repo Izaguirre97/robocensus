@@ -215,3 +215,19 @@ def test_grounding_splits_camel_case_task_names():
     assert grounded("close blender lid", fact)
     assert grounded("pick place counter to cabinet", fact)
     assert not grounded("fold towel", fact)
+
+
+def test_grounding_accepts_shared_stem_but_not_short_or_generic_words():
+    from robocensus.validate import grounded
+    nav = {"repo_id": "x/frodobots", "tasks": ["autonomous_navigation"]}
+    assert grounded("navigate autonomously", nav)
+    kuka = {"repo_id": "x/kuka", "tasks": ["pick anything"]}
+    assert not grounded("pick any object", kuka)
+
+
+def test_curly_quote_in_card_does_not_skip_grounding():
+    from robocensus.validate import grounded
+    fact = {"repo_id": "x/towels", "tasks": ["fold towel"], "card_excerpt": "robot \u2013 see \u201cnotes\u201d"}
+    assert not grounded("stack red cubes on shelf", fact)
+    assert grounded("fold towel", fact)
+    assert grounded("fold towel in half", {"repo_id": "x/y", "tasks": ["将毛巾对折"]})

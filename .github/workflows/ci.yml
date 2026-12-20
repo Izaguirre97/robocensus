@@ -1,0 +1,38 @@
+# RoboCensus (robocensus): tests, lint, and "do the README numbers match the data files" on every push and PR.
+# No secrets. Network only for package installs; the tests refuse real HTTP.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: uv sync --locked --extra dev
+      - name: Lint
+        run: uv run ruff check src tests scripts
+      - name: Tests
+        run: uv run pytest -q
+      - name: README and docs match the data files
+        run: uv run python scripts/render_docs.py --check
+      - name: Offline smoke test of the CLI on the committed census
+        run: |
+          uv run robocensus ask "so101, wrist camera, pick and place" | head -5
+          uv run robocensus partners lerobot/svla_so101_pickplace --offline | head -8
+          uv run robocensus robot so101_follower | head -6
+          uv run robocensus diff lerobot/svla_so101_pickplace dreamscale-labs/so101-pick-place --offline

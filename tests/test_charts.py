@@ -111,3 +111,13 @@ def test_cli_writes_both_charts(tmp_path):
     for name in (charts.HUB_FILE, charts.CAMERA_FILE):
         _parse((tmp_path / "img" / name).read_text(encoding="utf-8"))
 
+
+
+def test_published_usable_rule_matches_taskrule_not_old_three_word_rule():
+    from pathlib import Path
+
+    import robocensus
+    root = Path(robocensus.__file__).parent
+    for rel in ("charts.py", "templates/hf_card.md"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert "3+ words" not in text and "three words" not in text, rel

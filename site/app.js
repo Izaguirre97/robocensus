@@ -1,5 +1,6 @@
 /* RoboCensus explorer: vanilla JS, no build step. Reads brand.json and data/census.min.json.
- * All untrusted text is written with textContent; the page never parses data as HTML. */
+ * All untrusted text is written with textContent; the page never parses data as HTML.
+ * Shares its helpers with views.js, robots.js and models.js through window.RoboCensus. */
 (function () {
   "use strict";
 
@@ -26,6 +27,26 @@
   function isNum(v) { return typeof v === "number" && isFinite(v); }
   function fmtInt(v) { return isNum(v) ? Math.round(v).toLocaleString("en-US") : NM; }
   function fmtPct(v, digits) { return isNum(v) ? (v * 100).toFixed(digits === undefined ? 1 : digits) + " %" : NM; }
+
+  /* ---------- shared with the other views ---------- */
+  var api = window.RoboCensus = window.RoboCensus || {};
+  var censusDone = null;
+  api.census = new Promise(function (resolve) { censusDone = resolve; });  /* resolves after boot */
+  api.NM = NM;
+  api.HF = HF;
+  api.$ = $;
+  api.el = el;
+  api.clear = clear;
+  api.isNum = isNum;
+  api.fmtInt = fmtInt;
+  api.getJSON = function (url) { return getJSON(url); };
+  /* Show one census dataset in the Datasets view (filters cleared, search = its repo id). */
+  api.showDataset = function (id) {
+    $("filters").reset();
+    $("search").value = id;
+    shown = PAGE;
+    render();
+  };
 
   /* ---------- brand ---------- */
   function applyBrand(brand) {
@@ -163,7 +184,9 @@
     ]);
     return el("li", {}, [
       el("div", {}, [el("a", { cls: "r-id", href: HF + encodeURI(r.id), rel: "noopener", text: r.id }),
-        el("div", { cls: "r-meta", text: meta })]),
+        el("div", { cls: "r-meta", text: meta }),
+        r.mk ? el("a", { cls: "r-partners", href: "?p=" + encodeURIComponent(r.id) + "#partners-title",
+          text: "merge partners →" }) : null]),
       task,
       badges
     ]);
@@ -194,6 +217,8 @@
     if (f.minEps) { p.set("eps", String(f.minEps)); }
     if (f.usable) { p.set("usable", "1"); }
     if (f.loads) { p.set("loads", "1"); }
+    var keep = new URLSearchParams(location.search).get("p");
+    if (keep) { p.set("p", keep); }
     var qs = p.toString();
     history.replaceState(null, "", qs ? "?" + qs + location.hash : location.pathname + location.hash);
   }
@@ -235,11 +260,36 @@
     return text.trim().replace(/^https?:\/\/huggingface\.co\/datasets\//, "").replace(/[/?#]+$/, "");
   }
 
+  var EVAL_TOKEN = /^(evals?\d*|evaluations?\d*|rollouts?\d*)$/;
+  function looksEval(id) {  /* same rule as `robocensus mix`: an eval/rollout token in the repo name */
+    return id.split("/").pop().toLowerCase().split(/[^a-z0-9]+/).some(function (t) { return EVAL_TOKEN.test(t); });
+  }
+
+  function setPartnerUrl(id) {
+    var p = new URLSearchParams(location.search);
+    if (id) { p.set("p", id); } else { p.delete("p"); }
+    var qs = p.toString();
+    history.replaceState(null, "", (qs ? "?" + qs : location.pathname) + "#partners-title");
+  }
+
   function partnerItem(r, note) {
     var meta = [isNum(r.episodes) ? fmtInt(r.episodes) + " episodes" : null,
       isNum(r.downloads) ? fmtInt(r.downloads) + " downloads" : null, note].filter(Boolean).join(" · ");
     return el("li", {}, [el("a", { cls: "r-id", href: HF + encodeURI(r.id), rel: "noopener", text: r.id }),
       el("span", { cls: "r-meta", text: meta })]);
+  }
+
+  /* Byte-identical copies (robocensus dupes, `twins`): keep the target and the first-ranked copy; map the rest
+     to the copy they repeat. Same rule as `robocensus partners`. */
+  function identicalCopies(t, hits) {
+    var kept = {};
+    var copyOf = {};
+    kept[t.id.toLowerCase()] = t.id;
+    hits.forEach(function (r) {
+      var twin = (r.twins || []).map(function (x) { return kept[x.toLowerCase()]; }).filter(Boolean)[0];
+      if (twin) { copyOf[r.id] = twin; } else if (!looksEval(r.id)) { kept[r.id.toLowerCase()] = r.id; }
+    });
+    return copyOf;
   }
 
   function findPartners(raw) {
@@ -258,13 +308,21 @@
       return;
     }
     id = t.id;
+    setPartnerUrl(id);
     if (!t.loads || !t.mk) { status.textContent = id + ": metadata does not load, so it has no merge key."; return; }
     var hits = data.datasets.filter(function (r) { return samePlace(r, t) && isV3(r); }).sort(byDownloads);
     var old = data.datasets.filter(function (r) { return samePlace(r, t) && !isV3(r); }).sort(byDownloads);
+    var copyOf = identicalCopies(t, hits);
+    var nCopies = Object.keys(copyOf).length;
     var parts = [fmtInt(hits.length) + (hits.length === 1 ? " partner" : " partners") + " for " + id +
       " (robot " + (t.robot || "not declared") + ", " + t.fps + " fps, merge key " + t.mk + ")."];
-    if (!hits.length) { parts.push("No census dataset shares this robot type, fps and merge key."); }
-    else if (isV3(t)) { parts.push(mergeCheckSentence()); }
+    if (nCopies) {
+      parts.push(fmtInt(nCopies) + (nCopies === 1 ? " of them is a byte-identical copy" : " of them are byte-identical copies") +
+        " of another dataset here (same data file hashes on the Hub): merge only one.");
+    }
+    if (!hits.length) {
+      parts.push((old.length ? "No codebase v3.x census dataset" : "No census dataset") + " shares this robot type, fps and merge key.");
+    } else if (isV3(t)) { parts.push(mergeCheckSentence()); }
     if (old.length) { parts.push(fmtInt(old.length) + (old.length === 1 ? " more shares" : " more share") + " the key but codebase v2.x (convert first; listed last)."); }
     if (!isV3(t)) {
       parts.push("This dataset is codebase " + (t.cv || "unknown") + ": lerobot " + LEROBOT + " reads v3.x only, so convert it first (" +
@@ -273,7 +331,11 @@
     parts.push("Training utility: not measured.");
     status.textContent = parts.join(" ");
     var frag = document.createDocumentFragment();
-    hits.forEach(function (r) { frag.appendChild(partnerItem(r, null)); });
+    hits.forEach(function (r) {
+      var notes = [looksEval(r.id) ? "looks like an eval rollout: check before training" : null,
+        copyOf[r.id] ? "byte-identical copy of " + copyOf[r.id] + ": merge only one" : null].filter(Boolean);
+      frag.appendChild(partnerItem(r, notes.length ? notes.join(" · ") : null));
+    });
     old.forEach(function (r) { frag.appendChild(partnerItem(r, "codebase " + r.cv + ": convert first")); });
     list.appendChild(frag);
   }
@@ -358,6 +420,7 @@
     if (payload.trust && payload.trust.audit) { return; }
     var h1 = $("hero-title");
     if (h1) { h1.textContent = h1.textContent.replace("open, audited census", "open census"); }
+    document.title = document.title.replace("open, audited census", "open census");
     document.querySelectorAll("[data-brand=hero]").forEach(function (p) {
       p.textContent = p.textContent.replace("open, audited census", "open census")
         .replace("a seeded human audit says how often they are right.", "a seeded human audit is in progress.");
@@ -377,8 +440,14 @@
 
   function boot(brand, payload) {
     applyBrand(brand);
-    if (!payload || !payload.datasets) { fail("Data not built yet: run `robocensus site build`, then serve this folder over HTTP."); return; }
+    if (!payload || !payload.datasets) {
+      honestyGuard({});
+      fail("Data not built yet: run `robocensus site build`, then serve this folder over HTTP.");
+      censusDone(null);
+      return;
+    }
     data = payload;
+    $("tab-datasets-n").textContent = fmtInt(payload.datasets.length);
     $("generated").textContent = "data: " + (payload.generated || "?");
     $("foot-meta").textContent = "Generated " + (payload.generated || "?") + " · schema " + payload.schema +
       " · " + fmtInt(payload.indexed.n) + " datasets indexed";
@@ -392,6 +461,14 @@
     renderTrust(payload.trust || {}, payload.indexed);
     honestyGuard(payload);
     render();
+    var deep = new URLSearchParams(location.search).get("p");
+    if (deep) {
+      $("partners-id").value = deep;
+      findPartners(deep);
+      var target = $("partners-title");
+      if (target && target.scrollIntoView) { target.scrollIntoView(); }
+    }
+    censusDone(payload);
   }
 
   function getJSON(url) {
@@ -406,6 +483,15 @@
     form.addEventListener("reset", function () { setTimeout(function () { shown = PAGE; render(); }, 0); });
     $("more").addEventListener("click", function () { shown += PAGE; render(); });
     $("partners-form").addEventListener("submit", function (e) { e.preventDefault(); findPartners($("partners-id").value); });
+    $("results").addEventListener("click", function (e) {
+      var a = e.target.closest ? e.target.closest("a.r-partners") : null;
+      if (!a) { return; }
+      e.preventDefault();
+      var id = new URLSearchParams(a.getAttribute("href").split("#")[0].slice(1)).get("p");
+      $("partners-id").value = id;
+      findPartners(id);
+      $("partners-title").scrollIntoView();
+    });
     Promise.all([getJSON("brand.json"), getJSON("data/census.min.json")]).then(function (res) { boot(res[0], res[1]); });
   });
 })();

@@ -15,6 +15,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from robocensus import featurediff
 from robocensus.harvest import DATASETS_NAME, FACTS_NAME, read_jsonl
 from robocensus.taskrule import UNINFORMATIVE_RULE, is_uninformative
 
@@ -102,9 +103,10 @@ def camera_naming(loaded: Sequence[dict[str, Any]]) -> dict[str, Any]:
         diff = pairs - sum(_pairs(c) for c in counts.values())
         all_pairs += pairs
         diff_pairs += diff
+        common, common_n = counts.most_common(1)[0]
         rows.append({"robot_type": robot, "datasets": len(sets), "distinct_camera_key_sets": len(counts),
-                     "pairs_differ": share(diff, pairs),
-                     "most_common_set": list(counts.most_common(1)[0][0])})
+                     "pairs_differ": share(diff, pairs), "most_common_set": list(common),
+                     "most_common_set_datasets": common_n})
     rows.sort(key=lambda r: (-r["datasets"], r["robot_type"]))
     return {"min_datasets_per_robot_type": MIN_GROUP, "robot_types": rows[:TOP_K],
             "same_robot_pairs_differ": share(diff_pairs, all_pairs)}
@@ -128,6 +130,23 @@ def merge_section(loaded: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "groups_of_2_plus": sum(1 for c in groups.values() if c > 1),
         "distinct_keys": len(groups),
         "largest_groups": [[r, fps, c] for r, fps, c in largest[:10]],
+        "rename_only": rename_only_section(loaded),
+    }
+
+
+def rename_only_section(loaded: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Datasets that camera key renames alone would let join a merge group (`featurediff`)."""
+    raw = featurediff.census_rename_only(f for f in loaded if robot_declared(f))
+    t = raw["totals"]
+    n = t["datasets"]
+    return {
+        "rule": raw["rule"], "min_group": raw["min_group"], "datasets": n, "robot_types": raw["robot_types"],
+        "no_exact_partner": share(t["no_exact_partner"], n),
+        "no_partner_rename_only": share(t["no_partner_rename_only"], n),
+        "no_partner_rename_only_of_no_partner": share(t["no_partner_rename_only"], t["no_exact_partner"]),
+        "larger_group_rename_only": share(t["larger_group_rename_only"], n),
+        "larger_group_ambiguous": share(t["larger_group_ambiguous"], t["larger_group_rename_only"]),
+        "by_robot_type": raw["by_robot_type"],
     }
 
 
@@ -373,6 +392,36 @@ def _merge_lines(merge: dict[str, Any] | None) -> list[str]:
         "(robot_type, fps, key) combinations."),
         "",
         *_table(("robot_type", "fps", "datasets in the group"), merge["largest_groups"]),
+        *_rename_lines(merge.get("rename_only")),
+    ]
+
+
+def _rename_lines(ro: dict[str, Any] | None) -> list[str]:
+    if not ro or not ro["datasets"]:
+        return []
+    m = ro["min_group"]
+    return [
+        "### One rename away",
+        "",
+        f"Rule: {ro['rule']}.",
+        "",
+        f"- Datasets counted: {ro['datasets']:,} in {ro['robot_types']} robot types.",
+        f"- No exact merge partner: {fmt(ro['no_exact_partner'])}.",
+        (f"- No exact partner, but camera key renames alone would let them join a group of at least {m}: "
+         f"{fmt(ro['no_partner_rename_only'])}; that is {fmt(ro['no_partner_rename_only_of_no_partner'])} "
+         "of the datasets without a partner."),
+        (f"- Camera key renames alone would move them to a larger group of at least {m}: "
+         f"{fmt(ro['larger_group_rename_only'])}. In {fmt(ro['larger_group_ambiguous'])} of these, two or "
+         "more cameras share a format and the key names do not say which is which."),
+        ("- lerobot 0.7.1 has no rename operation: `lerobot-edit-dataset` offers delete_episodes, split, merge, "
+         "remove_feature, modify_tasks, convert_image_to_video, recompute_stats, reencode_videos and info "
+         "(`lerobot/scripts/lerobot_edit_dataset.py:280-349`). These counts say what a rename would allow; "
+         "no rename was done."),
+        "",
+        *_table(("robot_type", "datasets", "no exact partner", "no partner, one rename away",
+                 "larger group by renames"),
+                [(r["robot_type"], r["datasets"], r["no_exact_partner"], r["no_partner_rename_only"],
+                  r["larger_group_rename_only"]) for r in ro["by_robot_type"]]),
     ]
 
 

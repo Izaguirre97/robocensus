@@ -72,9 +72,9 @@ FACT_KEYS: tuple[str, ...] = (
     "repo_id", "revision", "loads_meta", "error", "codebase_version", "robot_type", "fps",
     "total_episodes", "total_frames", "cameras", "state_dim", "action_dim", "joint_names",
     "has_stats", "tasks", "n_tasks", "license_declared", "card_excerpt",
-    "features_merge_key", "features_dtype_names",
+    "features_merge_key", "features_dtype_names", "feature_hashes",
 )
-FEATURE_KEYS: tuple[str, ...] = ("features_merge_key", "features_dtype_names")
+FEATURE_KEYS: tuple[str, ...] = ("features_merge_key", "features_dtype_names", "feature_hashes")
 # lerobot 0.7.1 `lerobot.configs.video.VIDEO_ENCODER_INFO_KEYS`: encoder settings that
 # `features_equal_for_merge` ignores (aggregate.py validate_all_metadata).
 VIDEO_ENCODER_INFO_KEYS = frozenset(
@@ -419,8 +419,22 @@ def features_merge_key(features: dict[str, Any]) -> str:
     robot_type are checked separately there and are not part of the key.
     """
     canonical = {str(k): normalize_feature_for_merge(v) for k, v in features.items()}
-    text = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return _digest(canonical)
+
+
+def _digest(value: Any) -> str:
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:MERGE_KEY_HEX]
+
+
+def feature_hashes(features: dict[str, Any]) -> dict[str, str]:
+    """Per-feature fingerprint: sha256 (first 16 hex) of each feature as lerobot's merge compares it.
+
+    The feature's own key is not part of its hash, so two cameras that differ only in their key name
+    have the same hash. Two feature dicts with the same keys and the same hashes have the same
+    `features_merge_key`; this is how `robocensus check` and `robocensus state` find camera renames exactly.
+    """
+    return {str(k): _digest(normalize_feature_for_merge(v)) for k, v in sorted(features.items())}
 
 
 def features_dtype_names(features: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -453,6 +467,7 @@ def parse_info(info: Any) -> dict[str, Any]:
         "total_tasks": info.get("total_tasks") if isinstance(info.get("total_tasks"), int) else None,
         "features_merge_key": features_merge_key(features),
         "features_dtype_names": features_dtype_names(features),
+        "feature_hashes": feature_hashes(features),
     }
 
 
@@ -534,10 +549,19 @@ def parse_front_matter(text: str) -> tuple[dict[str, Any], str]:
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+_HOME = re.compile(r"/(Users|home)/[^/\s]+")
+
+
+def redact_personal(text: str) -> str:
+    """Remove e-mail addresses and the user part of home paths quoted from a dataset card."""
+    return _HOME.sub(r"/\1/<user>", _EMAIL.sub("<email removed>", text))
+
+
 def card_excerpt(body: str) -> str:
     text = _HTML_COMMENT.sub("", body)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
-    return text[:MAX_EXCERPT]
+    return redact_personal(text[:MAX_EXCERPT])
 
 
 def license_value(meta: dict[str, Any]) -> str | None:
@@ -557,7 +581,7 @@ def empty_facts(repo: str, revision: str | None, error: str | None) -> dict[str,
         "total_frames": None, "cameras": {}, "state_dim": None, "action_dim": None,
         "joint_names": None, "has_stats": False, "tasks": [], "n_tasks": 0,
         "license_declared": None, "card_excerpt": "", "features_merge_key": None,
-        "features_dtype_names": None,
+        "features_dtype_names": None, "feature_hashes": None,
     }
 
 
@@ -606,6 +630,16 @@ def _read_tasks(hub: Hub, repo: str, rev: str, version: str | None) -> tuple[lis
     return None, "tasks file not found"
 
 
+def stats_file_present(hub: Hub, repo: str, rev: str, version: str | None) -> bool | None:
+    """`meta/stats.json` exists (or `meta/episodes_stats.jsonl` for v2.1); None if the Hub did not answer."""
+    answers = [hub.exists(repo, "meta/stats.json", rev)]
+    if answers[0] is not True and (version or "").startswith("v2.1"):
+        answers.append(hub.exists(repo, "meta/episodes_stats.jsonl", rev))
+    if True in answers:
+        return True
+    return None if None in answers else False
+
+
 def fetch_facts(hub: Hub, repo: str, revision: str | None = None) -> dict[str, Any]:
     """Deterministic facts for one dataset. Never raises for Hub-side problems."""
     if not REPO_ID.match(repo) or ".." in repo:
@@ -636,10 +670,7 @@ def fetch_facts(hub: Hub, repo: str, revision: str | None = None) -> dict[str, A
     else:
         out["n_tasks"] = total_tasks or 0
         out["error"] = task_error
-    stats = hub.exists(repo, "meta/stats.json", rev)
-    if not stats and (out["codebase_version"] or "").startswith("v2.1"):
-        stats = hub.exists(repo, "meta/episodes_stats.jsonl", rev)
-    out["has_stats"] = bool(stats)
+    out["has_stats"] = bool(stats_file_present(hub, repo, rev, out["codebase_version"]))
     _read_readme(hub, repo, rev, out)
     return out
 
@@ -727,22 +758,22 @@ def _refresh_one(hub: Hub, fact: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(features, dict):
         return None
     return {"repo_id": fact["repo_id"], "features_merge_key": features_merge_key(features),
-            "features_dtype_names": features_dtype_names(features)}
+            "features_dtype_names": features_dtype_names(features), "feature_hashes": feature_hashes(features)}
 
 
 def refresh_features(hub: Hub, facts_path: Path, *, workers: int = MAX_WORKERS,
                      log: Callable[[str], None] = lambda _m: None) -> dict[str, Any]:
-    """Add `features_merge_key` and `features_dtype_names` to facts already harvested.
+    """Add `features_merge_key`, `features_dtype_names` and `feature_hashes` to facts already harvested.
 
     Reads only `meta/info.json` (pinned to each fact's revision) for meta-readable facts that lack
-    the key. Progress goes to `<facts>.features.tmp` so an interrupted pass resumes; at the end
+    any of them. Progress goes to `<facts>.features.tmp` so an interrupted pass resumes; at the end
     the facts file is rewritten sorted and the side file removed.
     """
     facts = load_facts(facts_path)
     side = facts_path.with_name(facts_path.name + ".features.tmp")
     done = {row["repo_id"]: row for row in read_jsonl(side) if row.get("repo_id") in facts}
     todo = [f for r, f in sorted(facts.items())
-            if f.get("loads_meta") and not f.get("features_merge_key") and r not in done]
+            if f.get("loads_meta") and any(f.get(k) is None for k in FEATURE_KEYS) and r not in done]
     log(f"refresh-features: {len(done)} from an earlier pass, {len(todo)} to read")
     started = time.monotonic()
     failed = 0
@@ -790,7 +821,7 @@ def add_parser(sub: Any) -> argparse.ArgumentParser:
     parser.add_argument("--random", type=int, default=0,
                         help="add a seeded random sample of N listed datasets outside the slice")
     parser.add_argument("--refresh-features", action="store_true",
-                        help="only re-read meta/info.json of harvested facts to add features_merge_key")
+                        help="only re-read meta/info.json of harvested facts to add the merge key and feature hashes")
     parser.add_argument("--reslice", action="store_true", help="choose the slice again (ignore slice.jsonl)")
     parser.add_argument("--workers", type=int, default=MAX_WORKERS, help=f"threads (max {MAX_WORKERS})")
     parser.set_defaults(func=run)

@@ -19,11 +19,10 @@ configs:
 
 # RoboCensus
 
-**The open, audited census of robot data.**
+**The open census of robot data.**
+RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent and checked by code; a seeded human audit is in progress.
 
-RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent, checked by code, and audited by a human on a seeded sample.
-
-This table has 4,000 rows and 35 columns in one file, `data/census.parquet`. It holds metadata only: no video, no episodes, no robot data.
+This table has 4,000 rows and 36 columns in one file, `data/census.parquet`. It holds metadata only: no video, no episodes, no robot data.
 
 ```python
 import pyarrow.parquet as pq
@@ -37,7 +36,7 @@ With the `datasets` library: `load_dataset("parquet", data_files="data/census.pa
 
 1. **Listing, public Hub API.** Every dataset tagged `LeRobot` was listed without a token: 90,884 datasets on 2026-12-20T12:30:07Z.
 2. **Facts, decided by code.** For each dataset in the census, code read `meta/info.json`, the tasks file, the README and whether a stats file exists, at the commit stored in `revision`. Robot type, fps, cameras, dimensions, episodes, frames, the declared license and `features_merge_key` come from those files. No language model touches these columns.
-3. **Labels, proposed by an agent and checked by a validator.** A Fireworks Nexus coding agent (`nexus claude` with the Auto router) reads batches of 10 datasets and proposes the semantic fields only: `task_canonical`, `task_status`, `skill`, `objects`, `camera_roles`. The agent abstains with `uninformative` when the text cannot support a label. A validator rejects any field that contradicts the facts (a camera key that is not in `info.json`, an embodiment that differs from `robot_type`, a value outside the vocabulary, a task label with no text behind it) and records the field name in `rejected_fields`. 400 of 4,000 records have agent-proposed labels (multi 67, uninformative 32, usable 301); the label columns are null in the other 3,600.
+3. **Labels, proposed by an agent and checked by a validator.** A Fireworks Nexus coding agent (`nexus claude` with the Auto router) reads batches of 10 datasets and proposes the semantic fields only: `task_canonical`, `task_status`, `skill`, `objects`, `camera_roles`. The agent abstains with `uninformative` when the text cannot support a label. A validator rejects any field that contradicts the facts (a camera key that is not in `info.json`, an embodiment that differs from `robot_type`, a value outside the vocabulary, a task label with no text behind it) and records the field name in `rejected_fields`. 3,658 of 4,000 records have agent-proposed labels (multi 397, uninformative 341, usable 2,920); the label columns are null in the other 342.
 4. **Seeded human audit.** A human judges a seeded random sample of labeled records as correct, wrong or can't tell. Audit results: not measured yet (no audit file in this export).
 
 Two checks against lerobot itself:
@@ -65,6 +64,7 @@ Two checks against lerobot itself:
 | `cameras` | JSON string | code | 4,000 | JSON object: camera feature key -> shape `[h, w, c]`. |
 | `features_dtype_names` | JSON string | code | 3,658 | JSON object: every feature's `dtype` and `names` from `meta/info.json`. |
 | `features_merge_key` | string | code | 3,658 | Hash of the features as lerobot 0.7.1's merge compares them. Same key, `robot_type` and `fps`: the merge check passes. |
+| `feature_hashes` | JSON string | code | 3,658 | JSON object: feature key -> hash of that feature as lerobot 0.7.1's merge compares it, without its key name. Two cameras with the same hash differ only in their key. |
 | `has_stats` | bool | code | 4,000 | A stats file exists (`meta/stats.json`, or `episodes_stats.jsonl` in v2.1). |
 | `n_tasks` | int64 | code | 4,000 | Number of task strings the dataset declares. |
 | `tasks` | list<string> | code | 4,000 | Task strings as written by the dataset authors (at most 20). |
@@ -75,15 +75,15 @@ Two checks against lerobot itself:
 | `last_modified` | string | Hub listing | 4,000 | Last modification time reported by the Hub listing. |
 | `tags` | list<string> | Hub listing | 4,000 | Hub tags of the dataset. |
 | `normalized` | bool | pipeline | 4,000 | True once the record carries agent-proposed labels. |
-| `task_status` | string | agent label | 400 | `usable`, `multi` or `uninformative` (the agent abstained). |
-| `task_canonical` | string | agent label | 368 | Canonical task, `verb object [destination]`. |
-| `skill` | string | agent label | 400 | One of `pick_place`, `push`, `open_close`, `insert`, `fold`, `pour`, `stack`, `wipe`, `handover`, `navigate`, `other`. |
-| `objects` | list<string> | agent label | 400 | Objects named in the task text. |
-| `camera_roles` | JSON string | agent label | 400 | JSON object: camera key -> `wrist`, `scene` or `unknown`. |
-| `embodiment` | string | agent label | 343 | Embodiment; rejected if it contradicts `robot_type`. |
-| `flags` | list<string> | agent label | 400 | Free-text warnings the agent raised about the record. |
-| `served_model` | string | agent label | 400 | Model the labeling session reported, or `nexus-auto (not reported)`. |
-| `rejected_fields` | list<string> | agent label | 400 | Label fields the validator rejected and replaced with a safe value. |
+| `task_status` | string | agent label | 3,658 | `usable`, `multi` or `uninformative` (the agent abstained). |
+| `task_canonical` | string | agent label | 3,317 | Canonical task, `verb object [destination]`. |
+| `skill` | string | agent label | 3,658 | One of `pick_place`, `push`, `open_close`, `insert`, `fold`, `pour`, `stack`, `wipe`, `handover`, `navigate`, `other`. |
+| `objects` | list<string> | agent label | 3,658 | Objects named in the task text. |
+| `camera_roles` | JSON string | agent label | 3,658 | JSON object: camera key -> `wrist`, `scene` or `unknown`. |
+| `embodiment` | string | agent label | 3,523 | Embodiment; rejected if it contradicts `robot_type`. |
+| `flags` | list<string> | agent label | 3,658 | Free-text warnings the agent raised about the record. |
+| `served_model` | string | agent label | 3,658 | Model the labeling session reported, or `nexus-auto (not reported)`. |
+| `rejected_fields` | list<string> | agent label | 3,658 | Label fields the validator rejected and replaced with a safe value. |
 
 Sources: **code** = read by code from the dataset's own files; **slice** = how the dataset entered the census; **Hub listing** = the public Hub listing; **pipeline** = bookkeeping; **agent label** = proposed by the agent and checked by the validator, null until the record is labeled. `filled` counts the rows with a value. JSON columns parse with `json.loads`.
 
@@ -111,7 +111,7 @@ The `family` stratum matches the regular expression `so[-_ ]?10[01]|koch|lekiwi`
 | `robot_type` declared | 93.9 % | 92.3–95.1 % |
 | license declared | 97.1 % | 96.0–97.9 % |
 
-A task string is usable when it has at least three words and is not a placeholder such as `test` or `task desc` (a code rule, not an agent label). The raw rows over-represent popular and SO-100/SO-101 datasets: for Hub-wide shares, use the estimates above or the `random` rows only.
+A task string is usable when it has at least two words (`pick_cube` counts as two) and is not a placeholder such as `test` or `task desc`, and has letters (a code rule, not an agent label; full text in `state.json`, `tasks.rule`). The raw rows over-represent popular and SO-100/SO-101 datasets: for Hub-wide shares, use the estimates above or the `random` rows only.
 
 ## Limitations
 
@@ -121,7 +121,7 @@ A task string is usable when it has at least three words and is not a placeholde
 - **Metadata only.** No video and no data files were read, so image content, action quality and episode quality are not measured.
 - **The merge key mirrors lerobot's check; it is not lerobot itself.** It was compared with lerobot on 3,160 pairs, and larger merges were not run. lerobot 0.7.1 reads codebase v3.x only, so v2.x datasets must be converted first.
 - **Licenses are as declared by the dataset authors.** RoboCensus does not check them.
-- **Labels.** 400 of 4,000 records have agent-proposed labels (multi 67, uninformative 32, usable 301); the label columns are null in the other 3,600. Agent labels can be wrong; the audit above says how often.
+- **Labels.** 3,658 of 4,000 records have agent-proposed labels (multi 397, uninformative 341, usable 2,920); the label columns are null in the other 342. Agent labels can be wrong; the audit above says how often.
 - **Author text.** `tasks` keeps at most 20 strings per dataset (`n_tasks` has the full count). `card_excerpt` is the first 1,500 characters of the README, without HTML comments.
 - **No training claim.** Whether a mix of these datasets improves a policy is not measured.
 

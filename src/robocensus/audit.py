@@ -10,7 +10,7 @@ Three steps, each a pure function plus a thin writer:
 3. `score` turns the answers into raw agreement with a Wilson 95 % interval per field and,
    where a second set of category labels exists, Cohen's kappa.
 
-Stdlib only. The kappa code is adapted from the same author's CrashLab agreement module.
+Stdlib only. The kappa code is adapted from the author's earlier agreement module.
 """
 from __future__ import annotations
 
@@ -426,6 +426,14 @@ def _status_kappa(meta: Mapping[str, Any], by_id: Mapping[str, Mapping[str, Any]
     return out
 
 
+def _auditor(answers: Mapping[str, Any]) -> str:
+    """Who judged: the sheet stamps "human (builder)"; an agent audit must say it is not human."""
+    who = answers.get("auditor")
+    if not isinstance(who, str) or not who.strip() or len(who) > 120:
+        return AUDITOR
+    return who.strip()
+
+
 def score(meta: Mapping[str, Any], answers: Mapping[str, Any], date: str | None = None) -> dict[str, Any]:
     """Agreement per field from the auditor's answers on a sample."""
     by_id = _validate_answers(meta, answers)
@@ -442,7 +450,8 @@ def score(meta: Mapping[str, Any], answers: Mapping[str, Any], date: str | None 
         "n_answered": sum(1 for it in items if it["repo_id"] in by_id),
         "seed": meta["seed"],
         "sample_id": meta["sample_id"],
-        "auditor": AUDITOR,
+        "auditor": _auditor(answers),
+        "human_auditor": _auditor(answers).startswith("human"),
         "date": date or _dt.date.today().isoformat(),
         "served_models": dict(sorted(Counter(str(it.get("served_model")) for it in items).items())),
         "fields": {

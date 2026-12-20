@@ -1,0 +1,540 @@
+{
+  "schema": "atlas.fit-examples/v1",
+  "generated_at": "2026-12-20T14:58:02Z",
+  "lerobot_version": "0.7.1",
+  "how": "atlas fit run live against the public Hugging Face Hub (no token): config.json and train_config.json of each checkpoint, meta/info.json of each dataset (or the census row when the dataset is in data/facts.jsonl). The --robot example uses the census rows in data/facts.jsonl; target.group_rule says how its group was picked.",
+  "scope": "Interface compatibility only: metadata compared; no weights, data or video read. No command printed here was run.",
+  "policy_performance": "not measured",
+  "examples": [
+    {
+      "command": "atlas fit WY1007/act_so101_red_cube WY1007/so101_cube_red_v1_20261210_132957",
+      "checked_at": "2026-12-20",
+      "verdict": "ready",
+      "headline": "the interface matches as is",
+      "model": {
+        "repo_id": "WY1007/act_so101_red_cube",
+        "revision": "7b9ca74c72a9c5eff9ca4ac962ffe45230b333fd",
+        "source": "hub",
+        "policy_type": "act",
+        "base_checkpoint": false,
+        "trained_on": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ],
+        "declares": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "WY1007/so101_cube_red_v1_20261210_132957",
+        "revision": "939879ed10fe50f76cbbbafd8cd00043e441b29c",
+        "robot_type": "so_follower",
+        "source": "data/facts.jsonl",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [],
+      "rename_map": {},
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=WY1007/act_so101_red_cube --dataset.repo_id=WY1007/so101_cube_red_v1_20261210_132957 --policy.repo_id=YOUR_HF_USER/act-so101_cube_red_v1_20261210_132957"
+      ]
+    },
+    {
+      "command": "atlas fit WY1007/act_so101_red_cube nikodembartnik/so101_sim_blue_cube_v2_plus_rollouts",
+      "checked_at": "2026-12-20",
+      "verdict": "ready_with_renames",
+      "headline": "the interface matches after renaming camera keys",
+      "model": {
+        "repo_id": "WY1007/act_so101_red_cube",
+        "revision": "7b9ca74c72a9c5eff9ca4ac962ffe45230b333fd",
+        "source": "hub",
+        "policy_type": "act",
+        "base_checkpoint": false,
+        "trained_on": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ],
+        "declares": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "nikodembartnik/so101_sim_blue_cube_v2_plus_rollouts",
+        "revision": "13510780bd0bd55b45d10dc6a14f0fb22d9e243f",
+        "robot_type": "so_follower",
+        "source": "hub",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.front → observation.images.top (the only camera with this format)",
+          "fix": "--rename_map='{\"observation.images.front\": \"observation.images.top\"}'"
+        }
+      ],
+      "rename_map": {
+        "observation.images.front": "observation.images.top"
+      },
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=WY1007/act_so101_red_cube --dataset.repo_id=nikodembartnik/so101_sim_blue_cube_v2_plus_rollouts --rename_map='{\"observation.images.front\": \"observation.images.top\"}' --policy.repo_id=YOUR_HF_USER/act-so101_sim_blue_cube_v2_plus_rollouts"
+      ]
+    },
+    {
+      "command": "atlas fit OpenRAL/rskill-smolvla-so101-eraser_place WY1007/so101_cube_red_v1_20261210_132957",
+      "checked_at": "2026-12-20",
+      "verdict": "ready_with_renames",
+      "headline": "the interface matches after renaming camera keys",
+      "model": {
+        "repo_id": "OpenRAL/rskill-smolvla-so101-eraser_place",
+        "revision": "ad0f3c7da27fdbe7b5666efbcdb9ee2f5d777856",
+        "source": "hub",
+        "policy_type": "smolvla",
+        "base_checkpoint": false,
+        "trained_on": [
+          "makermods/eraser_place_unblurry_real"
+        ],
+        "declares": [
+          "makermods/eraser_place_unblurry_real"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "WY1007/so101_cube_red_v1_20261210_132957",
+        "revision": "939879ed10fe50f76cbbbafd8cd00043e441b29c",
+        "robot_type": "so_follower",
+        "source": "data/facts.jsonl",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.top → observation.images.front (the only camera with this format)",
+          "fix": "--rename_map='{\"observation.images.top\": \"observation.images.front\"}'"
+        },
+        {
+          "code": "task_text",
+          "level": "info",
+          "text": "task text: informative (census label: usable)",
+          "fix": null
+        }
+      ],
+      "rename_map": {
+        "observation.images.top": "observation.images.front"
+      },
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=OpenRAL/rskill-smolvla-so101-eraser_place --dataset.repo_id=WY1007/so101_cube_red_v1_20261210_132957 --rename_map='{\"observation.images.top\": \"observation.images.front\"}' --policy.repo_id=YOUR_HF_USER/smolvla-so101_cube_red_v1_20261210_132957"
+      ]
+    },
+    {
+      "command": "atlas fit --policy smolvla WY1007/so101_cube_red_v1_20261210_132957",
+      "checked_at": "2026-12-20",
+      "verdict": "fine_tune_only",
+      "headline": "fits by fine-tuning from this checkpoint on the dataset, not as is",
+      "model": {
+        "repo_id": "lerobot/smolvla_base",
+        "revision": "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6",
+        "source": "hub",
+        "policy_type": "smolvla",
+        "base_checkpoint": true,
+        "trained_on": [],
+        "declares": []
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "WY1007/so101_cube_red_v1_20261210_132957",
+        "revision": "939879ed10fe50f76cbbbafd8cd00043e441b29c",
+        "robot_type": "so_follower",
+        "source": "data/facts.jsonl",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.top → observation.images.camera1 (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.wrist → observation.images.camera2 (base checkpoint slot: wrist cameras take wrist-named slots first)",
+          "fix": "--rename_map='{\"observation.images.top\": \"observation.images.camera1\", \"observation.images.wrist\": \"observation.images.camera2\"}'"
+        },
+        {
+          "code": "camera_missing",
+          "level": "fine_tune",
+          "text": "no dataset camera for observation.images.camera3: smolvla skips a missing camera; --policy.empty_cameras=1 feeds a masked empty image instead (policies/smolvla/modeling_smolvla.py:385-430)",
+          "fix": "--policy.empty_cameras=1"
+        },
+        {
+          "code": "camera_slots",
+          "level": "info",
+          "text": "camera slots: 2 of 3 filled (camera1, camera2, camera3)",
+          "fix": null
+        },
+        {
+          "code": "dataset_format_ok",
+          "level": "info",
+          "text": "codebase v3.0: lerobot 0.7.1 reads it",
+          "fix": null
+        },
+        {
+          "code": "fps_value",
+          "level": "info",
+          "text": "fps 30: a base checkpoint has no training fps to compare",
+          "fix": null
+        },
+        {
+          "code": "robot_type_unknown",
+          "level": "info",
+          "text": "robot type not compared: no training dataset row for the model",
+          "fix": null
+        },
+        {
+          "code": "base_checkpoint",
+          "level": "fine_tune",
+          "text": "base checkpoint (smolvla): meant to be fine-tuned; at fine-tune lerobot takes the action features and normalization stats from your dataset (policies/factory.py:346-347; scripts/lerobot_train.py:654-680); it ships normalization stats",
+          "fix": null
+        },
+        {
+          "code": "task_text",
+          "level": "info",
+          "text": "task text: informative (census label: usable)",
+          "fix": null
+        }
+      ],
+      "rename_map": {
+        "observation.images.top": "observation.images.camera1",
+        "observation.images.wrist": "observation.images.camera2"
+      },
+      "rename_guessed": false,
+      "empty_cameras": 1,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=lerobot/smolvla_base --dataset.repo_id=WY1007/so101_cube_red_v1_20261210_132957 --rename_map='{\"observation.images.top\": \"observation.images.camera1\", \"observation.images.wrist\": \"observation.images.camera2\"}' --policy.empty_cameras=1 --policy.repo_id=YOUR_HF_USER/smolvla-so101_cube_red_v1_20261210_132957"
+      ]
+    },
+    {
+      "command": "atlas fit lerobot/pi05_base szymmon/pick_marker_20261124_175335_held_out_training",
+      "checked_at": "2026-12-20",
+      "verdict": "fine_tune_only",
+      "headline": "fits by fine-tuning from this checkpoint on the dataset, not as is",
+      "model": {
+        "repo_id": "lerobot/pi05_base",
+        "revision": "22c30e5b34f9e7ab738b1b34fc2fc5ecfe2d28f0",
+        "source": "hub",
+        "policy_type": "pi05",
+        "base_checkpoint": true,
+        "trained_on": [],
+        "declares": []
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "szymmon/pick_marker_20261124_175335_held_out_training",
+        "revision": "f087a62bf24fb219e96fc4c3926a5631615b9cd4",
+        "robot_type": "so_follower",
+        "source": "hub",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.cam_gripper → observation.images.left_wrist_0_rgb (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.cam_left → observation.images.base_0_rgb (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.cam_right → observation.images.right_wrist_0_rgb (base checkpoint slot, though its name says another camera role: check the view)",
+          "fix": "--rename_map='{\"observation.images.cam_gripper\": \"observation.images.left_wrist_0_rgb\", \"observation.images.cam_left\": \"observation.images.base_0_rgb\", \"observation.images.cam_right\": \"observation.images.right_wrist_0_rgb\"}'"
+        },
+        {
+          "code": "camera_slots",
+          "level": "info",
+          "text": "camera slots: 3 of 3 filled (base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb)",
+          "fix": null
+        },
+        {
+          "code": "dataset_format_ok",
+          "level": "info",
+          "text": "codebase v3.0: lerobot 0.7.1 reads it",
+          "fix": null
+        },
+        {
+          "code": "fps_value",
+          "level": "info",
+          "text": "fps 30: a base checkpoint has no training fps to compare",
+          "fix": null
+        },
+        {
+          "code": "state_dim",
+          "level": "fine_tune",
+          "text": "state dimension: checkpoint 32, dataset 6; this policy type pads state to 32 at fine-tune",
+          "fix": null
+        },
+        {
+          "code": "action_dim",
+          "level": "fine_tune",
+          "text": "action dimension: checkpoint 32, dataset 6; this policy type pads action to 32 at fine-tune",
+          "fix": null
+        },
+        {
+          "code": "robot_type_unknown",
+          "level": "info",
+          "text": "robot type not compared: no training dataset row for the model",
+          "fix": null
+        },
+        {
+          "code": "base_checkpoint",
+          "level": "fine_tune",
+          "text": "base checkpoint (pi05): meant to be fine-tuned; at fine-tune lerobot takes the action features and normalization stats from your dataset (policies/factory.py:346-347; scripts/lerobot_train.py:654-680); it ships no normalization stats",
+          "fix": null
+        },
+        {
+          "code": "quantile_stats",
+          "level": "warning",
+          "text": "this policy normalizes with quantiles: the dataset's meta/stats.json needs q01/q99 (not checked here; processor/normalize_processor.py:389-394; scripts/augment_dataset_quantile_stats.py)",
+          "fix": "python -m lerobot.scripts.augment_dataset_quantile_stats --repo-id=szymmon/pick_marker_20261124_175335_held_out_training"
+        },
+        {
+          "code": "task_text",
+          "level": "info",
+          "text": "task text: not measured (dataset not in the labeled census)",
+          "fix": null
+        }
+      ],
+      "rename_map": {
+        "observation.images.cam_gripper": "observation.images.left_wrist_0_rgb",
+        "observation.images.cam_left": "observation.images.base_0_rgb",
+        "observation.images.cam_right": "observation.images.right_wrist_0_rgb"
+      },
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=lerobot/pi05_base --dataset.repo_id=szymmon/pick_marker_20261124_175335_held_out_training --rename_map='{\"observation.images.cam_gripper\": \"observation.images.left_wrist_0_rgb\", \"observation.images.cam_left\": \"observation.images.base_0_rgb\", \"observation.images.cam_right\": \"observation.images.right_wrist_0_rgb\"}' --policy.repo_id=YOUR_HF_USER/pi05-pick_marker_20261124_175335_held_out_training"
+      ]
+    },
+    {
+      "command": "atlas fit szymmon/act_so101_marker_held_out makermods/eraser_place_unblurry_real",
+      "checked_at": "2026-12-20",
+      "verdict": "incompatible",
+      "headline": "the interface does not match",
+      "model": {
+        "repo_id": "szymmon/act_so101_marker_held_out",
+        "revision": "7b8c77f7453281e51e40fd9c79b8b843c0cdeda6",
+        "source": "hub",
+        "policy_type": "act",
+        "base_checkpoint": false,
+        "trained_on": [
+          "szymmon/pick_marker_20261124_175335_held_out_training"
+        ],
+        "declares": [
+          "szymmon/pick_marker_20261124_175335_held_out_training"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "makermods/eraser_place_unblurry_real",
+        "revision": "325b5699c85050a970aac4756da7689b098299a2",
+        "robot_type": "so_follower",
+        "source": "hub",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.front → observation.images.cam_left (same format, and the key names say nothing more: confirm which view is which); observation.images.wrist → observation.images.cam_gripper (same format; both key names say the same camera role (wrist or scene))",
+          "fix": "--rename_map='{\"observation.images.front\": \"observation.images.cam_left\", \"observation.images.wrist\": \"observation.images.cam_gripper\"}'"
+        },
+        {
+          "code": "camera_missing",
+          "level": "blocking",
+          "text": "the policy reads observation.images.cam_right, and the dataset has no camera of that format left to rename",
+          "fix": "record that camera, or train a new policy on this dataset (--policy.type=act)"
+        }
+      ],
+      "rename_map": {
+        "observation.images.front": "observation.images.cam_left",
+        "observation.images.wrist": "observation.images.cam_gripper"
+      },
+      "rename_guessed": true,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.type=act --dataset.repo_id=makermods/eraser_place_unblurry_real --policy.repo_id=YOUR_HF_USER/act-eraser_place_unblurry_real"
+      ]
+    },
+    {
+      "command": "atlas fit lerobot/diffusion_pusht lerobot/pusht",
+      "checked_at": "2026-12-20",
+      "verdict": "ready",
+      "headline": "the interface matches as is",
+      "model": {
+        "repo_id": "lerobot/diffusion_pusht",
+        "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "source": "hub",
+        "policy_type": "diffusion",
+        "base_checkpoint": false,
+        "trained_on": [
+          "lerobot/pusht"
+        ],
+        "declares": [
+          "lerobot/pusht"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "lerobot/pusht",
+        "revision": "7628202a2180972f291ba1bc6723834921e72c19",
+        "robot_type": "unknown",
+        "source": "data/facts.jsonl",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "robot_type_unknown",
+          "level": "info",
+          "text": "robot type not compared: the training dataset lerobot/pusht declares none",
+          "fix": null
+        }
+      ],
+      "rename_map": {},
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.path=lerobot/diffusion_pusht --dataset.repo_id=lerobot/pusht --policy.repo_id=YOUR_HF_USER/diffusion-pusht"
+      ]
+    },
+    {
+      "command": "atlas fit lerobot/diffusion_pusht WY1007/so101_cube_red_v1_20261210_132957",
+      "checked_at": "2026-12-20",
+      "verdict": "incompatible",
+      "headline": "the interface does not match",
+      "model": {
+        "repo_id": "lerobot/diffusion_pusht",
+        "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+        "source": "hub",
+        "policy_type": "diffusion",
+        "base_checkpoint": false,
+        "trained_on": [
+          "lerobot/pusht"
+        ],
+        "declares": [
+          "lerobot/pusht"
+        ]
+      },
+      "target": {
+        "kind": "dataset",
+        "repo_id": "WY1007/so101_cube_red_v1_20261210_132957",
+        "revision": "939879ed10fe50f76cbbbafd8cd00043e441b29c",
+        "robot_type": "so_follower",
+        "source": "data/facts.jsonl",
+        "group_datasets": null,
+        "group_rule": null,
+        "example": null
+      },
+      "reasons": [
+        {
+          "code": "camera_missing",
+          "level": "blocking",
+          "text": "the policy reads observation.image, and the dataset has no camera of that format left to rename",
+          "fix": "record that camera, or train a new policy on this dataset (--policy.type=diffusion)"
+        },
+        {
+          "code": "camera_unused",
+          "level": "info",
+          "text": "the policy does not read observation.images.top, observation.images.wrist",
+          "fix": null
+        },
+        {
+          "code": "state_dim",
+          "level": "blocking",
+          "text": "state dimension: the policy expects 2, the dataset has 6",
+          "fix": "train a new policy on this dataset: --policy.type=diffusion"
+        },
+        {
+          "code": "action_dim",
+          "level": "blocking",
+          "text": "action dimension: the policy expects 2, the dataset has 6",
+          "fix": "train a new policy on this dataset: --policy.type=diffusion"
+        },
+        {
+          "code": "fps",
+          "level": "fine_tune",
+          "text": "fps: trained at 10 fps on lerobot/pusht, the dataset is 30 fps; action chunks are timed in steps, so run it as is only at 10 fps",
+          "fix": "fine-tune on this dataset so the policy learns its timing"
+        },
+        {
+          "code": "robot_type_unknown",
+          "level": "info",
+          "text": "robot type not compared: the training dataset lerobot/pusht declares none",
+          "fix": null
+        }
+      ],
+      "rename_map": {},
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": [
+        "lerobot-train --policy.type=diffusion --dataset.repo_id=WY1007/so101_cube_red_v1_20261210_132957 --policy.repo_id=YOUR_HF_USER/diffusion-so101_cube_red_v1_20261210_132957"
+      ]
+    },
+    {
+      "command": "atlas fit WY1007/act_so101_red_cube --robot so101_follower",
+      "checked_at": "2026-12-20",
+      "verdict": "ready_with_renames",
+      "headline": "the interface matches after renaming camera keys",
+      "model": {
+        "repo_id": "WY1007/act_so101_red_cube",
+        "revision": "7b9ca74c72a9c5eff9ca4ac962ffe45230b333fd",
+        "source": "hub",
+        "policy_type": "act",
+        "base_checkpoint": false,
+        "trained_on": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ],
+        "declares": [
+          "WY1007/so101_cube_red_v1_20261210_132957"
+        ]
+      },
+      "target": {
+        "kind": "robot",
+        "repo_id": null,
+        "revision": null,
+        "robot_type": "so101_follower",
+        "source": "data/facts.jsonl",
+        "group_datasets": 21,
+        "group_rule": "largest merge group: same robot_type, fps and features_merge_key, most owners",
+        "example": "sreetz-nv/so101_teleop_vials_rack_left_real_50"
+      },
+      "reasons": [
+        {
+          "code": "camera_rename",
+          "level": "rename",
+          "text": "camera keys differ: observation.images.front → observation.images.top (the only camera with this format)",
+          "fix": "--rename_map='{\"observation.images.front\": \"observation.images.top\"}'"
+        },
+        {
+          "code": "robot_type",
+          "level": "info",
+          "text": "robot type: trained on 'so_follower', the target is 'so101_follower': lerobot calls SO-100 and SO-101 arms so_follower, so the arm may be the same",
+          "fix": null
+        }
+      ],
+      "rename_map": {
+        "observation.images.front": "observation.images.top"
+      },
+      "rename_guessed": false,
+      "empty_cameras": 0,
+      "lerobot_commands": []
+    }
+  ]
+}

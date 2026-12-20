@@ -1,0 +1,681 @@
+{
+ "date": "2026-12-20",
+ "lerobot_version": "0.7.1",
+ "where": "local container (4 vCPU, 15 GB RAM, no GPU), anonymous Hugging Face access, no HF token; nothing was pushed",
+ "environment": {
+  "python": "3.12.3",
+  "torch": "2.15.0+cu132 (run on CPU)",
+  "huggingface_hub": "2.8.0",
+  "install": "lerobot[dataset,training]==0.7.1",
+  "atlas": "this repo's atlas (robocensus 0.1.0), python 3.13.18, pyarrow 26.0.1, on PATH after the lerobot venv"
+ },
+ "env_vars": {
+  "HF_LEROBOT_HOME": "<scratch>/hf-lerobot",
+  "HF_HOME": "<scratch>/hf-home",
+  "HF_HUB_OFFLINE": "1 for atlas fix apply, the merges and the reopen checks"
+ },
+ "question": "Datasets that differ from a census merge group only in camera key names (atlas check, rename only): does atlas fix apply, run on a local copy, make lerobot 0.7.1's own merge accept them, and does the merged dataset reopen?",
+ "selection": "Rename cases: census v3.x datasets with no exact partner whose best rename-only group (featurediff.nearest_groups, as atlas check) is unambiguous, small by total_frames, from different groups; partner = the plan's default (the smallest dataset of the group by frames). Convert + rename cases: v2.1 datasets with a v2.1 tag whose merge key after conversion (data/conversion.json) matches no v3.x group, and whose Hub info.json, converted as convert_info does, reaches a group by camera renames only (checked before running).",
+ "method": "atlas fix plan <repo> --json plan.json, then every command of the plan run verbatim in <scratch>/work/<case> (downloads, convert, atlas fix apply, lerobot-edit-dataset merge). Before the rename step, the same merge on the unfixed copy. After the merge, <scratch>/scripts/reopen.py opens the merged, target and partner datasets with LeRobotDataset(repo_id, root=...) and reads ds[0] and ds[len(ds)-1], decoding every camera.",
+ "cases": [
+  {
+   "case": "case1",
+   "kind": "rename",
+   "target": "imstevenpmwork/pipeline_jj_finalso101",
+   "target_revision": "d260c66bdf4f",
+   "partner": "CursedRock17/eval_so101_arms_usmsm",
+   "partner_revision": "1eb69b5241d1",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so101_follower",
+   "fps": 30,
+   "group_datasets": 10,
+   "renames": [
+    {
+     "from": "observation.images.laptop",
+     "to": "observation.images.front",
+     "basis": "the only camera with this format"
+    }
+   ],
+   "outcome": "failed: a defect of the dataset itself",
+   "sizes": {
+    "target": {
+     "episodes": 2,
+     "frames": 864
+    },
+    "partner": {
+     "episodes": 3,
+     "frames": 723
+    },
+    "merged": null
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan imstevenpmwork/pipeline_jj_finalso101 --json plan.json",
+     "exit_code": 0,
+     "seconds": 0.7,
+     "outcome": "fixable; re-run after the case gave the same plan JSON"
+    },
+    {
+     "step": "download",
+     "command": "hf download imstevenpmwork/pipeline_jj_finalso101 --repo-type dataset --local-dir ./imstevenpmwork/pipeline_jj_finalso101",
+     "exit_code": 0,
+     "seconds": 2.1,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download CursedRock17/eval_so101_arms_usmsm --repo-type dataset --local-dir ./CursedRock17/eval_so101_arms_usmsm",
+     "exit_code": 0,
+     "seconds": 1.8,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/pipeline_jj_finalso101-unfixed-merged --new_root=./imstevenpmwork/pipeline_jj_finalso101-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/pipeline_jj_finalso101', 'CursedRock17/eval_so101_arms_usmsm']\" --operation.roots=\"['./imstevenpmwork/pipeline_jj_finalso101', './CursedRock17/eval_so101_arms_usmsm']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 7.3,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./imstevenpmwork/pipeline_jj_finalso101 --out ./imstevenpmwork/pipeline_jj_finalso101-fixed --rename observation.images.laptop=observation.images.front",
+     "exit_code": 0,
+     "seconds": 0.2,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/pipeline_jj_finalso101-merged --new_root=./imstevenpmwork/pipeline_jj_finalso101-merged --operation.type=merge --operation.repo_ids=\"['local/pipeline_jj_finalso101-fixed', 'CursedRock17/eval_so101_arms_usmsm']\" --operation.roots=\"['./imstevenpmwork/pipeline_jj_finalso101-fixed', './CursedRock17/eval_so101_arms_usmsm']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 5.9,
+     "outcome": "failed",
+     "error": "pyarrow.lib.ArrowInvalid: ('Cannot mix NumPy dtypes float64 and float32', 'Conversion failed for column action with type object') in aggregate.py:632 aggregate_data -> io_utils.py:336"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/pipeline_jj_finalso101-merged ./imstevenpmwork/pipeline_jj_finalso101-merged",
+     "exit_code": 1,
+     "seconds": 4.8,
+     "outcome": "failed: the merge above stopped part way, so there is no complete merged dataset",
+     "error": "TypeError: 'NoneType' object is not subscriptable (dataset_reader.py:433)"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/pipeline_jj_finalso101 ./imstevenpmwork/pipeline_jj_finalso101",
+     "exit_code": 0,
+     "seconds": 4.7,
+     "outcome": "reopened: 2 episodes, 864 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py CursedRock17/eval_so101_arms_usmsm ./CursedRock17/eval_so101_arms_usmsm",
+     "exit_code": 0,
+     "seconds": 4.7,
+     "outcome": "reopened: 3 episodes, 723 frames"
+    }
+   ],
+   "downloaded_mb": 5,
+   "cause": "imstevenpmwork/pipeline_jj_finalso101 declares action and observation.state as float32 in meta/info.json, but its data parquet stores them as float64 (list<double>, timestamp double); the partner stores float32 (fixed_size_list<float>[6]). lerobot's merge accepted the metadata after the rename (validate_all_metadata passed) and failed concatenating the data columns. atlas fix apply did not touch the data file (0 data columns to rename; the copy is byte-identical). Replaced by case4.",
+   "note": "Before the fix the same merge was rejected at the metadata check, as for every case."
+  },
+  {
+   "case": "case2",
+   "kind": "rename",
+   "target": "aboardman/rollout_eval_instruments_3_20260616_134043",
+   "target_revision": "51363b6a6f03",
+   "partner": "asdl-unist/block_20261201_150022",
+   "partner_revision": "c8686b4bbc7a",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so_follower",
+   "fps": 30,
+   "group_datasets": 102,
+   "renames": [
+    {
+     "from": "observation.images.arm",
+     "to": "observation.images.wrist",
+     "basis": "same format; the one left after the name match"
+    },
+    {
+     "from": "observation.images.overhead",
+     "to": "observation.images.top",
+     "basis": "same format; both key names say the same camera role (wrist or scene)"
+    }
+   ],
+   "outcome": "merged",
+   "sizes": {
+    "target": {
+     "episodes": 1,
+     "frames": 500
+    },
+    "partner": {
+     "episodes": 3,
+     "frames": 1047
+    },
+    "merged": {
+     "episodes": 4,
+     "frames": 1547
+    }
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan aboardman/rollout_eval_instruments_3_20260616_134043 --json plan.json",
+     "exit_code": 0,
+     "seconds": 0.9,
+     "outcome": "fixable; re-run after the case gave the same plan JSON"
+    },
+    {
+     "step": "download",
+     "command": "hf download aboardman/rollout_eval_instruments_3_20260616_134043 --repo-type dataset --local-dir ./aboardman/rollout_eval_instruments_3_20260616_134043",
+     "exit_code": 0,
+     "seconds": 2.4,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download asdl-unist/block_20261201_150022 --repo-type dataset --local-dir ./asdl-unist/block_20261201_150022",
+     "exit_code": 0,
+     "seconds": 1.8,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/rollout_eval_instruments_3_20260616_134043-unfixed-merged --new_root=./aboardman/rollout_eval_instruments_3_20260616_134043-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/rollout_eval_instruments_3_20260616_134043', 'asdl-unist/block_20261201_150022']\" --operation.roots=\"['./aboardman/rollout_eval_instruments_3_20260616_134043', './asdl-unist/block_20261201_150022']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 5.7,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./aboardman/rollout_eval_instruments_3_20260616_134043 --out ./aboardman/rollout_eval_instruments_3_20260616_134043-fixed --rename observation.images.arm=observation.images.wrist --rename observation.images.overhead=observation.images.top",
+     "exit_code": 0,
+     "seconds": 0.4,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/rollout_eval_instruments_3_20260616_134043-merged --new_root=./aboardman/rollout_eval_instruments_3_20260616_134043-merged --operation.type=merge --operation.repo_ids=\"['local/rollout_eval_instruments_3_20260616_134043-fixed', 'asdl-unist/block_20261201_150022']\" --operation.roots=\"['./aboardman/rollout_eval_instruments_3_20260616_134043-fixed', './asdl-unist/block_20261201_150022']\" --push_to_hub=false",
+     "exit_code": 0,
+     "seconds": 6.9,
+     "outcome": "ok"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/rollout_eval_instruments_3_20260616_134043-merged ./aboardman/rollout_eval_instruments_3_20260616_134043-merged",
+     "exit_code": 0,
+     "seconds": 5.7,
+     "outcome": "reopened: 4 episodes, 1547 frames"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/rollout_eval_instruments_3_20260616_134043 ./aboardman/rollout_eval_instruments_3_20260616_134043",
+     "exit_code": 0,
+     "seconds": 5.0,
+     "outcome": "reopened: 1 episodes, 500 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py asdl-unist/block_20261201_150022 ./asdl-unist/block_20261201_150022",
+     "exit_code": 0,
+     "seconds": 5.1,
+     "outcome": "reopened: 3 episodes, 1047 frames"
+    }
+   ],
+   "downloaded_mb": 21,
+   "sum_check": "merged = target + partner: 1 + 3 = 4 episodes, 500 + 1047 = 1547 frames",
+   "reload_check": "LeRobotDataset('<merged>', root='<merged root>') reopened: 4 episodes, 1547 frames; ds[0] ('Push Metal Instruments to seperate them, then grab the middle of the leftmost metal instrament and put it in the yellow bucket untill all the instraments are placed in the bucket') and ds[1546] ('block1130') each decode observation.images.wrist [3, 480, 640], observation.images.top [3, 480, 640], plus observation.state [6] and action [6]"
+  },
+  {
+   "case": "case3",
+   "kind": "rename",
+   "target": "JohanneGCT/pen_on_postit_first_test_20260922_132626",
+   "target_revision": "dcf40eaaff9f",
+   "partner": "shutingmi/rollout_eval_data_20260512_160748",
+   "partner_revision": "b62adb99ebc0",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so_follower",
+   "fps": 30,
+   "group_datasets": 62,
+   "renames": [
+    {
+     "from": "observation.images.johanne's photo",
+     "to": "observation.images.front",
+     "basis": "the only camera with this format"
+    }
+   ],
+   "outcome": "merged",
+   "sizes": {
+    "target": {
+     "episodes": 1,
+     "frames": 237
+    },
+    "partner": {
+     "episodes": 1,
+     "frames": 462
+    },
+    "merged": {
+     "episodes": 2,
+     "frames": 699
+    }
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan JohanneGCT/pen_on_postit_first_test_20260922_132626 --json plan.json",
+     "exit_code": 0,
+     "seconds": 0.8,
+     "outcome": "fixable; re-run after the case gave the same plan JSON"
+    },
+    {
+     "step": "download",
+     "command": "hf download JohanneGCT/pen_on_postit_first_test_20260922_132626 --repo-type dataset --local-dir ./JohanneGCT/pen_on_postit_first_test_20260922_132626",
+     "exit_code": 0,
+     "seconds": 2.2,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download shutingmi/rollout_eval_data_20260512_160748 --repo-type dataset --local-dir ./shutingmi/rollout_eval_data_20260512_160748",
+     "exit_code": 0,
+     "seconds": 1.5,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/pen_on_postit_first_test_20260922_132626-unfixed-merged --new_root=./JohanneGCT/pen_on_postit_first_test_20260922_132626-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/pen_on_postit_first_test_20260922_132626', 'shutingmi/rollout_eval_data_20260512_160748']\" --operation.roots=\"['./JohanneGCT/pen_on_postit_first_test_20260922_132626', './shutingmi/rollout_eval_data_20260512_160748']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 5.7,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./JohanneGCT/pen_on_postit_first_test_20260922_132626 --out ./JohanneGCT/pen_on_postit_first_test_20260922_132626-fixed --rename 'observation.images.johanne'\"'\"'s photo=observation.images.front'",
+     "exit_code": 0,
+     "seconds": 0.3,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/pen_on_postit_first_test_20260922_132626-merged --new_root=./JohanneGCT/pen_on_postit_first_test_20260922_132626-merged --operation.type=merge --operation.repo_ids=\"['local/pen_on_postit_first_test_20260922_132626-fixed', 'shutingmi/rollout_eval_data_20260512_160748']\" --operation.roots=\"['./JohanneGCT/pen_on_postit_first_test_20260922_132626-fixed', './shutingmi/rollout_eval_data_20260512_160748']\" --push_to_hub=false",
+     "exit_code": 0,
+     "seconds": 6.0,
+     "outcome": "ok"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/pen_on_postit_first_test_20260922_132626-merged ./JohanneGCT/pen_on_postit_first_test_20260922_132626-merged",
+     "exit_code": 0,
+     "seconds": 5.0,
+     "outcome": "reopened: 2 episodes, 699 frames"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/pen_on_postit_first_test_20260922_132626 ./JohanneGCT/pen_on_postit_first_test_20260922_132626",
+     "exit_code": 0,
+     "seconds": 5.0,
+     "outcome": "reopened: 1 episodes, 237 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py shutingmi/rollout_eval_data_20260512_160748 ./shutingmi/rollout_eval_data_20260512_160748",
+     "exit_code": 0,
+     "seconds": 5.8,
+     "outcome": "reopened: 1 episodes, 462 frames"
+    }
+   ],
+   "downloaded_mb": 13,
+   "sum_check": "merged = target + partner: 1 + 1 = 2 episodes, 237 + 462 = 699 frames",
+   "reload_check": "LeRobotDataset('<merged>', root='<merged root>') reopened: 2 episodes, 699 frames; ds[0] ('try to put the pen on the pink post-it') and ds[698] ('Put the banana in the green bowl') each decode observation.images.front [3, 480, 640], plus observation.state [6] and action [6]",
+   "note": "The old camera key contains a space and an apostrophe; the plan quotes it for the shell."
+  },
+  {
+   "case": "case4",
+   "kind": "rename",
+   "target": "HuggingFadeUser/screwD_1",
+   "target_revision": "ccb29a9177fa",
+   "partner": "aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3",
+   "partner_revision": "dc0e259e21ad",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so101_follower",
+   "fps": 30,
+   "group_datasets": 21,
+   "renames": [
+    {
+     "from": "observation.images.up",
+     "to": "observation.images.wrist",
+     "basis": "the only camera with this format"
+    }
+   ],
+   "outcome": "merged",
+   "sizes": {
+    "target": {
+     "episodes": 5,
+     "frames": 2340
+    },
+    "partner": {
+     "episodes": 3,
+     "frames": 1594
+    },
+    "merged": {
+     "episodes": 8,
+     "frames": 3934
+    }
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan HuggingFadeUser/screwD_1 --json plan.json",
+     "exit_code": 0,
+     "seconds": 0.7,
+     "outcome": "fixable; re-run after the case gave the same plan JSON"
+    },
+    {
+     "step": "download",
+     "command": "hf download HuggingFadeUser/screwD_1 --repo-type dataset --local-dir ./HuggingFadeUser/screwD_1",
+     "exit_code": 0,
+     "seconds": 3.1,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3 --repo-type dataset --local-dir ./aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3",
+     "exit_code": 0,
+     "seconds": 2.6,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/screwD_1-unfixed-merged --new_root=./HuggingFadeUser/screwD_1-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/screwD_1', 'aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3']\" --operation.roots=\"['./HuggingFadeUser/screwD_1', './aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 5.7,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./HuggingFadeUser/screwD_1 --out ./HuggingFadeUser/screwD_1-fixed --rename observation.images.up=observation.images.wrist",
+     "exit_code": 0,
+     "seconds": 0.6,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/screwD_1-merged --new_root=./HuggingFadeUser/screwD_1-merged --operation.type=merge --operation.repo_ids=\"['local/screwD_1-fixed', 'aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3']\" --operation.roots=\"['./HuggingFadeUser/screwD_1-fixed', './aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3']\" --push_to_hub=false",
+     "exit_code": 0,
+     "seconds": 5.9,
+     "outcome": "ok"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/screwD_1-merged ./HuggingFadeUser/screwD_1-merged",
+     "exit_code": 0,
+     "seconds": 5.3,
+     "outcome": "reopened: 8 episodes, 3934 frames"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/screwD_1 ./HuggingFadeUser/screwD_1",
+     "exit_code": 0,
+     "seconds": 6.2,
+     "outcome": "reopened: 5 episodes, 2340 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3 ./aravindhs-NV/eval_lerobot-groot-screwdriver-bs32-10k_3",
+     "exit_code": 0,
+     "seconds": 5.1,
+     "outcome": "reopened: 3 episodes, 1594 frames"
+    }
+   ],
+   "downloaded_mb": 61,
+   "sum_check": "merged = target + partner: 5 + 3 = 8 episodes, 2340 + 1594 = 3934 frames",
+   "reload_check": "LeRobotDataset('<merged>', root='<merged root>') reopened: 8 episodes, 3934 frames; ds[0] ('Put all srewdrivers in the yellow basket') and ds[3933] ('Pick up the screwdriver and put it in the tray') each decode observation.images.front [3, 480, 640], observation.images.wrist [3, 480, 640], plus observation.state [6] and action [6]",
+   "note": "replacement 1 of up to 3, for case1"
+  },
+  {
+   "case": "case5",
+   "kind": "convert + rename",
+   "target": "youliangtan/so101-pen-to-holder",
+   "target_revision": "39eadf6ac290",
+   "partner": "lerobot/svla_so100_pickplace",
+   "partner_revision": "728583b5eaf9",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so100",
+   "fps": 30,
+   "group_datasets": 3,
+   "renames": [
+    {
+     "from": "observation.images.global",
+     "to": "observation.images.top",
+     "basis": "the only camera with this format"
+    }
+   ],
+   "outcome": "failed: lerobot's merge cannot mix the episode stats dtypes of the two datasets",
+   "sizes": {
+    "target": {
+     "episodes": 2,
+     "frames": 1781
+    },
+    "partner": {
+     "episodes": 50,
+     "frames": 19631
+    },
+    "merged": null
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan youliangtan/so101-pen-to-holder --records data/atlas.jsonl --conversion data/conversion.json --json plan-a.json",
+     "exit_code": 0,
+     "seconds": 1.1,
+     "outcome": "ok"
+    },
+    {
+     "step": "convert",
+     "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=youliangtan/so101-pen-to-holder --root=./youliangtan/so101-pen-to-holder --push-to-hub=false",
+     "exit_code": 0,
+     "seconds": 100.9,
+     "outcome": "converted: meta/info.json codebase_version v3.0, observation.state now carries 'fps': 30 (the conversion marker); the v2.1 copy kept as <name>_old"
+    },
+    {
+     "step": "plan_converted",
+     "command": "atlas fix plan youliangtan/so101-pen-to-holder --root ./youliangtan/so101-pen-to-holder --records data/atlas.jsonl --conversion data/conversion.json --json plan-b.json",
+     "exit_code": 0,
+     "seconds": 0.7,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download lerobot/svla_so100_pickplace --repo-type dataset --local-dir ./lerobot/svla_so100_pickplace",
+     "exit_code": 0,
+     "seconds": 7.3,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/so101-pen-to-holder-unfixed-merged --new_root=./youliangtan/so101-pen-to-holder-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/so101-pen-to-holder', 'lerobot/svla_so100_pickplace']\" --operation.roots=\"['./youliangtan/so101-pen-to-holder', './lerobot/svla_so100_pickplace']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 6.8,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./youliangtan/so101-pen-to-holder --out ./youliangtan/so101-pen-to-holder-fixed --rename observation.images.global=observation.images.top",
+     "exit_code": 0,
+     "seconds": 0.3,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/so101-pen-to-holder-merged --new_root=./youliangtan/so101-pen-to-holder-merged --operation.type=merge --operation.repo_ids=\"['local/so101-pen-to-holder-fixed', 'lerobot/svla_so100_pickplace']\" --operation.roots=\"['./youliangtan/so101-pen-to-holder-fixed', './lerobot/svla_so100_pickplace']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 7.2,
+     "outcome": "failed",
+     "error": "pyarrow.lib.ArrowInvalid: ('Cannot mix NumPy dtypes float64 and float32', 'Conversion failed for column stats/action/min with type object') in aggregate.py:698 aggregate_metadata -> aggregate.py:796"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/so101-pen-to-holder-merged ./youliangtan/so101-pen-to-holder-merged",
+     "exit_code": 1,
+     "seconds": 7.5,
+     "outcome": "failed: the merge above stopped part way",
+     "error": "TypeError: 'NoneType' object is not subscriptable (dataset_reader.py:433)"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/so101-pen-to-holder ./youliangtan/so101-pen-to-holder",
+     "exit_code": 0,
+     "seconds": 8.2,
+     "outcome": "reopened: 2 episodes, 1781 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py lerobot/svla_so100_pickplace ./lerobot/svla_so100_pickplace",
+     "exit_code": 0,
+     "seconds": 7.1,
+     "outcome": "reopened: 50 episodes, 19631 frames"
+    }
+   ],
+   "downloaded_mb": 470,
+   "cause": "lerobot 0.7.1's converter wrote the episode stats of youliangtan/so101-pen-to-holder as float64 (stats/action/min list<double>); lerobot/svla_so100_pickplace stores them as float32 (list<float>). The renamed copy keeps the converter's types (rename changes column names only). The merge passed the metadata check and failed in aggregate_metadata. Replaced by case6.",
+   "first_plan_status": "convert_first"
+  },
+  {
+   "case": "case6",
+   "kind": "convert + rename",
+   "target": "InsaneBrain14/PURPLE_BOXv8",
+   "target_revision": "ed332a0e675f",
+   "partner": "5hadytru/so101_grasp_1",
+   "partner_revision": "0e88c2a36fba",
+   "partner_chosen": "the smallest dataset of the group by frames",
+   "robot_type": "so101_follower",
+   "fps": 30,
+   "group_datasets": 2,
+   "renames": [
+    {
+     "from": "observation.images.top",
+     "to": "observation.images.overhead",
+     "basis": "the only camera with this format"
+    }
+   ],
+   "outcome": "merged",
+   "sizes": {
+    "target": {
+     "episodes": 1,
+     "frames": 153
+    },
+    "partner": {
+     "episodes": 210,
+     "frames": 121831
+    },
+    "merged": {
+     "episodes": 211,
+     "frames": 121984
+    }
+   },
+   "attempts": [
+    {
+     "step": "plan",
+     "command": "atlas fix plan InsaneBrain14/PURPLE_BOXv8 --records data/atlas.jsonl --conversion data/conversion.json --json plan-a.json",
+     "exit_code": 0,
+     "seconds": 0.8,
+     "outcome": "ok"
+    },
+    {
+     "step": "convert",
+     "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=InsaneBrain14/PURPLE_BOXv8 --root=./InsaneBrain14/PURPLE_BOXv8 --push-to-hub=false",
+     "exit_code": 0,
+     "seconds": 7.8,
+     "outcome": "converted: meta/info.json codebase_version v3.0, observation.state now carries 'fps': 30 (the conversion marker); the v2.1 copy kept as <name>_old"
+    },
+    {
+     "step": "plan_converted",
+     "command": "atlas fix plan InsaneBrain14/PURPLE_BOXv8 --root ./InsaneBrain14/PURPLE_BOXv8 --records data/atlas.jsonl --conversion data/conversion.json --json plan-b.json",
+     "exit_code": 0,
+     "seconds": 0.7,
+     "outcome": "ok"
+    },
+    {
+     "step": "download_partner",
+     "command": "hf download 5hadytru/so101_grasp_1 --repo-type dataset --local-dir ./5hadytru/so101_grasp_1",
+     "exit_code": 0,
+     "seconds": 14.5,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge_before_fix",
+     "command": "lerobot-edit-dataset --new_repo_id=local/PURPLE_BOXv8-unfixed-merged --new_root=./InsaneBrain14/PURPLE_BOXv8-unfixed-merged --operation.type=merge --operation.repo_ids=\"['local/PURPLE_BOXv8', '5hadytru/so101_grasp_1']\" --operation.roots=\"['./InsaneBrain14/PURPLE_BOXv8', './5hadytru/so101_grasp_1']\" --push_to_hub=false",
+     "exit_code": 1,
+     "seconds": 6.0,
+     "outcome": "rejected",
+     "error": "ValueError: Same features is expected, but got features=... (datasets/aggregate.py:153, validate_all_metadata): the camera keys differ"
+    },
+    {
+     "step": "rename",
+     "command": "atlas fix apply --root ./InsaneBrain14/PURPLE_BOXv8 --out ./InsaneBrain14/PURPLE_BOXv8-fixed --rename observation.images.top=observation.images.overhead",
+     "exit_code": 0,
+     "seconds": 0.3,
+     "outcome": "ok"
+    },
+    {
+     "step": "merge",
+     "command": "lerobot-edit-dataset --new_repo_id=local/PURPLE_BOXv8-merged --new_root=./InsaneBrain14/PURPLE_BOXv8-merged --operation.type=merge --operation.repo_ids=\"['local/PURPLE_BOXv8-fixed', '5hadytru/so101_grasp_1']\" --operation.roots=\"['./InsaneBrain14/PURPLE_BOXv8-fixed', './5hadytru/so101_grasp_1']\" --push_to_hub=false",
+     "exit_code": 0,
+     "seconds": 9.4,
+     "outcome": "ok"
+    },
+    {
+     "step": "reopen_merged",
+     "command": "python <scratch>/scripts/reopen.py local/PURPLE_BOXv8-merged ./InsaneBrain14/PURPLE_BOXv8-merged",
+     "exit_code": 0,
+     "seconds": 6.2,
+     "outcome": "reopened: 211 episodes, 121984 frames"
+    },
+    {
+     "step": "reopen_target",
+     "command": "python <scratch>/scripts/reopen.py local/PURPLE_BOXv8 ./InsaneBrain14/PURPLE_BOXv8",
+     "exit_code": 0,
+     "seconds": 6.2,
+     "outcome": "reopened: 1 episodes, 153 frames"
+    },
+    {
+     "step": "reopen_partner",
+     "command": "python <scratch>/scripts/reopen.py 5hadytru/so101_grasp_1 ./5hadytru/so101_grasp_1",
+     "exit_code": 0,
+     "seconds": 6.3,
+     "outcome": "reopened: 210 episodes, 121831 frames"
+    }
+   ],
+   "downloaded_mb": 2846,
+   "sum_check": "merged = target + partner: 1 + 210 = 211 episodes, 153 + 121831 = 121984 frames",
+   "reload_check": "LeRobotDataset('<merged>', root='<merged root>') reopened: 211 episodes, 121984 frames; ds[0] ('Grab the purple thing') and ds[121983] ('Place each object in the plastic bin') each decode observation.images.front [3, 480, 640], observation.images.overhead [3, 480, 640], plus observation.state [6] and action [6]",
+   "note": "replacement 1 of up to 3, for case5; the group has 2 datasets, so the partner is its only other member",
+   "first_plan_status": "convert_first"
+  }
+ ],
+ "totals": {
+  "rename_cases_tried": 4,
+  "rename_cases_merged": 3,
+  "convert_plus_rename_tried": 2,
+  "convert_plus_rename_merged": 1,
+  "merged_and_reopened": 4,
+  "failed_after_fix": 2,
+  "merge_rejected_before_fix": 6,
+  "cases": 6,
+  "merged_episodes": 225,
+  "merged_frames": 128164,
+  "downloaded_mb": 3416
+ },
+ "findings": [
+  "In every case lerobot's merge rejected the unfixed copy at its metadata check, and after atlas fix apply the metadata check passed.",
+  "Two failures came after that check, in lerobot's data and episode-metadata concatenation: parquet dtypes differ between the two datasets (float64 vs float32), in the data of one dataset (case1) and in the episode stats written by lerobot's own v2.1 converter (case5). lerobot's merge check (features_equal_for_merge) and the census merge key compare meta/info.json only, so neither sees it.",
+  "Renaming an image-dtype camera on real data was not run: no census rename candidate has one."
+ ],
+ "conclusion": "4 of 6 cases merged with lerobot 0.7.1 after atlas fix apply and reopened with LeRobotDataset (3 of 4 rename cases, 1 of 2 convert + rename cases); each failure was a dtype mismatch in the parquet files of the datasets, not in the renamed places.",
+ "not_measured": "training on a merged dataset (training utility: not measured); renaming an image-dtype camera on real data; whether each renamed camera shows the same view as the group's camera (the census compares formats, not pixels); the other rename candidates in the census"
+}

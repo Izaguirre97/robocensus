@@ -130,9 +130,9 @@ def main() -> int:
     report = {
         "lerobot_version": installed,
         "lerobot_function": "lerobot.datasets.feature_utils.features_equal_for_merge",
-        "atlas_function": "robocensus.harvest.features_merge_key",
+        "census_function": "robocensus.harvest.features_merge_key",
         "date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "ran_on": {"where": "claude.ai cloud session container, scratch venv with lerobot",
+        "ran_on": {"where": "cloud container (4 vCPU, no GPU), scratch venv with lerobot",
                    "platform": platform.platform(), "python": platform.python_version()},
         "selection": selection,
         "repo_ids": sorted(loaded),

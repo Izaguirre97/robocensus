@@ -37,7 +37,7 @@ HUB_ROWS = (
     ("meta_readable", "Readable metadata", "meta/info.json loads"),
     ("readable_with_stats", "With a stats file", "readable, and a stats file exists"),
     ("readable_with_stats_and_usable_task", "With a usable task",
-     "readable, stats, and a task string of 3+ words that is not a placeholder"),
+     "readable, stats, and a task string of 2+ words that is not a placeholder"),
 )
 
 

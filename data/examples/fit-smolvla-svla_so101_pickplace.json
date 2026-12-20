@@ -1,0 +1,125 @@
+{
+  "schema": "robocensus.fit/v1",
+  "lerobot_version": "0.7.1",
+  "checked_at": "2026-12-20",
+  "model": {
+    "repo_id": "lerobot/smolvla_base",
+    "source": "hub/models.jsonl.gz",
+    "revision": "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6",
+    "policy_type": "smolvla",
+    "cameras": {
+      "observation.images.camera1": [
+        256,
+        256,
+        3
+      ],
+      "observation.images.camera2": [
+        256,
+        256,
+        3
+      ],
+      "observation.images.camera3": [
+        256,
+        256,
+        3
+      ]
+    },
+    "state_dim": 6,
+    "action_dim": 6,
+    "base_checkpoint": true,
+    "trained_on": [],
+    "declares": [],
+    "ships_normalization_stats": true,
+    "training_dataset": null
+  },
+  "target": {
+    "kind": "dataset",
+    "source": "data/hub/hub-facts.jsonl.gz",
+    "repo_id": "lerobot/svla_so101_pickplace",
+    "revision": "f641879e22172be7e8161d5e6c1503c2d2feb657",
+    "robot_type": "so100_follower",
+    "fps": 30,
+    "codebase_version": "v3.0",
+    "state_dim": 6,
+    "action_dim": 6,
+    "group_datasets": null,
+    "group_rule": null,
+    "example": null,
+    "cameras": {
+      "observation.images.side": [
+        480,
+        640,
+        3
+      ],
+      "observation.images.up": [
+        480,
+        640,
+        3
+      ]
+    }
+  },
+  "verdict": "fine_tune_only",
+  "headline": "fits by fine-tuning from this checkpoint on the dataset, not as is",
+  "reasons": [
+    {
+      "code": "camera_rename",
+      "level": "rename",
+      "text": "camera keys differ: observation.images.side → observation.images.camera1 (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.up → observation.images.camera2 (base checkpoint slot: wrist cameras take wrist-named slots first)",
+      "fix": "--rename_map='{\"observation.images.side\": \"observation.images.camera1\", \"observation.images.up\": \"observation.images.camera2\"}'"
+    },
+    {
+      "code": "camera_missing",
+      "level": "fine_tune",
+      "text": "no dataset camera for observation.images.camera3: smolvla skips a missing camera; --policy.empty_cameras=1 feeds a masked empty image instead (policies/smolvla/modeling_smolvla.py:385-430)",
+      "fix": "--policy.empty_cameras=1"
+    },
+    {
+      "code": "camera_slots",
+      "level": "info",
+      "text": "camera slots: 2 of 3 filled (camera1, camera2, camera3)",
+      "fix": null
+    },
+    {
+      "code": "dataset_format_ok",
+      "level": "info",
+      "text": "codebase v3.0: lerobot 0.7.1 reads it",
+      "fix": null
+    },
+    {
+      "code": "fps_value",
+      "level": "info",
+      "text": "fps 30: a base checkpoint has no training fps to compare",
+      "fix": null
+    },
+    {
+      "code": "robot_type_unknown",
+      "level": "info",
+      "text": "robot type not compared: no training dataset row for the model",
+      "fix": null
+    },
+    {
+      "code": "base_checkpoint",
+      "level": "fine_tune",
+      "text": "base checkpoint (smolvla): meant to be fine-tuned; at fine-tune lerobot takes the action features and normalization stats from your dataset (policies/factory.py:346-347; scripts/lerobot_train.py:654-680); it ships normalization stats",
+      "fix": null
+    },
+    {
+      "code": "task_text",
+      "level": "info",
+      "text": "task text: informative (census label: usable)",
+      "fix": null
+    }
+  ],
+  "rename_map": {
+    "observation.images.side": "observation.images.camera1",
+    "observation.images.up": "observation.images.camera2"
+  },
+  "rename_guessed": false,
+  "empty_cameras": 1,
+  "commands": [
+    "lerobot-train --policy.path=lerobot/smolvla_base --dataset.repo_id=lerobot/svla_so101_pickplace --rename_map='{\"observation.images.side\": \"observation.images.camera1\", \"observation.images.up\": \"observation.images.camera2\"}' --policy.empty_cameras=1 --policy.repo_id=YOUR_HF_USER/smolvla-svla_so101_pickplace"
+  ],
+  "rename_map_source": "configs/train.py:220,343-347; configs/eval.py:43; rollout/configs.py:343; policies/factory.py:285-287,343-344",
+  "scope": "Interface compatibility only: metadata compared; no weights, data or video read.",
+  "policy_performance": "not measured"
+}

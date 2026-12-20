@@ -1,0 +1,179 @@
+{
+  "dataset": {
+    "repo_id": "lerobot/libero",
+    "root": null,
+    "episodes": null,
+    "revision": null,
+    "use_imagenet_stats": false,
+    "video_backend": "torchcodec",
+    "streaming": false
+  },
+  "env": {
+    "type": "libero",
+    "task": "libero_spatial",
+    "fps": 30,
+    "features": {
+      "action": {
+        "type": "ACTION",
+        "shape": [
+          7
+        ]
+      },
+      "pixels/agentview_image": {
+        "type": "VISUAL",
+        "shape": [
+          360,
+          360,
+          3
+        ]
+      },
+      "pixels/robot0_eye_in_hand_image": {
+        "type": "VISUAL",
+        "shape": [
+          360,
+          360,
+          3
+        ]
+      },
+      "robot_state/eef/pos": {
+        "type": "STATE",
+        "shape": [
+          3
+        ]
+      },
+      "robot_state/eef/quat": {
+        "type": "STATE",
+        "shape": [
+          4
+        ]
+      },
+      "robot_state/eef/mat": {
+        "type": "STATE",
+        "shape": [
+          3,
+          3
+        ]
+      },
+      "robot_state/gripper/qpos": {
+        "type": "STATE",
+        "shape": [
+          2
+        ]
+      },
+      "robot_state/gripper/qvel": {
+        "type": "STATE",
+        "shape": [
+          2
+        ]
+      },
+      "robot_state/joints/pos": {
+        "type": "STATE",
+        "shape": [
+          7
+        ]
+      },
+      "robot_state/joints/vel": {
+        "type": "STATE",
+        "shape": [
+          7
+        ]
+      }
+    },
+    "features_map": {
+      "action": "action",
+      "robot_state/eef/pos": "observation.state.eef_pos",
+      "robot_state/eef/quat": "observation.state.eef_quat",
+      "robot_state/eef/mat": "observation.state.eef_mat",
+      "robot_state/gripper/qpos": "observation.state.gripper_qpos",
+      "robot_state/gripper/qvel": "observation.state.gripper_qvel",
+      "robot_state/joints/pos": "observation.state.joint_pos",
+      "robot_state/joints/vel": "observation.state.joint_vel",
+      "pixels/agentview_image": "observation.images.image",
+      "pixels/robot0_eye_in_hand_image": "observation.images.image2"
+    },
+    "max_parallel_tasks": 1,
+    "disable_env_checker": true,
+    "task_ids": null,
+    "episode_length": null,
+    "obs_type": "pixels_agent_pos",
+    "render_mode": "rgb_array",
+    "camera_name": "agentview_image,robot0_eye_in_hand_image",
+    "init_states": true,
+    "camera_name_mapping": null,
+    "observation_height": 360,
+    "observation_width": 360,
+    "control_mode": "relative"
+  },
+  "policy": {
+    "type": "smolvla",
+    "n_obs_steps": 1,
+    "input_features": {
+      "observation.state": {
+        "type": "STATE",
+        "shape": [
+          8
+        ]
+      },
+      "observation.images.camera1": {
+        "type": "VISUAL",
+        "shape": [
+          3,
+          256,
+          256
+        ]
+      },
+      "observation.images.camera2": {
+        "type": "VISUAL",
+        "shape": [
+          3,
+          256,
+          256
+        ]
+      }
+    },
+    "output_features": {
+      "action": {
+        "type": "ACTION",
+        "shape": [
+          7
+        ]
+      }
+    },
+    "device": "cuda",
+    "push_to_hub": true,
+    "repo_id": "pepijn223/smolvla_libero",
+    "pretrained_path": "lerobot/smolvla_base",
+    "chunk_size": 50,
+    "n_action_steps": 50,
+    "normalization_mapping": {
+      "VISUAL": "IDENTITY",
+      "STATE": "MEAN_STD",
+      "ACTION": "MEAN_STD"
+    }
+  },
+  "output_dir": "outputs/train/smolvla_libero",
+  "job_name": "libero_smolvla",
+  "resume": false,
+  "seed": 1000,
+  "num_workers": 4,
+  "batch_size": 32,
+  "steps": 25000,
+  "eval_freq": 0,
+  "log_freq": 200,
+  "save_checkpoint": true,
+  "save_freq": 5000,
+  "use_policy_training_preset": true,
+  "wandb": {
+    "enable": false,
+    "disable_artifact": false,
+    "project": "lerobot",
+    "entity": null,
+    "notes": null,
+    "run_id": null
+  },
+  "rename_map": {
+    "observation.images.image": "observation.images.camera1",
+    "observation.images.image2": "observation.images.camera2"
+  },
+  "checkpoint_path": null
+}

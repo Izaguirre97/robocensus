@@ -13,21 +13,36 @@ import json
 import re
 import shlex
 import sys
+from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from robocensus import dupes
 
 LEROBOT_VERSION = "0.7.1"
 DEFAULT_POLICY_PATH = "lerobot/smolvla_base"
 SUPPORTED_CODEBASE_MAJOR = "v3"
 
-_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
-_REPO_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
-_EVAL_TOKEN_RE = re.compile(r"evals?\d*|evaluations?\d*")
+_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\Z")
+_REPO_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}\Z")
+_EVAL_TOKEN_RE = re.compile(r"evals?\d*|evaluations?\d*|rollouts?\d*")
 EVAL_DETAIL = "looks like a policy evaluation rollout, not demonstrations"
-_POLICY_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._/-]{0,199}$")
+IDENTICAL_DETAIL = ("byte-identical data files to {twin} (Hub file hashes, data/duplicates.json); "
+                    "merging both would count the same episodes twice")
+_POLICY_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._/-]{0,199}\Z")
 
 SRC_MERGE = "lerobot/scripts/lerobot_edit_dataset.py:292-299,356-368,505-548"
+SRC_CONVERT = "lerobot/scripts/convert_dataset_v21_to_v30.py:445-464,467-541,578-583"
+CONVERTIBLE = "v2.1"
+NO_TAG_DETAIL = ("codebase v2.1 without a 'v2.1' git tag: the official converter downloads revision 'v2.1' and "
+                 "fails (RevisionNotFoundError, data/conversion-proof.json). Download main, then convert with --root")
+CONVERTED_STAMP = ("converted from v2.1 by lerobot's official converter (not run for this dataset; "
+                   "convert + merge verified on other datasets in data/conversion-proof.json)")
+CONVERT_CAVEAT = ("Conversion runs locally with --push-to-hub=false: the converter's default pushes to the source repo "
+                  "(convert_dataset_v21_to_v30.py:578-583), which needs write access to it. Converted datasets stay "
+                  "under $HF_LEROBOT_HOME/<repo_id>; run the merge in the same environment.")
 SRC_MODIFY = "lerobot/scripts/lerobot_edit_dataset.py:308-314,587-634"
 SRC_TRAIN = (
     "lerobot/configs/default.py:37; configs/parser.py:45; configs/train.py:152-153,245,384-392; "
@@ -98,7 +113,7 @@ def _check_name(value: str, what: str) -> None:
 
 
 def looks_like_eval(repo_id: str) -> bool:
-    """True if the repo name has an 'eval' token (eval_x, x_eval_y, x-eval-y, evaluation...)."""
+    """True if the repo name has an 'eval' or 'rollout' token (eval_x, x-eval-y, rollout_act_..., evaluation...)."""
     name = repo_id.split("/", 1)[-1].lower()
     return any(_EVAL_TOKEN_RE.fullmatch(tok) for tok in re.split(r"[^a-z0-9]+", name) if tok)
 
@@ -128,11 +143,55 @@ def _pre_exclusion(
         return "failed_load_check", f"failed to load on {load_date}: {load.get('error') or 'unknown error'}"
     if not include_evals and looks_like_eval(r["repo_id"]):
         return "eval_rollout", EVAL_DETAIL
+    if skill is not None and r.get("task_status") is None:
+        return "not_labelled", f"no semantic label yet, so its skill is unknown (asked for {skill!r})"
     if skill is not None and r.get("skill") != skill:
         return "off_target", f"skill {r.get('skill')!r} is not {skill!r}"
     if r.get("task_status") == "uninformative" and not include_uninformative:
         return "uninformative_task", f"task text {r.get('tasks')!r} does not say what is done; send to lerobot-annotate"
     return None
+
+
+def _downloads_rank(r: dict) -> tuple[int, str]:
+    d = r.get("downloads")
+    return (-(d if isinstance(d, int) else -1), str(r["repo_id"]))
+
+
+def drop_identical_copies(
+    eligible: list[dict], identical: Mapping[str, list[str]]
+) -> tuple[list[dict], list[dict]]:
+    """Keep one dataset per set of byte-identical copies (most downloads, then repo_id); exclude the rest."""
+    if not identical:
+        return eligible, []
+    kept: dict[str, str] = {}
+    dropped: list[dict] = []
+    for r in sorted(eligible, key=_downloads_rank):
+        rid = str(r["repo_id"])
+        twin = next((kept[x.lower()] for x in identical.get(rid.lower(), []) if x.lower() in kept), None)
+        if twin is None:
+            kept[rid.lower()] = rid
+            continue
+        dropped.append({"repo_id": rid, "robot_type": r.get("robot_type"), "reason": "identical_copy",
+                        "detail": IDENTICAL_DETAIL.format(twin=twin)})
+    return [r for r in eligible if str(r["repo_id"]).lower() in kept], dropped
+
+
+def _as_converted(
+    r: dict, why: tuple[str, str] | None, rows: Mapping[str, Any] | None
+) -> tuple[dict, tuple[str, str] | None, bool]:
+    """With data/conversion.json: a v2.1 dataset as lerobot's official converter would leave it.
+
+    Returns (record, exclusion, converted). Only datasets with a v2.1 tag are converted; the record gets the
+    merge key the converter would produce (`kc`), the other checks run again on it.
+    """
+    if rows is None or why is None or why[0] != "unsupported_codebase_version" or r.get("codebase_version") != CONVERTIBLE:
+        return r, why, False
+    row = rows.get(r["repo_id"])
+    if not isinstance(row, Mapping) or not row.get("kc"):
+        return r, (why[0], why[1] + "; not in data/conversion.json"), False
+    if row.get("t") is not True:
+        return r, ("v21_no_tag", NO_TAG_DETAIL), False
+    return {**r, "codebase_version": "v3.0", "features_merge_key": row["kc"], "converted_from": CONVERTIBLE}, None, True
 
 
 def _choose_group(
@@ -204,7 +263,13 @@ def _recipe(
 ) -> list[dict]:
     if not included:
         return []
-    steps: list[dict] = []
+    steps: list[dict] = [
+        _step("convert", ["python", "-m", "lerobot.scripts.convert_dataset_v21_to_v30",
+                          f"--repo-id={r['repo_id']}", "--push-to-hub=false"], SRC_CONVERT)
+        for r in included if r.get("converted_from")
+    ]
+    if steps:
+        caveats.append(CONVERT_CAVEAT)
     replacements = _task_replacements(included, caveats) if len(included) >= 2 else {}
     if len(included) == 1:
         train_repo = included[0]["repo_id"]
@@ -278,6 +343,8 @@ def plan_mix(
     include_uninformative: bool = False,
     loadable: dict | None = None,
     include_evals: bool = False,
+    duplicates: Mapping[str, Any] | None = None,
+    conversion: Mapping[str, Any] | None = None,
 ) -> dict:
     """Build a Mix plan: included, excluded (each with a reason) and the shell recipe."""
     _check_inputs(user, name, policy_path)
@@ -287,12 +354,19 @@ def plan_mix(
 
     excluded: list[dict] = []
     eligible: list[dict] = []
+    conv_rows = (conversion or {}).get("rows") if conversion is not None else None
     for r in sorted(records, key=lambda x: str(x.get("repo_id", ""))):
         why = _pre_exclusion(r, skill, include_uninformative, load_map, load_date, include_evals)
+        r, why, converted = _as_converted(r, why, conv_rows)
+        if converted:
+            why = _pre_exclusion(r, skill, include_uninformative, load_map, load_date, include_evals)
         if why:
-            excluded.append({"repo_id": r.get("repo_id"), "reason": why[0], "detail": why[1]})
+            excluded.append({"repo_id": r.get("repo_id"), "robot_type": r.get("robot_type"),
+                             "reason": why[0], "detail": why[1]})
         else:
             eligible.append(r)
+    eligible, copies = drop_identical_copies(eligible, dupes.identical_map(duplicates))
+    excluded.extend(copies)
 
     sig, group = _choose_group(eligible, robot_type)
     chosen = {r["repo_id"] for r in group}
@@ -303,19 +377,23 @@ def plan_mix(
             reason = ("different_robot_type", f"robot_type {r.get('robot_type')!r} is not {robot_type!r}")
         else:
             reason = _difference(feature_signature(r), sig)
-        excluded.append({"repo_id": r["repo_id"], "reason": reason[0], "detail": reason[1]})
+        excluded.append({"repo_id": r["repo_id"], "robot_type": r.get("robot_type"),
+                         "reason": reason[0], "detail": reason[1]})
     excluded.sort(key=lambda e: str(e["repo_id"]))
 
     included = []
     for r in group:
         load = load_map.get(r["repo_id"])
         stamp = f"verified loadable on {load_date} (lerobot {load_version})" if load else "not verified"
+        if r.get("converted_from"):
+            stamp = CONVERTED_STAMP
         included.append({
             "repo_id": r["repo_id"],
             "episodes": r.get("total_episodes"),
             "frames": r.get("total_frames"),
             "task": r.get("task_canonical") or (r.get("tasks") or [None])[0],
             "loadable": stamp,
+            **({"converted_from": r["converted_from"]} if r.get("converted_from") else {}),
         })
 
     target = f"{user}/{name}"
@@ -324,6 +402,7 @@ def plan_mix(
     if group:
         caveats.extend(_standard_caveats(sig, group))
     return {
+        "robot_type": group[0].get("robot_type") if group else robot_type,
         "mix_name": name,
         "target_repo_id": target,
         "lerobot_version": LEROBOT_VERSION,
@@ -369,16 +448,33 @@ def render_steps(steps: list[dict]) -> list[str]:
 def render_text(plan: dict) -> str:
     lines = [f"Mix {plan['target_repo_id']} (lerobot {plan['lerobot_version']})"]
     t = plan["totals"]
-    lines.append(f"Included: {t['datasets']} datasets, {t['episodes']} episodes, {t['frames']} frames")
+    converted = sum(1 for d in plan["included"] if d.get("converted_from"))
+    lines.append(f"Included: {t['datasets']:,} datasets, {t['episodes']:,} episodes, {t['frames']:,} frames"
+                 + (f" ({converted:,} converted from v2.1 first)" if converted else ""))
     for d in plan["included"]:
         lines.append(f"  + {d['repo_id']}  [{d['loadable']}]  task: {d['task']}")
-    lines.append(f"Excluded: {len(plan['excluded'])}")
-    for e in plan["excluded"]:
+    robot = plan.get("robot_type")
+    same = [e for e in plan["excluded"] if robot is None or e.get("robot_type") == robot]
+    other = len(plan["excluded"]) - len(same)
+    lines.append(f"Excluded with robot_type {robot!r}: {len(same):,}" if robot else f"Excluded: {len(same):,}")
+    if same:
+        counts = Counter(e["reason"] for e in same)
+        lines.append("  by reason: " + " · ".join(
+            f"{reason} {n:,}" for reason, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))))
+    for e in same:
         lines.append(f"  - {e['repo_id']}  {e['reason']}: {e['detail']}")
-    lines.append("Recipe (flags checked against lerobot 0.7.1 source; one merge + 2 training steps run in data/mix-proof.json):" if plan["recipe"]["steps"] else "No recipe.")
+    if other:
+        lines.append(f"Not considered: {other:,} datasets of other robot types (listed in --json).")
+    merged = t["datasets"] >= 2
+    if plan["recipe"]["steps"]:
+        lines.append("Recipe (flags checked against lerobot 0.7.1 source; one merge + 2 training steps run in "
+                     "data/mix-proof.json):" if merged else "Recipe (flags checked against lerobot 0.7.1 source):")
+    else:
+        lines.append("No recipe.")
     lines.extend(render_steps(plan["recipe"]["steps"]))
     for c in plan["caveats"]:
-        lines.append(f"Note: {c}")
+        if merged or not c.startswith(("merge ", "Pushing")):
+            lines.append(f"Note: {c}")
     lines.append(f"Training utility: {plan['training_utility']}.")
     return "\n".join(lines)
 
@@ -399,6 +495,14 @@ def _run(args: argparse.Namespace) -> int:
     try:
         records = load_jsonl(Path(args.records))
         loadable = json.loads(Path(args.loadable).read_text(encoding="utf-8")) if args.loadable else None
+        dup_path = Path(args.duplicates)
+        duplicates = json.loads(dup_path.read_text(encoding="utf-8")) if dup_path.is_file() else None
+        conversion = None
+        if args.convert_v21:
+            conv_path = Path(args.conversion)
+            if not conv_path.is_file():
+                raise ValueError(f"{conv_path} not found; run `robocensus conversion` first")
+            conversion = json.loads(conv_path.read_text(encoding="utf-8"))
         plan = plan_mix(
             records,
             user=args.user,
@@ -409,6 +513,8 @@ def _run(args: argparse.Namespace) -> int:
             include_uninformative=args.include_uninformative,
             loadable=loadable,
             include_evals=args.include_evals,
+            duplicates=duplicates,
+            conversion=conversion,
         )
     except (OSError, ValueError) as exc:
         print(f"robocensus mix: {exc}", file=sys.stderr)
@@ -430,5 +536,12 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--loadable", default=None, help="loadable.json from the verify-mix workflow")
     p.add_argument("--include-uninformative", action="store_true", help="keep datasets with vague task text")
     p.add_argument("--include-evals", action="store_true", help="keep repos named like evaluation rollouts")
+    p.add_argument("--duplicates", default="data/duplicates.json",
+                   help="byte-identical copies from robocensus dupes; one copy is kept (default: %(default)s, if present)")
+    p.add_argument("--convert-v21", action="store_true",
+                   help="count codebase v2.1 datasets as lerobot's official converter would leave them, and "
+                        "prepend the convert steps to the recipe (needs --conversion)")
+    p.add_argument("--conversion", default="data/conversion.json",
+                   help="per-dataset converted merge keys from robocensus conversion (default: %(default)s)")
     p.add_argument("--json", default=None, help="also write the plan as JSON here")
     p.set_defaults(func=_run)

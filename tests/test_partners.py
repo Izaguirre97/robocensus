@@ -82,7 +82,8 @@ def _files(tmp_path: Path, records: list[dict]) -> dict[str, Path]:
 
 def _cli(paths: dict[str, Path], *extra: str) -> int:
     return cli.main(["partners", *extra, "--records", str(paths["records"]),
-                     "--listing", str(paths["listing"]), "--parity", str(paths["parity"])])
+                     "--listing", str(paths["listing"]), "--parity", str(paths["parity"]),
+                     "--hub-facts", str(paths["records"].with_name("no-hub-scan.jsonl.gz"))])
 
 
 def _fake_hub(monkeypatch, handler, sleeps: list[float] | None = None) -> list[httpx.Request]:
@@ -116,12 +117,13 @@ def test_census_hit_lists_partners_sorted_by_downloads(records):
     assert [p["repo_id"] for p in result["partners"]] == ["bob/partner_big", "jack/eval_so101",
                                                           "carol/partner_small"]
     assert result["partners"][0] == {"repo_id": "bob/partner_big", "episodes": 50, "frames": 15000,
-                                     "downloads": 500, "eval_like": False}
+                                     "downloads": 500, "eval_like": False, "possible_duplicate_of": None,
+                                     "identical_to": None}
     assert result["partners"][1]["eval_like"] is True
     assert result["target"]["source"] == "census" and result["target"]["downloads"] == 7
     assert result["merge_check"] == WORDING
-    assert result["totals"] == {"partners": 3, "datasets_in_group": 4, "episodes": 50 * 3 + 3,
-                                "frames": 15000 * 4, "near_misses": 2, "excluded_v2": 1}
+    assert result["totals"] == {"partners": 3, "datasets_in_group": 4, "identical_copies": 0,
+                                "episodes": 50 * 3 + 3, "frames": 15000 * 4, "near_misses": 2, "excluded_v2": 1}
     assert result["training_utility"] == "not measured"
     # never partners: other fps, other robot, meta that does not load, the target itself
     ids = {p["repo_id"] for p in result["partners"] + result["near_misses"] + result["excluded_v2"]}
@@ -351,8 +353,8 @@ def test_recipe_reuses_mix_steps(tmp_path, records, capsys):
     names = [s["name"] for s in recipe["steps"]]
     assert names[0] == "merge" and names[-1] == "train"
     merge = recipe["steps"][0]
-    assert merge["argv"][3] == ("--operation.repo_ids=['alice/target', 'bob/partner_big', 'jack/eval_so101', "
-                                "'carol/partner_small']")
+    # the eval-like partner (jack/eval_so101) is listed but left out of the recipe
+    assert merge["argv"][3] == "--operation.repo_ids=['alice/target', 'bob/partner_big', 'carol/partner_small']"
     assert shlex.split(merge["command"])[3] == merge["argv"][3]  # shell-safe
     assert merge["command"] == mix._step("merge", merge["argv"], mix.SRC_MERGE)["command"]
     text = capsys.readouterr().out
@@ -381,3 +383,72 @@ def test_listing_gz_fallback_for_downloads(tmp_path):
     (tmp_path / "datasets.jsonl.gz").write_bytes(gzip.compress(b'{"repo_id": "o/a", "downloads": 9}\n'))
     assert partners.load_downloads(tmp_path / "datasets.jsonl") == {"o/a": 9}
     assert partners.load_downloads(tmp_path / "missing.jsonl") == {}
+
+
+def test_duplicate_hint_needs_same_counts_and_tasks_and_keeps_recipe():
+    from robocensus.partners import _flag_duplicates
+    target = {"repo_id": "a/t", "total_episodes": 10, "total_frames": 300, "tasks": ["pick cube"]}
+    parts = [{"repo_id": "b/copy", "episodes": 10, "frames": 300, "_tasks": ("pick cube",)},
+             {"repo_id": "c/sim", "episodes": 10, "frames": 300, "_tasks": ("stack cube",)},
+             {"repo_id": "d/copy2", "episodes": 10, "frames": 300, "_tasks": ("stack cube",)}]
+    _flag_duplicates(target, parts)
+    assert [p["possible_duplicate_of"] for p in parts] == ["a/t", None, "c/sim"]
+    assert all("_tasks" not in p for p in parts)
+
+
+def test_verified_identical_partner_is_marked_and_left_out_of_the_recipe(tmp_path, records, capsys):
+    recs = [*records, rec("zoe/target_mirror")]
+    paths = _files(tmp_path, recs)
+    dupes = tmp_path / "duplicates.json"
+    dupes.write_text(json.dumps({"groups": [{"identical": [["alice/target", "zoe/target_mirror"]]}]}))
+    out = tmp_path / "r.json"
+    assert _cli(paths, "alice/target", "--user", "me", "--name", "m", "--duplicates", str(dupes),
+                "--json", str(out)) == 0
+    res = json.loads(out.read_text())
+    mirror = next(p for p in res["partners"] if p["repo_id"] == "zoe/target_mirror")
+    assert mirror["identical_to"] == "alice/target"
+    assert mirror["possible_duplicate_of"] is None  # the verified mark replaces the hint
+    assert "zoe/target_mirror" not in res["recipe"]["steps"][0]["argv"][3]
+    assert res["totals"]["identical_copies"] == 1
+    # the copy's episodes are not counted twice
+    assert res["totals"]["episodes"] == sum(int(p["episodes"] or 0) for p in res["partners"]
+                                            if not p["identical_to"]) + int(res["target"]["episodes"])
+    text = capsys.readouterr().out
+    assert "[copy]" in text and "byte-identical" in text
+
+
+def test_identical_partners_keep_the_higher_ranked_one(records):
+    recs = [*records, rec("zoe/big_mirror")]
+    res = partners.find_partners(recs[0], recs, downloads=DOWNLOADS,
+                                 identical={"bob/partner_big": ["zoe/big_mirror"],
+                                            "zoe/big_mirror": ["bob/partner_big"]})
+    marks = {p["repo_id"]: p["identical_to"] for p in res["partners"]}
+    assert marks["bob/partner_big"] is None and marks["zoe/big_mirror"] == "bob/partner_big"
+
+
+def test_copy_of_an_eval_like_partner_stays_in_the_recipe(records):
+    # jack/eval_so101 is eval-like and leaves the recipe, so its byte-identical copy must stay
+    recs = [*records, rec("zoe/jack_mirror", total_episodes=3)]
+    res = partners.find_partners(recs[0], recs, downloads=DOWNLOADS,
+                                 identical={"jack/eval_so101": ["zoe/jack_mirror"],
+                                            "zoe/jack_mirror": ["jack/eval_so101"]})
+    marks = {p["repo_id"]: p["identical_to"] for p in res["partners"]}
+    assert marks["zoe/jack_mirror"] is None
+    out = partners.add_recipe(res, recs[0], {r["repo_id"]: r for r in recs}, user="me", name="m")
+    assert "zoe/jack_mirror" in out["recipe"]["steps"][0]["argv"][3]
+
+
+def test_with_hub_rows_adds_only_datasets_outside_the_census(tmp_path):
+    from robocensus import hubscan
+
+    hub = tmp_path / "hub-facts.jsonl.gz"
+    hubscan.write_rows(hub, [
+        {"repo_id": "census/one", "loads_meta": True, "robot_type": "x"},
+        {"repo_id": "hub/extra", "loads_meta": True, "robot_type": "x"},
+        {"repo_id": "hub/gated", "loads_meta": False, "error": "401"},
+    ])
+    merged, n = partners.with_hub_rows([{"repo_id": "Census/One", "robot_type": "x"}], hub)
+    assert n == 1 and [r["repo_id"] for r in merged] == ["Census/One", "hub/extra"]
+    assert merged[1][partners.HUB_FLAG] is True
+    assert partners.with_hub_rows([{"repo_id": "a/b"}], None) == ([{"repo_id": "a/b"}], 0)
+    assert partners.with_hub_rows([{"repo_id": "a/b"}], tmp_path / "missing.gz")[1] == 0

@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-20",
+  "lerobot_version": "0.7.1",
+  "where": "local container (4 vCPU, 15 GB RAM, no GPU), anonymous Hugging Face access, no HF token; nothing was pushed",
+  "environment": {
+    "python": "3.12",
+    "torch": "2.15.0+cpu",
+    "install": "lerobot[dataset,training]==0.7.1"
+  },
+  "env_vars": {
+    "HF_LEROBOT_HOME": "<scratch>/hf-lerobot",
+    "HF_HOME": "<scratch>/hf-home"
+  },
+  "question": "Two codebase v2.1 datasets that lerobot 0.7.1 cannot read, with the same merge key after the official conversion (atlas conversion): does convert + merge work?",
+  "datasets": {
+    "gokulp01/ae598_1": {
+      "robot_type": "so100",
+      "fps": 30,
+      "episodes": 1,
+      "frames": 1495,
+      "v21_tag": true
+    },
+    "jsyoon80/act_so100_test1": {
+      "robot_type": "so100",
+      "fps": 30,
+      "episodes": 2,
+      "frames": 1713,
+      "v21_tag": true
+    },
+    "DanqingZ/07235": {
+      "robot_type": "so100",
+      "fps": 30,
+      "episodes": 2,
+      "frames": 1341,
+      "v21_tag": false
+    }
+  },
+  "attempts": [
+    {
+      "step": "convert gokulp01/ae598_1",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=gokulp01/ae598_1 --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 9,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state now carries 'fps': 30 (the conversion marker), as atlas conversion predicts"
+    },
+    {
+      "step": "convert jsyoon80/act_so100_test1",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=jsyoon80/act_so100_test1 --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 8,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state 'fps': 30"
+    },
+    {
+      "step": "merge the two converted datasets",
+      "command": "lerobot-edit-dataset --new_repo_id=local/so100-converted-proof --operation.type=merge --operation.repo_ids=\"['jsyoon80/act_so100_test1', 'gokulp01/ae598_1']\" --push_to_hub=false",
+      "exit_code": 0,
+      "seconds": 5,
+      "outcome": "merged",
+      "reload_check": "LeRobotDataset('local/so100-converted-proof') reopened: 3 episodes, 3208 frames (1713 + 1495); last frame has observation.images.laptop, observation.images.phone, observation.state and its task string ('Grasp a lego block and put it in the bin.')"
+    },
+    {
+      "step": "convert DanqingZ/07235 (no v2.1 tag)",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=DanqingZ/07235 --push-to-hub=false",
+      "exit_code": 1,
+      "seconds": 6,
+      "outcome": "failed",
+      "error": "huggingface_hub.errors.RevisionNotFoundError: 404 for revision v2.1 (the converter downloads revision='v2.1', convert_dataset_v21_to_v30.py:512)"
+    },
+    {
+      "step": "download main of DanqingZ/07235, then convert with --root",
+      "command": "snapshot_download('DanqingZ/07235', repo_type='dataset', revision='main', local_dir=$HF_LEROBOT_HOME/DanqingZ/07235); python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=DanqingZ/07235 --root=$HF_LEROBOT_HOME/DanqingZ/07235 --push-to-hub=false",
+      "exit_code": 1,
+      "seconds": 9,
+      "outcome": "failed",
+      "error": "KeyError: 'std' in compute_stats.aggregate_feature_stats (convert_episodes_metadata, line 441): this dataset's meta/episodes_stats.jsonl lacks a std entry. A defect of this dataset, not of the --root path"
+    }
+  ],
+  "conclusion": "Convert + merge works for two v2.1 datasets with a v2.1 tag (merged dataset reopened). A dataset without the tag fails the default command; one such dataset also had incomplete episode stats. Per-dataset conversion is therefore 'not verified' until it is run.",
+  "not_measured": "training on the merged dataset; conversion of the other v2.1 datasets"
+}

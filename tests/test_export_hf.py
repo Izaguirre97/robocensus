@@ -24,7 +24,8 @@ def _record(repo_id: str, **over: Any) -> dict[str, Any]:
         "action_dim": 6, "state_dim": 6, "joint_names": ["a", "b"],
         "cameras": {"observation.images.wrist": [480, 640, 3]},
         "features_dtype_names": {"action": {"dtype": "float32", "names": ["a", "b"]}},
-        "features_merge_key": "e16c7a482b7d75ad", "has_stats": True, "n_tasks": 1, "tasks": ["pick the cube"],
+        "features_merge_key": "e16c7a482b7d75ad", "feature_hashes": {"action": "0123456789abcdef"},
+        "has_stats": True, "n_tasks": 1, "tasks": ["pick the cube"],
         "license_declared": "apache-2.0", "card_excerpt": "# Demo", "downloads": None, "likes": None,
         "last_modified": None, "tags": None, "normalized": False,
         **{name: None for name in LABELS},
@@ -38,7 +39,7 @@ RECORDS = [
     _record("a/first"),
     _record("c/gated", loads_meta=False, error="meta/info.json: HTTP 401", codebase_version=None, robot_type=None,
             fps=None, total_episodes=None, total_frames=None, action_dim=None, state_dim=None, joint_names=None,
-            cameras={}, features_dtype_names=None, features_merge_key=None, has_stats=False, n_tasks=0,
+            cameras={}, features_dtype_names=None, features_merge_key=None, feature_hashes=None, has_stats=False, n_tasks=0,
             tasks=[], license_declared=None, card_excerpt=""),
 ]
 

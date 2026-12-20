@@ -1,8 +1,8 @@
 # RoboCensus
 
-**The open, audited census of robot data.**
+<!--if:audit.n_answered-->**The open, audited census of robot data.**<!--end--><!--ifnot:audit.n_answered-->**The open census of robot data.**<!--end-->
 
-RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent, checked by code, and audited by a human on a seeded sample.
+RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent and checked by code<!--if:audit.n_answered-->, and audited by a human on a seeded sample<!--end--><!--ifnot:audit.n_answered-->; a seeded human audit is in progress<!--end-->.
 
 This table has {{card.rows}} rows and {{card.n_columns}} columns in one file, `{{card.file}}`. It holds metadata only: no video, no episodes, no robot data.
 
@@ -56,7 +56,7 @@ The `family` stratum matches the regular expression `{{state.generated_from.slic
 | `robot_type` declared | {{state.hub_estimate.robot_type_declared.pct|percent}} | {{state.hub_estimate.robot_type_declared.ci95|cip}} |
 | license declared | {{state.hub_estimate.license_declared.pct|percent}} | {{state.hub_estimate.license_declared.ci95|cip}} |
 
-A task string is usable when it has at least three words and is not a placeholder such as `test` or `task desc` (a code rule, not an agent label). The raw rows over-represent popular and SO-100/SO-101 datasets: for Hub-wide shares, use the estimates above or the `random` rows only.
+A task string is usable when it has at least two words (`pick_cube` counts as two) and is not a placeholder such as `test` or `task desc`, and has letters (a code rule, not an agent label; full text in `state.json`, `tasks.rule`). The raw rows over-represent popular and SO-100/SO-101 datasets: for Hub-wide shares, use the estimates above or the `random` rows only.
 
 ## Limitations
 

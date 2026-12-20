@@ -245,3 +245,15 @@ def test_sheet_requires_follow_up_when_task_is_wrong():
     rows = _synthetic(2, 1)
     html = audit.render_sheet(rows, [r["repo_id"] for r in rows], seed=1)
     assert 'e.task !== "wrong" || e.text_informative' in html
+
+
+def test_score_keeps_the_auditor_named_in_the_answers_file():
+    from robocensus import audit
+
+    meta = {"seed": 1, "sample_id": "s", "items": [{"repo_id": "a/b", "task_status": "usable"}]}
+    base = {"schema": audit.ANSWERS_SCHEMA, "seed": 1, "sample_id": "s",
+            "answers": [{"repo_id": "a/b", "task": "correct", "cameras": "correct"}]}
+    agent = audit.score(meta, {**base, "auditor": "agent (not a human)"}, date="2026-12-20")
+    assert agent["auditor"] == "agent (not a human)" and agent["human_auditor"] is False
+    human = audit.score(meta, base, date="2026-12-20")
+    assert human["auditor"] == audit.AUDITOR and human["human_auditor"] is True

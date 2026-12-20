@@ -365,11 +365,42 @@ def test_parse_info_carries_merge_key_and_dtype_names() -> None:
     assert facts["features_dtype_names"]["observation.images.wrist"] == {
         "dtype": "video", "names": ["height", "width", "channels"]}
     assert facts["features_dtype_names"]["timestamp"] == {"dtype": "float32", "names": None}
+    assert facts["feature_hashes"] == harvest.feature_hashes(info["features"])
+
+
+def test_feature_hashes_are_per_feature_and_ignore_the_key_name() -> None:
+    a = _features()
+    hashes = harvest.feature_hashes(a)
+    assert set(hashes) == set(a) and all(len(h) == 16 and int(h, 16) >= 0 for h in hashes.values())
+    renamed = {"action": a["action"], "observation.images.top": a["observation.images.wrist"]}
+    assert harvest.feature_hashes(renamed)["observation.images.top"] == hashes["observation.images.wrist"]
+    assert harvest.features_merge_key(renamed) != harvest.features_merge_key(a)
+    # the same normalization as the merge key: encoder settings ignored, codec seen
+    assert harvest.feature_hashes(_features(**{"video.crf": 30, "video.g": 2})) == hashes
+    h264 = harvest.feature_hashes(_features(**{"video.codec": "h264"}))
+    assert h264["action"] == hashes["action"]
+    assert h264["observation.images.wrist"] != hashes["observation.images.wrist"]
+    assert harvest.feature_hashes(_features(**{"video.fps": 30.0})) == hashes
+
+
+def test_refresh_features_adds_feature_hashes_to_keyed_facts(tmp_path: Path) -> None:
+    info = json.loads(_bytes("info_v3.json"))
+    keyed = dict(harvest.empty_facts("me/a", "rev1", None), loads_meta=True,
+                 features_merge_key=harvest.features_merge_key(info["features"]),
+                 features_dtype_names=harvest.features_dtype_names(info["features"]))
+    del keyed["feature_hashes"]
+    path = tmp_path / "facts.jsonl"
+    path.write_text(json.dumps(keyed) + "\n")
+    fake = FakeHub({"me/a": V3_FILES})
+    result = harvest.refresh_features(_hub(fake), path)
+    assert result["refreshed"] == 1
+    (fact,) = harvest.read_jsonl(path)
+    assert fact["feature_hashes"] == harvest.feature_hashes(info["features"])
+    assert fact["features_merge_key"] == keyed["features_merge_key"]
 
 
 def test_refresh_features_only_reads_info_and_is_resumable(tmp_path: Path) -> None:
-    old = {k: v for k, v in harvest.empty_facts("me/a", "rev1", None).items()
-           if k not in ("features_merge_key", "features_dtype_names")}
+    old = {k: v for k, v in harvest.empty_facts("me/a", "rev1", None).items() if k not in harvest.FEATURE_KEYS}
     rows = [dict(old, repo_id="me/a", loads_meta=True), dict(old, repo_id="me/b", loads_meta=True),
             dict(old, repo_id="me/gone", loads_meta=False, error="meta/info.json: HTTP 404 (not found)")]
     path = tmp_path / "facts.jsonl"
@@ -389,3 +420,21 @@ def test_refresh_features_only_reads_info_and_is_resumable(tmp_path: Path) -> No
     fake.seen.clear()
     harvest.refresh_features(_hub(fake), path)
     assert [r.url.path for r in fake.seen] == ["/datasets/me/b/resolve/rev1/meta/info.json"]
+
+
+def test_card_excerpt_redacts_emails_and_home_paths():
+    from robocensus.harvest import card_excerpt, redact_personal
+    text = "Contact: jane.doe@lab.example.org. Data at /Users/jane/runs/x and /home/bob/out; see /root/workdir."
+    out = redact_personal(text)
+    assert "jane.doe" not in out and "<email removed>" in out
+    assert "/Users/<user>/runs/x" in out and "/home/<user>/out" in out and "/root/workdir" in out
+    assert "<email removed>" in card_excerpt("Write to a@b.co")
+
+
+def test_stats_file_present_is_none_when_the_hub_does_not_answer() -> None:
+    fake = FakeHub({"me/a": V3_FILES, "me/old": V21_FILES, "me/none": {}}, statuses={"me/down": 503})
+    hub = _hub(fake)
+    assert harvest.stats_file_present(hub, "me/a", "main", "v3.0") is True
+    assert harvest.stats_file_present(hub, "me/old", "main", "v2.1") is True  # episodes_stats.jsonl
+    assert harvest.stats_file_present(hub, "me/none", "main", "v3.0") is False
+    assert harvest.stats_file_present(hub, "me/down", "main", "v3.0") is None

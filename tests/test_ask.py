@@ -166,3 +166,11 @@ def test_no_so_note_without_so_question():
 def test_llm_filter_with_so101_expands_to_the_family():
     f, _ = coerce_filter({"robot_types": ["so101"]})
     assert ids(select(SO_ROWS, f)) == ["fake/generic-so", "fake/so100-x", "fake/so101-y"]
+
+
+def test_camera_words_are_never_object_filters():
+    from robocensus.ask import keyword_filter
+    rows = [{"objects": ["camera", "cube"], "embodiment": "so101", "robot_type": "so101_follower"}]
+    f = keyword_filter("so101, wrist camera, pick and place cube", rows)
+    assert f.objects == ("cube",)
+    assert "wrist" in f.camera_roles_required

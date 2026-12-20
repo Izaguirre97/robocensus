@@ -3,9 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RoboCensus · The open, audited census of robot data</title>
-<meta name="description" content="An open census of LeRobot datasets on Hugging Face: a machine-readable record per dataset. Does it load, which robot, which camera roles, is the task usable.">
+<title>RoboCensus · The open census of robot data</title>
+<meta name="description" content="An open census of LeRobot datasets and policies on Hugging Face: how to record so data merges, which datasets merge, which checkpoints fit your data, and what changed.">
 <link rel="stylesheet" href="styles.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RoboCensus · The open census of robot data">
+<meta property="og:description" content="Which LeRobot datasets on Hugging Face can be merged, how to fix the ones that almost can, and which checkpoints fit your data or robot, checked against lerobot itself.">
+<meta property="og:image" content="https://izaguirre97.github.io/robocensus/social-card.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="RoboCensus social card: 90,884 LeRobot datasets listed; most same-robot pairs use different camera keys">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1B2B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect width='12' height='12' fill='%230B1B2B'/%3E%3Ccircle cx='3' cy='3' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='6' cy='3' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='9' cy='3' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='3' cy='6' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='6' cy='6' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='9' cy='6' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='3' cy='9' r='1.1' fill='none' stroke='%23F6F4EF' stroke-width='.6'/%3E%3Ccircle cx='6' cy='9' r='1.4' fill='%23F2A33A'/%3E%3Ccircle cx='9' cy='9' r='1.4' fill='%23F2A33A'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -24,7 +33,9 @@
    <span data-brand="name">RoboCensus</span>
   </a>
   <nav aria-label="Sections">
-   <a href="#explore">Explore</a>
+   <a href="#explore">Datasets</a>
+   <a href="#robots">Robots</a>
+   <a href="#models">Models</a>
    <a href="#before-after">Before → after</a>
    <a href="#trust-panel">Trust</a>
   </nav>
@@ -36,15 +47,15 @@
  <section class="hero wrap" aria-labelledby="hero-title">
   <div class="hero-copy">
    <p class="eyebrow mono">census · LeRobot datasets on Hugging Face</p>
-   <h1 id="hero-title" data-brand="tagline">The open, audited census of robot data.</h1>
+   <h1 id="hero-title" data-brand="tagline">The open census of robot data.</h1>
    <p class="lede" data-brand="hero"></p>
    <ul class="pillars" id="pillars" aria-label="Principles"></ul>
   </div>
   <figure class="census" aria-labelledby="census-cap">
    <div id="dotgrid" class="dotgrid" role="img" aria-label="One dot per indexed dataset"></div>
    <figcaption id="census-cap">
-    <span class="key"><span class="k-on" aria-hidden="true"></span> loads and task usable</span>
-    <span class="key"><span class="k-off" aria-hidden="true"></span> flagged (does not load, or task uninformative)</span>
+    <span class="key"><span class="k-on" aria-hidden="true"></span> metadata loads and task usable</span>
+    <span class="key"><span class="k-off" aria-hidden="true"></span> flagged (metadata does not load, or task uninformative)</span>
     <span class="key"><span class="k-none" aria-hidden="true"></span> loads, not labelled yet</span>
    </figcaption>
   </figure>
@@ -55,7 +66,18 @@
   <dl class="headline" id="headline"></dl>
  </section>
 
- <section id="explore" class="wrap panel" aria-labelledby="explore-title">
+ <div class="wrap views-bar">
+  <div class="views" id="view-tabs" role="tablist" aria-label="Views">
+   <button type="button" role="tab" id="tab-datasets" aria-controls="explore" aria-selected="true">Datasets
+    <span class="tab-n mono" id="tab-datasets-n"></span></button>
+   <button type="button" role="tab" id="tab-robots" aria-controls="robots" aria-selected="false" tabindex="-1">Robots
+    <span class="tab-n mono" id="tab-robots-n"></span></button>
+   <button type="button" role="tab" id="tab-models" aria-controls="models" aria-selected="false" tabindex="-1">Models
+    <span class="tab-n mono" id="tab-models-n"></span></button>
+  </div>
+ </div>
+
+ <section id="explore" class="wrap panel view" role="tabpanel" aria-labelledby="tab-datasets">
   <div class="section-head">
    <h2 id="explore-title">Explore the census</h2>
    <p class="muted">Filters apply instantly. Licenses are as declared by the dataset authors.</p>
@@ -113,7 +135,7 @@
    </div>
    <div class="field check">
     <input id="f-loads" type="checkbox">
-    <label for="f-loads">Loads only</label>
+    <label for="f-loads">Metadata loads only</label>
    </div>
    <button type="reset" class="ghost">Clear filters</button>
   </form>
@@ -121,6 +143,34 @@
   <ol class="results" id="results" aria-label="Matching datasets"></ol>
   <button type="button" class="more" id="more" hidden>Show more</button>
 
+ </section>
+
+ <section id="robots" class="wrap panel view" role="tabpanel" aria-labelledby="tab-robots" hidden>
+  <div class="section-head">
+   <h2 id="robots-title">Robots on the Hub</h2>
+   <p class="muted">One card per robot type with at least 20 datasets whose metadata loads. A merge group is
+    a set of datasets lerobot 0.7.1 can merge: same robot_type, fps and features.</p>
+  </div>
+  <p class="trust-line mono" id="robots-source">Source: not built yet.</p>
+  <div class="robots-bar">
+   <div class="field wide">
+    <label for="robots-search">Filter robot types</label>
+    <input id="robots-search" type="search" placeholder="e.g. so101, aloha, franka" autocomplete="off"
+     spellcheck="false">
+   </div>
+  </div>
+  <p class="count mono" id="robots-count" role="status" aria-live="polite">Loading…</p>
+  <ol class="robots" id="robots-list" aria-label="Robot types"></ol>
+  <button type="button" class="more" id="robots-more" hidden>Show more</button>
+ </section>
+
+ <section id="models" class="wrap panel view" role="tabpanel" aria-labelledby="tab-models" hidden>
+  <div class="section-head">
+   <h2 id="models-title">Trained models on the Hub</h2>
+   <p class="muted">LeRobot policies on Hugging Face: which policy types, which base checkpoints people
+    fine-tune, and which datasets they train on.</p>
+  </div>
+  <div id="models-body"><p class="count mono">Loading…</p></div>
  </section>
 
  <section id="before-after" class="wrap" aria-labelledby="wall-title">
@@ -135,7 +185,7 @@
 
  <section id="trust-panel" class="wrap panel" aria-labelledby="trust-title">
   <div class="section-head">
-   <h2 id="trust-title">Trust: audited, not asserted</h2>
+   <h2 id="trust-title">Trust: measured, not asserted</h2>
    <p class="muted">Every number here is read from the published data files. Missing measurements say so.</p>
   </div>
   <div class="trust" id="trust"></div>
@@ -147,7 +197,10 @@
   models and makes no claim that a mix improves a policy (not measured).</p>
  <p class="muted mono" id="foot-meta"></p>
 </footer>
-<noscript><p class="wrap">This explorer needs JavaScript to read <code>data/census.min.json</code>.</p></noscript>
+<noscript><p class="wrap">This explorer needs JavaScript to read <code>data/*.min.json</code>.</p></noscript>
 <script src="app.js" defer></script>
+<script src="views.js" defer></script>
+<script src="robots.js" defer></script>
+<script src="models.js" defer></script>
 </body>
 </html>

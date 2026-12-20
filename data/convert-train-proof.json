@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-20",
+  "lerobot_version": "0.7.1",
+  "where": "local container (4 vCPU, 15 GB RAM, no GPU: torch.cuda.is_available() False), anonymous Hugging Face access, no HF token; nothing was pushed (trackio logged locally only)",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132 (CUDA build, run on CPU)",
+    "install": "lerobot[dataset,training]==0.7.1"
+  },
+  "env_vars": {
+    "HF_LEROBOT_HOME": "<scratch>/hf-lerobot",
+    "HF_HOME": "<scratch>/hf-home",
+    "TORCH_HOME": "<scratch>/torch-home"
+  },
+  "question": "Codebase v2.1 datasets that lerobot 0.7.1 cannot read, from one census group (robot_type so100, fps 30, merge key after conversion kc 37577a72d3f8055e, 94 datasets, cameras observation.images.laptop + observation.images.phone): do official conversion + merge give one dataset that lerobot-train opens?",
+  "selection": "Smallest by total_frames in that group with a v2.1 git tag (conversion.json t = true) and no eval/rollout token in the repo name. Sizes from the Hub API at revision v2.1 (?blobs=true).",
+  "datasets": {
+    "gokulp01/ae598_1": {"robot_type": "so100", "fps": 30, "episodes": 1, "frames": 1495, "v21_tag": true, "hub_size_mb_v21": 25.4, "converted": true},
+    "jsyoon80/act_so100_test1": {"robot_type": "so100", "fps": 30, "episodes": 2, "frames": 1713, "v21_tag": true, "hub_size_mb_v21": 38.7, "converted": true},
+    "gaoxmai/so100_v1": {"robot_type": "so100", "fps": 30, "episodes": 20, "frames": 7293, "v21_tag": true, "hub_size_mb_v21": 108.1, "converted": true},
+    "AkibaGeek/so100_test": {"robot_type": "so100", "fps": 30, "episodes": 30, "frames": 8940, "v21_tag": true, "hub_size_mb_v21": 108.4, "converted": true},
+    "akira-sasaki/so100_somlvla": {"robot_type": "so100", "fps": 30, "episodes": 30, "frames": 8970, "v21_tag": true, "hub_size_mb_v21": 75.6, "converted": true},
+    "Micksavioz/so100_test": {"robot_type": "so100", "fps": 30, "episodes": 50, "frames": 9482, "v21_tag": true, "hub_size_mb_v21": 141.1, "converted": true, "note": "replacement for ktkd/so100_test"},
+    "ktkd/so100_test": {"robot_type": "so100", "fps": 30, "episodes": 10, "frames": 7159, "v21_tag": true, "hub_size_mb_v21": 182.0, "converted": false}
+  },
+  "attempts": [
+    {
+      "step": "open a v2.1 copy before conversion (gokulp01/ae598_1, the converter's kept '_old' copy)",
+      "command": "LeRobotDataset('gokulp01/ae598_1_old', root=$HF_LEROBOT_HOME/gokulp01/ae598_1_old)  # HF_HUB_OFFLINE=1",
+      "exit_code": 1,
+      "seconds": 5.9,
+      "outcome": "refused, as expected",
+      "error": "lerobot.datasets.utils.BackwardCompatibilityError: The dataset you requested (gokulp01/ae598_1_old) is in 2.1 format. ... Please, update your dataset to the new format using this command: python -m lerobot.scripts.convert_dataset_v21_to_v30"
+    },
+    {
+      "step": "convert gokulp01/ae598_1",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=gokulp01/ae598_1 --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 9.3,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action now carry 'fps': 30"
+    },
+    {
+      "step": "convert jsyoon80/act_so100_test1",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=jsyoon80/act_so100_test1 --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 8.2,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action 'fps': 30"
+    },
+    {
+      "step": "convert ktkd/so100_test",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=ktkd/so100_test --push-to-hub=false",
+      "exit_code": 1,
+      "seconds": 11.1,
+      "outcome": "failed",
+      "error": "ValueError: Number of episodes is not the same ({10, 14}). (convert_episodes_metadata, convert_dataset_v21_to_v30.py:432)",
+      "cause": "At revision v2.1 the repo has 14 episode parquet files (and 14 laptop videos) in chunk-000, but meta/episodes.jsonl and meta/episodes_stats.jsonl list 10 episodes. A defect of this dataset; replaced by Micksavioz/so100_test."
+    },
+    {
+      "step": "convert gaoxmai/so100_v1",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=gaoxmai/so100_v1 --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 10.8,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action 'fps': 30"
+    },
+    {
+      "step": "convert AkibaGeek/so100_test",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=AkibaGeek/so100_test --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 13.6,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action 'fps': 30"
+    },
+    {
+      "step": "convert akira-sasaki/so100_somlvla",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=akira-sasaki/so100_somlvla --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 13.2,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action 'fps': 30"
+    },
+    {
+      "step": "convert Micksavioz/so100_test (replacement 1 of up to 3)",
+      "command": "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=Micksavioz/so100_test --push-to-hub=false",
+      "exit_code": 0,
+      "seconds": 17.1,
+      "outcome": "converted",
+      "check": "meta/info.json: codebase_version v3.0; observation.state and action 'fps': 30"
+    },
+    {
+      "step": "merge the six converted datasets",
+      "command": "lerobot-edit-dataset --new_repo_id=local/so100-convert-train-proof --operation.type=merge --operation.repo_ids=\"['gokulp01/ae598_1', 'jsyoon80/act_so100_test1', 'gaoxmai/so100_v1', 'AkibaGeek/so100_test', 'akira-sasaki/so100_somlvla', 'Micksavioz/so100_test']\" --push_to_hub=false",
+      "exit_code": 0,
+      "seconds": 8.6,
+      "outcome": "merged; tool printed 'Episodes: 133, Frames: 37893'",
+      "reload_check": "LeRobotDataset('local/so100-convert-train-proof') reopened (HF_HUB_OFFLINE=1): codebase_version v3.0, fps 30, robot_type so100, 133 episodes (1+2+20+30+30+50), 37893 frames (1495+1713+7293+8940+8970+9482); last frame has action [6], observation.state [6], observation.images.laptop [3, 480, 640], observation.images.phone [3, 480, 640] and task 'Grasp a lego block and put it in the bin.'",
+      "tasks": ["Grasp a lego block and put it in the bin.", "Grasp a mini car and put it in the bin.", "Grasp a red block and put it in the bin."]
+    },
+    {
+      "step": "training smoke test on the merged repo (proves lerobot-train opens it and runs; not a training result)",
+      "command": "lerobot-train --dataset.repo_id=local/so100-convert-train-proof --policy.type=act --policy.device=cpu --policy.push_to_hub=false --steps=2 --batch_size=2 --num_workers=0 --log_freq=1 --save_checkpoint=false --output_dir=<scratch>/train-out --job_name=so100-convert-train-proof",
+      "exit_code": 0,
+      "seconds": 31.1,
+      "outcome": "2 steps ran; logged dataset.num_frames=37893 (38K), dataset.num_episodes=133, num_learnable_params=51597190 (52M); 'End of training'",
+      "loss_lines": [
+        "step:1 smpl:2 ep:0 epch:0.00 loss:83.393 grdn:1435.539 lr:1.0e-05 data_s:0.119 prep_s:0.038 updt_s:10.119 step_s:10.276 smp/s:0 l1_loss:1.197 kld_loss:8.220",
+        "step:2 smpl:4 ep:0 epch:0.00 loss:76.969 grdn:1274.490 lr:1.0e-05 data_s:0.014 prep_s:0.004 updt_s:2.514 step_s:2.532 smp/s:1 l1_loss:0.901 kld_loss:7.607"
+      ],
+      "training_utility": "not measured"
+    }
+  ],
+  "conclusion": "Six codebase v2.1 so100 datasets from one census group, which lerobot 0.7.1 refuses to open (BackwardCompatibilityError, shown on one), became one v3.0 dataset after lerobot's official converter and lerobot-edit-dataset merge: 133 episodes, 37893 frames (the exact sum of the sources), reopened with LeRobotDataset, and lerobot-train ran 2 ACT steps on it on CPU (exit 0). One of the seven datasets tried failed conversion because its own metadata lists 10 episodes against 14 data files; per-dataset conversion stays 'not verified' until it is run.",
+  "not_measured": [
+    "training utility / policy quality (2 steps only; the two loss values are not a trend)",
+    "whether a longer run converges or whether mixing these datasets helps any task",
+    "full video decode of every frame (only the first and last frames were read)",
+    "conversion of the other 87 datasets in the group",
+    "GPU training"
+  ]
+}

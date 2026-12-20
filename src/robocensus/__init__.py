@@ -1,3 +1,3 @@
-"""Robot Data RoboCensus: the open, audited census of robot data on Hugging Face."""
+"""RoboCensus: the open census of robot data and models on Hugging Face."""
 
 __version__ = "0.1.0"

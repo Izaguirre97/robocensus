@@ -178,3 +178,70 @@ def test_merge_section_groups_by_robot_fps_and_key() -> None:
     assert m["keyed"] == state.share(4, 5)
     assert m["with_merge_partner"] == state.share(2, 4)
     assert m["groups_of_2_plus"] == 1 and m["largest_groups"] == [["so101_follower", "30", 2]]
+
+
+# ------------------------------------------------------------------ merge.rename_only
+
+_CAM = {"dtype": "video", "shape": [480, 640, 3], "names": ["height", "width", "channels"]}
+_WIDE = {**_CAM, "shape": [720, 1280, 3]}
+
+
+def _keyed(repo: str, cams: dict[str, dict], **kw: object) -> dict:
+    features = {"action": {"dtype": "float32", "shape": [6], "names": list("abcdef")},
+                **{f"observation.images.{k}": v for k, v in cams.items()}}
+    info = {"codebase_version": "v3.0", "robot_type": "so101_follower", "fps": 30, "features": features}
+    parsed = harvest.parse_info(info)
+    parsed.pop("total_tasks")
+    return _fact(repo, **{**parsed, **kw})
+
+
+RENAME_FACTS = [
+    *[_keyed(f"g/{i}", {"wrist": _CAM, "top": _WIDE}) for i in range(5)],     # a group of 5
+    _keyed("r/rename", {"wrist": _CAM, "cam_high": _WIDE}),                   # alone; one rename joins g/*
+    _keyed("r/ambiguous", {"left": _CAM, "right": _CAM}),                     # alone; renames reach h/* only
+    *[_keyed(f"h/{i}", {"a": _CAM, "b": _CAM}) for i in range(2)],            # a group of 2
+    _keyed("r/resolution", {"wrist": _CAM, "top": _CAM}),                     # alone, other resolution
+    _keyed("r/old", {"wrist": _CAM, "cam_high": _WIDE}, codebase_version="v2.1"),  # not counted: v2.1
+    *[_keyed(f"k/{i}", {"wrist": _CAM, "x": _WIDE}, robot_type="koch") for i in range(3)],  # < 5 per type
+]
+
+
+def test_rename_only_counts_and_rule() -> None:
+    ro = state.build_state(DATASETS, RENAME_FACTS)["merge"]["rename_only"]
+    assert ro["datasets"] == 10 and ro["robot_types"] == 1  # 5 + 3 alone + 2; koch and v2.1 excluded
+    assert ro["no_exact_partner"] == state.share(3, 10)
+    assert ro["no_partner_rename_only"] == state.share(1, 10)
+    assert ro["no_partner_rename_only_of_no_partner"] == state.share(1, 3)
+    # only r/rename reaches a group of 5; r/ambiguous and r/resolution can only reach the group of 2
+    assert ro["larger_group_rename_only"] == state.share(1, 10)
+    assert ro["larger_group_ambiguous"] == state.share(0, 1)
+    assert ro["by_robot_type"] == [{"robot_type": "so101_follower", "datasets": 10, "no_exact_partner": 3,
+                                    "no_partner_rename_only": 1, "larger_group_rename_only": 1,
+                                    "larger_group_ambiguous": 0}]
+    for phrase in ("v3.x", "feature hashes", "camera keys", "at least 5", "no rename was done"):
+        assert phrase in ro["rule"]
+
+
+def test_rename_only_ambiguous_mapping_is_counted_and_flagged() -> None:
+    facts = [*[_keyed(f"g/{i}", {"top": _CAM, "side": _CAM}) for i in range(5)],
+             _keyed("r/two", {"left": _CAM, "right": _CAM})]
+    ro = state.build_state(DATASETS, facts)["merge"]["rename_only"]
+    assert ro["larger_group_rename_only"] == state.share(1, 6)
+    assert ro["larger_group_ambiguous"] == state.share(1, 1)
+
+
+def test_rename_only_in_markdown_and_most_common_set_count() -> None:
+    s = state.build_state(DATASETS, RENAME_FACTS)
+    md = state.render_markdown(s)
+    assert "### One rename away" in md
+    assert "1 of 10 (10.0%)" in md and "no rename operation" in md
+    so101 = next(r for r in s["camera_naming"]["robot_types"] if r["robot_type"] == "so101_follower")
+    assert so101["most_common_set_datasets"] == 6  # g/0-4 and r/resolution use wrist + top
+
+
+def test_rename_only_never_counts_a_wrist_camera_renamed_to_a_scene_key() -> None:
+    facts = [*[_keyed(f"g/{i}", {"front": _CAM}) for i in range(5)], _keyed("r/wrist", {"wrist": _CAM}),
+             _keyed("r/cam", {"cam0": _CAM})]
+    ro = state.build_state(DATASETS, facts)["merge"]["rename_only"]
+    assert ro["no_partner_rename_only"] == state.share(1, 7)  # r/cam only
+    assert "wrist camera" in ro["rule"]

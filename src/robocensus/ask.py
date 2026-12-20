@@ -54,6 +54,11 @@ _SKILL_WORDS = {
 _ROLE_WORDS = {"wrist": ("wrist", "gripper cam", "hand cam"), "scene": ("front", "top", "overhead", "side cam",
                                                                        "scene", "third-person")}
 
+# words that describe cameras, robots or the query itself, never a manipulated object ("wrist camera")
+_QUERY_VOCAB = frozenset({"camera", "cameras", "cam", "cams", "wrist", "gripper", "hand", "front", "top", "overhead",
+                          "side", "scene", "view", "robot", "arm", "dataset", "datasets", "episode", "episodes",
+                          "license", "commercial", "task", "data"})
+
 
 @dataclass(frozen=True)
 class AskFilter:
@@ -127,7 +132,7 @@ def keyword_filter(question: str, rows: Sequence[Mapping[str, Any]]) -> AskFilte
     skills = [s for s, kws in _SKILL_WORDS.items() if any((k in q) if " " in k else (k in words) for k in kws)]
     roles = [r for r, kws in _ROLE_WORDS.items() if any(k in q for k in kws)]
     known_objects = {o for r in rows for o in (r.get("objects") or [])}
-    objects = sorted(o for o in known_objects
+    objects = sorted(o for o in known_objects - _QUERY_VOCAB
                      if o in words or f"{o}s" in words or (" " in o and o in q))
     m = re.search(r"(\d+)\s*\+?\s*episodes", q)
     lic = "commercial" if "commercial" in q else None
@@ -267,7 +272,7 @@ def format_result(res: AskResult) -> str:
     for i, r in enumerate(res.results, 1):
         roles = ",".join(sorted(set((r.get("camera_roles") or {}).values()))) or "-"
         lines.append(f"{i:>2}. {r['repo_id']}  robot={_row_robot(r) or '-'}  task={r.get('task_canonical') or '-'}"
-                     f"  episodes={r.get('total_episodes')}  cams={roles}  license(declared)={r.get('license_declared')}")
+                     f"  episodes={r.get('total_episodes')}  cams={roles}  license(declared)={r.get('license_declared') or 'none'}")
         if r["repo_id"] in res.reasons:
             lines.append(f"    {res.reasons[r['repo_id']]}")
     lines.extend(f"note: {n}" for n in res.notes)

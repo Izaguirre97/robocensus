@@ -85,10 +85,37 @@ def build_index(data_dir: Path) -> dict[str, Any]:
         "task_status": dict(Counter(r["task_status"] for r in joined)),
         "validation": report(joined).to_json(),
         "served_models_records": dict(Counter(r.get("served_model") or "unknown" for r in joined)),
+        "labeling_runs": labeling_runs(data_dir, {r["repo_id"] for r in joined}),
         "llm": _call_stats(data_dir / CALLS_LOG),
     }
     (data_dir / STATS).write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return stats
+
+
+RUNS_FILE = "labeling_runs.json"
+
+
+def labeling_runs(data_dir: Path, labeled: set[str]) -> list[dict[str, Any]]:
+    """Agent labeling runs (data/labeling_runs.json) with the number of labeled records each produced.
+
+    A run covers a range of batch files; a record belongs to the run whose batch lists it. The
+    served-model shares and call counts are copied from the file as written (counted from each
+    session's own logs).
+    """
+    path = data_dir / RUNS_FILE
+    if not path.is_file():
+        return []
+    runs = json.loads(path.read_text(encoding="utf-8")).get("runs") or []
+    out = []
+    for run in runs:
+        members: set[str] = set()
+        for n in range(int(run["first_batch"]), int(run["last_batch"]) + 1):
+            batch = data_dir / "batches" / f"batch-{n:03d}.json"
+            if batch.is_file():
+                data = json.loads(batch.read_text(encoding="utf-8"))
+                members |= {d["repo_id"] for d in data.get("datasets") or []}
+        out.append({**run, "records": len(members & labeled)})
+    return out
 
 
 CLI_MODES = (*MODES, "agent")

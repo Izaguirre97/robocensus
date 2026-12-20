@@ -87,6 +87,10 @@ def text_can_support_label(fact: Mapping[str, Any]) -> bool:
 _STOP = frozenset(["the", "and", "with", "from", "into", "onto", "then", "for", "its", "put", "pick", "place", "move", "take", "grab", "push", "pull", "open", "close", "lift", "drop", "up", "down", "left", "right", "a", "an", "to", "of", "on", "in", "at", "by", "it"])
 
 
+_STEM = 6
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
+
+
 def _source_text(fact: Mapping[str, Any]) -> str:
     tasks = " ".join(t for t in fact.get("tasks") or [] if isinstance(t, str))
     text = f"{fact.get('repo_id') or ''} {tasks} {fact.get('card_excerpt') or ''}"
@@ -97,7 +101,7 @@ def _source_text(fact: Mapping[str, Any]) -> str:
 def mentions_so_model(model: str, fact: Mapping[str, Any]) -> bool:
     """True when the repo id, tasks or card name `model` (so100/so101) as `so101`, `SO-101`, `so_101`..."""
     number = model[2:]
-    return bool(re.search(rf"(?<![a-z0-9])so[\s_-]?{number}(?![0-9])", _source_text(fact)))
+    return bool(re.search(rf"(?<![a-z0-9])so[_-]?{number}(?![0-9])", _source_text(fact)))
 
 
 def _tokens(text: str) -> set[str]:
@@ -107,14 +111,22 @@ def _tokens(text: str) -> set[str]:
 def grounded(canonical: str, fact: Mapping[str, Any]) -> bool:
     """True when at least one content word of the label appears in the dataset's own text.
 
-    Text with non-ASCII letters (e.g. a task written in Chinese) cannot be checked this way
-    and passes: the human audit covers it.
+    Task text in Chinese or Japanese cannot be checked this way and passes: the human audit
+    covers it. Other non-ASCII characters (a curly quote or a dash in the card) do not skip it.
     """
     source = _source_text(fact)
-    if re.search(r"[^\x00-\x7f]", source):
+    tasks = " ".join(t for t in fact.get("tasks") or [] if isinstance(t, str))
+    if _CJK.search(tasks):  # only task text in Chinese/Japanese skips the check, not a curly quote in the card
         return True
     content = {t for t in _tokens(canonical) if len(t) >= 3 and t not in _STOP}
-    return not content or bool(content & _tokens(source))
+    if not content:
+        return True
+    source_tokens = _tokens(source)
+    if content & source_tokens:
+        return True
+    # light stemming: "navigate" ~ "navigation", "autonomously" ~ "autonomous"
+    stems = {t[:_STEM] for t in source_tokens if len(t) >= _STEM}
+    return any(len(t) >= _STEM and t[:_STEM] in stems for t in content)
 
 
 def _clean_str_list(value: Any, max_items: int, max_len: int) -> list[str] | None:

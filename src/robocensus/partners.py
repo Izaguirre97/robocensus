@@ -19,10 +19,12 @@ from typing import Any
 
 import httpx
 
-from robocensus import harvest, mix
+from robocensus import dupes, harvest, hubscan, mix
 
 SCHEMA = "robocensus.partners/v1"
 INFO_PATH = "meta/info.json"
+SOURCE_HUB_SCAN = "hub_scan"
+HUB_FLAG = "_from_hub_scan"
 HUB_REVISION = "main"
 MAX_NEAR_MISSES = 5
 TRAINING_UTILITY = "not measured"
@@ -184,7 +186,7 @@ def merge_check_sentence(parity: Mapping[str, Any] | None) -> str:
 
 def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]], *,
                   downloads: Mapping[str, int] | None = None, parity: Mapping[str, Any] | None = None,
-                  source: str = "census") -> dict[str, Any]:
+                  source: str = "census", identical: Mapping[str, list[str]] | None = None) -> dict[str, Any]:
     """Partners, near misses and excluded v2.x datasets for `target`, as a JSON-ready dict.
 
     Partners: same robot_type, fps and features_merge_key, meta loads, codebase v3.x. Near misses:
@@ -208,7 +210,8 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
             continue
         same_key = r.get("features_merge_key") == key
         if same_key and _is_v3(r):
-            partners.append({**_entry(r, downloads), "eval_like": mix.looks_like_eval(rid)})
+            partners.append({**_entry(r, downloads), "eval_like": mix.looks_like_eval(rid),
+                             "_tasks": tuple(r.get("tasks") or ())})
         elif same_key:
             old.append({**_entry(r, downloads), "codebase_version": r.get("codebase_version"),
                         "hint": convert_hint(r)})
@@ -219,10 +222,13 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
                          "difference_note": None if diffs else
                          ("not recorded for this dataset" if diffs is None else NO_RECORDED_DIFF)})
     partners.sort(key=_by_downloads)
+    _flag_duplicates(target, partners)
+    _mark_identical(target, partners, identical or {})
     old.sort(key=_by_downloads)
-    near.sort(key=lambda n: (n["features_differing"] if n["features_differing"] is not None else 10**6,
+    # known differences first (fewest first); "no recorded difference" and "not recorded" last
+    near.sort(key=lambda n: ({None: 10**6, 0: 10**5}.get(n["features_differing"], n["features_differing"]),
                              *_by_downloads(n)))
-    group = [_entry(target, downloads), *partners]
+    group = [_entry(target, downloads), *(p for p in partners if not p["identical_to"])]
     return {
         "schema": SCHEMA,
         "lerobot_version": mix.LEROBOT_VERSION,
@@ -234,6 +240,7 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
         "totals": {
             "partners": len(partners),
             "datasets_in_group": len(group),
+            "identical_copies": sum(1 for p in partners if p["identical_to"]),
             "episodes": sum(int(g["episodes"] or 0) for g in group),
             "frames": sum(int(g["frames"] or 0) for g in group),
             "near_misses": len(near),
@@ -245,6 +252,41 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
         "notes": _notes(target, partners),
         "training_utility": TRAINING_UTILITY,
     }
+
+
+def _flag_duplicates(target: Mapping[str, Any], partners: list[dict[str, Any]]) -> None:
+    """Mark a partner whose episode count, frame count and task list equal the target's or a higher-ranked
+    partner's. With the same merge key that suggests a re-upload of the same data. A hint, not a check:
+    the data files are not compared, so the partner stays in the recipe.
+    """
+    def sig(episodes: Any, frames: Any, tasks: tuple) -> tuple | None:
+        ok = isinstance(episodes, int) and isinstance(frames, int) and episodes > 0 and frames > 0 and tasks
+        return (episodes, frames, tasks) if ok else None
+
+    seen: dict[tuple, str] = {}
+    first = sig(target.get("total_episodes"), target.get("total_frames"), tuple(target.get("tasks") or ()))
+    if first:
+        seen[first] = str(target.get("repo_id"))
+    for p in partners:
+        key = sig(p.get("episodes"), p.get("frames"), p.pop("_tasks", ()))
+        p["possible_duplicate_of"] = seen.get(key) if key else None
+        if key and key not in seen:
+            seen[key] = p["repo_id"]
+
+
+def _mark_identical(target: Mapping[str, Any], partners: list[dict[str, Any]],
+                    identical: Mapping[str, list[str]]) -> None:
+    """Mark a partner whose data files are byte-identical (Hub file hashes, robocensus dupes) to the target's or
+    a higher-ranked partner's. A verified copy: it leaves the recipe and the totals, and replaces the hint.
+    """
+    kept = {str(target["repo_id"]).lower(): str(target["repo_id"])}
+    for p in partners:
+        twin = next((kept[x.lower()] for x in identical.get(p["repo_id"].lower(), []) if x.lower() in kept), None)
+        p["identical_to"] = twin
+        if twin:
+            p["possible_duplicate_of"] = None
+        elif not p["eval_like"]:  # an eval rollout leaves the recipe, so it cannot stand in for its copy
+            kept[p["repo_id"].lower()] = p["repo_id"]
 
 
 def _target_summary(target: Mapping[str, Any], downloads: Mapping[str, int], source: str) -> dict[str, Any]:
@@ -261,7 +303,13 @@ def _notes(target: Mapping[str, Any], partners: Sequence[Mapping[str, Any]]) -> 
                      f"lerobot {mix.LEROBOT_VERSION} reads v3.x only. Convert it, then run robocensus partners "
                      f"again (conversion rewrites meta/info.json): {convert_hint(target)}")
     if any(p["eval_like"] for p in partners):
-        notes.append(f"[eval?]: the repo name {mix.EVAL_DETAIL}; check before training on it.")
+        notes.append(f"[eval?]: the repo name {mix.EVAL_DETAIL}; left out of the recipe.")
+    if any(p.get("identical_to") for p in partners):
+        notes.append("[copy]: byte-identical data files to another dataset in the group (Hub file hashes, "
+                     "data/duplicates.json); left out of the recipe and the totals.")
+    if any(p.get("possible_duplicate_of") for p in partners):
+        notes.append("[dup?]: same merge key, episodes, frames and tasks as another dataset in the group; it may "
+                     "be the same data uploaded twice (data files not compared). Check before merging both.")
     return notes
 
 
@@ -272,7 +320,10 @@ def add_recipe(result: dict[str, Any], target: Mapping[str, Any],
         return {**result, "notes": [*result["notes"], "No recipe: no partner in the census."]}
     if not _is_v3(target):
         return {**result, "notes": [*result["notes"], "No recipe: convert the target to v3.0 first."]}
-    group = [dict(target), *(dict(records_by_id[p["repo_id"]]) for p in result["partners"])]
+    usable = [p for p in result["partners"] if not p["eval_like"] and not p.get("identical_to")]
+    if not usable:
+        return {**result, "notes": [*result["notes"], "No recipe: every partner looks like an eval rollout."]}
+    group = [dict(target), *(dict(records_by_id[p["repo_id"]]) for p in usable)]
     steps, caveats = mix.recipe_for(group, user=user, name=name)
     return {**result, "recipe": {"target_repo_id": f"{user}/{name}", "steps": steps, "caveats": caveats}}
 
@@ -291,7 +342,9 @@ def _plural(n: int, word: str) -> str:
 def _target_lines(result: Mapping[str, Any]) -> list[str]:
     t = result["target"]
     where = "census record"
-    if t["source"] != "census":
+    if t["source"] == SOURCE_HUB_SCAN:
+        where = "Hub scan row (data/hub/hub-facts.jsonl.gz)"
+    elif t["source"] != "census":
         commit = f" (commit {t['revision'][:12]})" if t.get("revision") else ""
         where = f"not in the census; read {INFO_PATH} from the Hub at {HUB_REVISION}{commit}"
     return [f"Target: {t['repo_id']}  ({where})",
@@ -299,7 +352,15 @@ def _target_lines(result: Mapping[str, Any]) -> list[str]:
              f"merge key {t['merge_key']} · {_plural(len(t['cameras']), 'camera')}"),
             (f"  {_num(t['episodes'])} episodes · {_num(t['frames'])} frames · "
              f"downloads {_num(t['downloads'])}"),
-            f"Searched {result['census_records']:,} census records."]
+            _searched_line(result)]
+
+
+def _searched_line(result: Mapping[str, Any]) -> str:
+    hub = result.get("hub_scan_rows") or 0
+    if not hub:
+        return f"Searched {result['census_records']:,} census records."
+    return (f"Searched {result['census_records']:,} records: {result['census_records'] - hub:,} census records "
+            f"and {hub:,} more datasets from the Hub scan.")
 
 
 def _partner_lines(result: Mapping[str, Any]) -> list[str]:
@@ -310,7 +371,8 @@ def _partner_lines(result: Mapping[str, Any]) -> list[str]:
     width = max(len("repo_id"), *(len(p["repo_id"]) for p in found))
     lines.append(f"  {'repo_id':<{width}} {'episodes':>9} {'frames':>11} {'downloads':>10}")
     for p in found:
-        flag = "  [eval?]" if p["eval_like"] else ""
+        flag = (("  [eval?]" if p["eval_like"] else "") + ("  [dup?]" if p.get("possible_duplicate_of") else "")
+                + (f"  [copy] of {p['identical_to']}" if p.get("identical_to") else ""))
         lines.append(f"  {p['repo_id']:<{width}} {_num(p['episodes']):>9} {_num(p['frames']):>11} "
                      f"{_num(p['downloads']):>10}{flag}")
     if result["merge_check"]:
@@ -368,16 +430,27 @@ def load_downloads(path: str | Path) -> dict[str, int]:
             if isinstance(r, dict) and r.get("repo_id") and isinstance(r.get("downloads"), int)}
 
 
-def _read_parity(path: str | Path) -> dict[str, Any] | None:
+def _read_json_if_present(path: str | Path) -> dict[str, Any] | None:
     p = Path(path)
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def with_hub_rows(records: Sequence[Mapping[str, Any]], hub_path: Path | None) -> tuple[list[dict[str, Any]], int]:
+    """Census records plus the Hub-scan rows of datasets outside the census (census rows win)."""
+    out = [dict(r) for r in records]
+    if hub_path is None or not hub_path.is_file():
+        return out, 0
+    known = {str(r.get("repo_id")).lower() for r in records}
+    extra = [{**row, HUB_FLAG: True} for row in hubscan.read_rows(hub_path)
+             if row.get("loads_meta") and str(row["repo_id"]).lower() not in known]
+    return out + extra, len(extra)
 
 
 def _resolve_target(repo_id: str, by_id: Mapping[str, Mapping[str, Any]], offline: bool) -> tuple[dict, str]:
     # Hub repo ids are case-insensitive: "Lerobot/PushT" is the census record "lerobot/pusht".
     known = by_id.get(repo_id) or next((r for k, r in by_id.items() if k.lower() == repo_id.lower()), None)
     if known is not None:
-        return dict(known), "census"
+        return dict(known), SOURCE_HUB_SCAN if known.get(HUB_FLAG) else "census"
     if offline:
         raise PartnersError(f"{repo_id}: not in the census ({len(by_id):,} records) and --offline is set; "
                             "nothing was fetched")
@@ -396,6 +469,7 @@ def _run(args: argparse.Namespace) -> int:
         if (args.user is None) != (args.name is None):
             raise ValueError("give both --user and --name to get a recipe")
         records = mix.load_jsonl(Path(args.records))
+        records, hub_n = with_hub_rows(records, None if args.no_hub else Path(args.hub_facts))
     except (OSError, ValueError) as exc:
         print(f"robocensus partners: {exc}", file=sys.stderr)
         return 2
@@ -403,7 +477,9 @@ def _run(args: argparse.Namespace) -> int:
     try:
         target, source = _resolve_target(repo_id, by_id, args.offline)
         result = find_partners(target, records, downloads=load_downloads(args.listing),
-                               parity=_read_parity(args.parity), source=source)
+                               parity=_read_json_if_present(args.parity), source=source,
+                               identical=dupes.identical_map(_read_json_if_present(args.duplicates)))
+        result = {**result, "hub_scan_rows": hub_n}
         if args.user is not None:
             result = add_recipe(result, target, by_id, user=args.user, name=args.name)
     except PartnersError as exc:
@@ -427,8 +503,13 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
                    help="Hub listing for downloads; .gz is read too (default: %(default)s)")
     p.add_argument("--parity", default="data/merge_key_parity.json",
                    help="merge key parity check against lerobot (default: %(default)s)")
+    p.add_argument("--duplicates", default="data/duplicates.json",
+                   help="byte-identical copies from robocensus dupes (default: %(default)s, if present)")
     p.add_argument("--user", default=None, help="your Hugging Face user or org, for the recipe")
     p.add_argument("--name", default=None, help="name of the merged dataset repo, for the recipe")
     p.add_argument("--json", default=None, help="also write the result as JSON here")
     p.add_argument("--offline", action="store_true", help="never read the Hub; census records only")
+    p.add_argument("--hub-facts", default="data/hub/hub-facts.jsonl.gz",
+                   help="also search the Hub-wide scan from robocensus hub scan (default: %(default)s, if present)")
+    p.add_argument("--no-hub", action="store_true", help="search the census records only")
     p.set_defaults(func=_run)

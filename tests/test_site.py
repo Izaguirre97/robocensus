@@ -191,7 +191,7 @@ def test_trust_speed_is_null_when_no_llm_calls(tmp_path):
     assert data["trust"]["wall_seconds"] is None
 
 
-def test_headline_does_not_say_every_or_atlas(tmp_path):
+def test_headline_does_not_say_every_or_old_name(tmp_path):
     data = _build(tmp_path)
     labels = " ".join(h["label"] for h in data["headline"])
     assert "RoboCensus" not in labels
@@ -253,3 +253,346 @@ def test_committed_site_data_stays_small_and_has_merge_keys():
     rows = json.loads(path.read_text())["datasets"]
     assert all({"mk", "fps", "cv"} <= set(r) for r in rows)
     assert sum(1 for r in rows if r["mk"]) > 0
+
+
+def test_wall_skips_multi_task_and_rejected_records():
+    from robocensus.site import _wall
+    rows = [
+        {"repo_id": "a/multi", "task_status": "usable", "tasks": ["arrange flowers", "fold shirts"],
+         "task_canonical": "fold shirt"},
+        {"repo_id": "a/rej", "task_status": "uninformative", "tasks": ["insert toast"],
+         "rejected_fields": ["task_canonical"]},
+        {"repo_id": "a/one", "task_status": "usable", "tasks": ["Fold towels."], "task_canonical": "fold towel"},
+        {"repo_id": "a/abst", "task_status": "uninformative", "tasks": ["test"]},
+    ]
+    ids = [w["id"] for w in _wall(rows)]
+    assert sorted(ids) == ["a/abst", "a/one"]
+
+
+def test_identical_copies_are_marked_on_rows_and_counted_in_trust(tmp_path):
+    dupes = tmp_path / "duplicates.json"
+    dupes.write_text(json.dumps({
+        "groups": [{"identical": [["alice/so101_pick_cube", "zed/pick_mirror"]]}],
+        "totals": {"identical_groups": 1, "redundant_copies": 1, "redundant_copies_pct": 12.5},
+    }))
+    data = _build(tmp_path, duplicates_path=dupes)
+    pick = next(r for r in data["datasets"] if r["id"] == "alice/so101_pick_cube")
+    assert pick["twins"] == ["zed/pick_mirror"]
+    # rows without copies carry no key (keeps the payload small)
+    assert all("twins" not in r for r in data["datasets"] if r["id"] != "alice/so101_pick_cube")
+    assert data["trust"]["duplicates"]["redundant_copies"] == 1
+    assert _build(tmp_path / "x", duplicates_path=tmp_path / "missing.json")["trust"]["duplicates"] is None
+
+
+def test_explorer_partner_search_marks_identical_copies():
+    js = (SITE_DIR / "app.js").read_text(encoding="utf-8")
+    assert "function identicalCopies(" in js and "r.twins" in js
+    assert "else if (!looksEval(r.id))" in js  # same rule as robocensus partners: an eval rollout keeps no copy out
+    assert "byte-identical copy of" in js and "merge only one" in js
+
+
+# --- robots view: site/data/robots.min.json ----------------------------------------------------
+
+CAM = [480, 640, 3]
+
+
+def _hub_row(repo, robot_type="so101_follower", key="k-shared", *, fps=30, version="v3.0", cams=("front", "wrist"),
+             downloads=1, ep=10, fr=1000, loads=True, kc=None, license_="apache-2.0"):
+    return {"repo_id": repo, "loads_meta": loads, "codebase_version": version, "robot_type": robot_type, "fps": fps,
+            "features_merge_key": key, "kc": kc, "kn": None, "error": None if loads else "404",
+            "cameras": {f"observation.images.{c}": CAM for c in cams}, "state_dim": 6, "action_dim": 6,
+            "downloads": downloads, "total_episodes": ep, "total_frames": fr, "license": license_}
+
+
+def _synthetic_hub():
+    rows = [_hub_row(f"own{i % 5}/shared_{i}", downloads=100 - i) for i in range(15)]           # 5 owners
+    rows += [_hub_row(f"lab/solo_{i}", key="k-lab", cams=("ego",)) for i in range(8)]            # one lab
+    rows += [_hub_row(f"old/v21_{i}", key="k-old", version="v2.1", kc="k-shared") for i in range(2)]
+    rows += [_hub_row(f"dead/x_{i}", loads=False) for i in range(3)]                             # not readable
+    rows += [_hub_row(f"koch/z_{i}", robot_type="koch", key="k-koch") for i in range(5)]         # < 20 readable
+    return rows
+
+
+def _labeled():
+    base = {"robot_type": "so101_follower", "normalized": True}
+    return ([dict(base, repo_id=f"own0/l{i}", skill="pick_place", task_status="usable") for i in range(3)]
+            + [dict(base, repo_id="own1/f", skill="fold", task_status="usable"),
+               dict(base, repo_id="own2/u", skill="push", task_status="uninformative")])
+
+
+def test_robots_payload_has_one_card_per_robot_with_20_readable_datasets():
+    source = {"files": ["data/hub/hub-facts.jsonl.gz"], "complete": True, "rows": 33, "listed": 33}
+    data = site.build_robots(_synthetic_hub(), _labeled(), source, generated="2026-12-20T12:00:00Z")
+    assert data["schema"] == "robocensus.site.robots/v1"
+    assert data["min_datasets"] == 20 and data["source"] == source
+    assert data["labels_source"] == "data/census.jsonl"
+    assert [r["robot"] for r in data["robots"]] == ["so101_follower"]  # koch has 5 readable: no card
+    card = data["robots"][0]
+    assert card["datasets"] == 25 and card["readable"] == 23          # the 3 unreadable rows are not counted
+    assert card["episodes"] == 230 and card["frames"] == 23_000
+    assert card["groups"] == 2
+    assert card["with_partner"] == {"n": 23, "pct": 100.0}
+    top = card["largest"][0]
+    assert (top["datasets"], top["owners"], top["fps"]) == (15, 5, 30)
+    assert top["example"] == "own0/shared_0"                          # most downloaded member
+    assert top["cameras"] == {"observation.images.front": CAM, "observation.images.wrist": CAM}
+    assert "examples" not in top                                      # one example link per group is enough
+    rec = card["record_like"]
+    assert rec["copy_features_from"] == "own0/shared_0"
+    assert (rec["joins_datasets"], rec["joins_owners"], rec["fps"], rec["state_dim"]) == (15, 5, 30, 6)
+    assert "how" not in rec                                           # the page writes the sentence
+    assert card["after_v21"] == {"datasets": 17, "owners": 6, "episodes": 170}
+    assert card["v21"] == 2
+    assert card["fps"] == [[30, 23]]                                  # pairs keep the ranking in JS
+    assert card["labels"]["labeled"] == 5
+    assert card["labels"]["skills"] == {"pick_place": 3, "fold": 1}   # uninformative tasks give no skill
+    assert card["licenses"] == {"apache-2.0": 25}
+    assert card["most_downloaded"][0] == "own0/shared_0" and len(card["most_downloaded"]) <= 3
+
+
+def test_robots_payload_says_not_measured_without_rows():
+    data = site.build_robots([], [], {"files": [], "complete": False, "rows": 0, "listed": None})
+    assert data["robots"] == []
+
+
+def test_robots_cards_keep_only_top_n_and_stay_small():
+    rows = []
+    for r in range(60):  # 60 robot types x 40 datasets, every dataset its own merge group
+        rows += [_hub_row(f"o{i}/robot{r}_{i}", robot_type=f"robot_{r}", key=f"k{r}-{i // 2}",
+                          cams=("front", "wrist", "top", "side")) for i in range(40)]
+    data = site.build_robots(rows, [], {"files": ["data/hub/hub-facts.jsonl.gz"], "complete": True})
+    assert len(data["robots"]) == 60
+    assert all(len(c["largest"]) <= 3 for c in data["robots"])
+    assert len(json.dumps(data, separators=(",", ":"))) < 1_000_000
+
+
+def _write_jsonl(path: Path, rows) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_load_hub_rows_prefers_the_final_scan(tmp_path):
+    from robocensus import hubscan
+    rows = _synthetic_hub()
+    hubscan.write_rows(tmp_path / "hub" / "hub-facts.jsonl.gz", rows)
+    _write_jsonl(tmp_path / "hub" / "hub-facts.partial.jsonl", rows[:2])
+    got, source = site.load_hub_rows(tmp_path)
+    assert len(got) == len(rows)
+    assert source["files"] == ["data/hub/hub-facts.jsonl.gz"] and source["complete"] is True
+    assert source["rows"] == len(rows)
+
+
+def test_load_hub_rows_falls_back_to_slice_plus_partial_scan(tmp_path):
+    facts = [{**_hub_row("own0/shared_0"), "downloads": None, "license": None, "license_declared": "mit"},
+             _hub_row("slice/only")]
+    partial = [_hub_row("own0/shared_0", fps=15), _hub_row("scan/new")]
+    _write_jsonl(tmp_path / "facts.jsonl", [{k: v for k, v in r.items() if k != "downloads"} for r in facts])
+    (tmp_path / "hub").mkdir()
+    (tmp_path / "hub" / "hub-facts.partial.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in partial) + '{"repo_id": "cut/line"', encoding="utf-8")
+    listing = [{"repo_id": r, "downloads": d} for r, d in
+               (("own0/shared_0", 7), ("slice/only", 3), ("scan/new", 2), ("not/read", 1))]
+    _write_jsonl(tmp_path / "datasets.jsonl", listing)
+    got, source = site.load_hub_rows(tmp_path)
+    by_id = {r["repo_id"]: r for r in got}
+    assert set(by_id) == {"own0/shared_0", "slice/only", "scan/new"}
+    assert by_id["own0/shared_0"]["fps"] == 15             # the scan row wins, as in `robocensus hub scan`
+    assert by_id["slice/only"]["downloads"] == 3           # slice facts get downloads from the listing
+    assert source["files"] == ["data/hub/hub-facts.partial.jsonl", "data/facts.jsonl"]
+    assert source["complete"] is False
+    assert (source["rows"], source["listed"], source["coverage_pct"]) == (3, 4, 75.0)
+
+
+def test_load_hub_rows_mid_scan_snapshot_is_partial_and_the_fresher_rows_win(tmp_path):
+    from robocensus import hubscan
+    rows = _synthetic_hub()
+    hubscan.write_rows(tmp_path / "hub" / "hub-facts.jsonl.gz", rows[:5])
+    (tmp_path / "hub" / "hub.json").write_text(json.dumps({"scope": {"rows": 5, "listed": 90, "complete": False}}))
+    _write_jsonl(tmp_path / "hub" / "hub-facts.partial.jsonl", rows[:3])
+    got, source = site.load_hub_rows(tmp_path)
+    assert len(got) == 5 and source["files"] == ["data/hub/hub-facts.jsonl.gz"]   # snapshot holds more rows
+    assert source["complete"] is False and source["listed"] == 90 and source["coverage_pct"] == 5.6
+    _write_jsonl(tmp_path / "hub" / "hub-facts.partial.jsonl", rows[:12])
+    got, source = site.load_hub_rows(tmp_path)
+    assert len(got) == 12 and source["files"] == ["data/hub/hub-facts.partial.jsonl"]
+    assert source["complete"] is False
+
+
+def test_load_hub_rows_reports_the_share_of_downloads_covered(tmp_path):
+    _write_jsonl(tmp_path / "facts.jsonl", [_hub_row("a/read", downloads=None)])
+    _write_jsonl(tmp_path / "datasets.jsonl", [{"repo_id": "a/read", "downloads": 30},
+                                               {"repo_id": "b/unread", "downloads": 10}])
+    _, source = site.load_hub_rows(tmp_path)
+    assert source["downloads_covered_pct"] == 75.0
+
+
+def test_load_hub_rows_with_no_files(tmp_path):
+    rows, source = site.load_hub_rows(tmp_path)
+    assert rows == [] and source["files"] == [] and source["rows"] == 0
+
+
+# --- models view: site/data/models.min.json ----------------------------------------------------
+
+def test_models_payload_absent_says_not_measured():
+    data = site.build_models(None, census_ids=(), generated="2026-12-20T12:00:00Z")
+    assert data == {"schema": "robocensus.site.models/v1", "generated": "2026-12-20T12:00:00Z", "measured": False,
+                    "source": "data/hub/models.json"}
+
+
+def test_models_payload_from_the_summary_fixture():
+    summary = json.loads((FIXTURES / "models_summary.json").read_text(encoding="utf-8"))
+    data = site.build_models(summary, census_ids={"alice/so101_pick_cube"}, generated="2026-12-20T12:00:00Z")
+    assert data["measured"] is True and data["source"] == "data/hub/models.json"
+    assert data["source_generated"] == summary["generated_at"]
+    assert data["listed"] == 1520
+    assert data["config_read"] == {"n": 1400, "pct": 92.1}
+    types = data["policy_types"]
+    assert types[0] == {"type": "act", "n": 610} and [t["n"] for t in types] == sorted((t["n"] for t in types),
+                                                                                       reverse=True)
+    assert data["policy_types_distinct"] == 6
+    assert data["fine_tunes"] == {"n": 480, "pct": 34.3}
+    assert data["base_checkpoints"][0] == {"id": "lerobot/smolvla_base", "n": 402}
+    ds = {d["id"]: d for d in data["training_datasets"]}
+    assert ds["Alice/SO101_Pick_Cube"]["in_census"] is True    # Hub ids are case-insensitive
+    assert ds["lerobot/pusht"]["in_census"] is False
+    assert data["camera_count"] == [[0, 12], [1, 300], [2, 700], [3, 388]]
+    assert "LeRobot" in data["scope"]
+
+
+def test_models_payload_keeps_top_n_and_accepts_list_forms():
+    summary = {"totals": {
+        "listed": 9000, "config_read": 8000,
+        "policy_types": [{"policy_type": f"p{i}", "models": 9000 - i} for i in range(40)],
+        "top_base_checkpoints": [[f"o/base{i}", 5000 - i] for i in range(5000)],
+        "top_training_datasets": [{"repo_id": f"d/set{i}", "models": 3000 - i} for i in range(5000)],
+        "fine_tunes": 4000, "camera_count": {"2": 10, "1": 5}, "scope": {"library": "lerobot", "date": "2026-12-20"}}}
+    data = site.build_models(summary, census_ids=())
+    assert data["config_read"] == {"n": 8000, "pct": 88.9}
+    assert data["fine_tunes"] == {"n": 4000, "pct": 50.0}       # share of the configs read
+    assert len(data["policy_types"]) <= 13 and data["policy_types"][-1]["type"] == "other"
+    assert data["policy_types_distinct"] == 40
+    assert len(data["base_checkpoints"]) == 10 and len(data["training_datasets"]) == 10
+    assert data["camera_count"] == [[1, 5], [2, 10]]
+    assert data["scope"] == "library: lerobot · date: 2026-12-20"
+    assert len(json.dumps(data)) < 20_000
+
+
+# --- `robocensus site build` writes all three files, with relative sources only ---------------------
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield str(k)
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
+def _cli_data_dir(tmp_path: Path, with_models: bool) -> Path:
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    for name in ("census.jsonl", "state.json", "index_stats.json"):
+        shutil.copy(FIXTURES / name, data_dir / name)
+    _write_jsonl(data_dir / "facts.jsonl", _synthetic_hub()[:10])
+    (data_dir / "hub").mkdir()
+    _write_jsonl(data_dir / "hub" / "hub-facts.partial.jsonl", _synthetic_hub()[10:])
+    if with_models:
+        shutil.copy(FIXTURES / "models_summary.json", data_dir / "hub" / "models.json")
+    return data_dir
+
+
+def test_cli_site_build_writes_robots_and_models_next_to_atlas(tmp_path, capsys):
+    from robocensus import cli
+
+    data_dir = _cli_data_dir(tmp_path, with_models=False)
+    out = tmp_path / "site" / "data" / "census.min.json"
+    assert cli.main(["site", "build", "--data-dir", str(data_dir), "--out", str(out)]) == 0
+    robots = json.loads((out.parent / "robots.min.json").read_text())
+    models = json.loads((out.parent / "models.min.json").read_text())
+    assert [r["robot"] for r in robots["robots"]] == ["so101_follower"]
+    assert robots["source"]["complete"] is False
+    assert models["measured"] is False
+    printed = capsys.readouterr().out
+    assert "models: not measured yet" in printed and "robots:" in printed
+    for path in out.parent.glob("*.min.json"):
+        text = path.read_text()
+        assert str(tmp_path) not in text
+        assert not any(s.startswith("/") for s in _strings(json.loads(text))), path.name
+
+
+def test_cli_site_build_with_models_summary(tmp_path):
+    from robocensus import cli
+
+    data_dir = _cli_data_dir(tmp_path, with_models=True)
+    out = tmp_path / "site" / "data" / "census.min.json"
+    assert cli.main(["site", "build", "--data-dir", str(data_dir), "--out", str(out)]) == 0
+    models = json.loads((out.parent / "models.min.json").read_text())
+    assert models["measured"] is True and models["policy_types"][0]["type"] == "act"
+    ds = {d["id"]: d for d in models["training_datasets"]}
+    assert ds["Alice/SO101_Pick_Cube"]["in_census"] is True     # the fixture census holds it
+    assert str(tmp_path) not in (out.parent / "models.min.json").read_text()
+
+
+def test_committed_robots_and_models_files_are_small():
+    robots = SITE_DIR / "data" / "robots.min.json"
+    models = SITE_DIR / "data" / "models.min.json"
+    assert robots.stat().st_size < 1_000_000 and models.stat().st_size < 1_000_000
+    payload = json.loads(robots.read_text())
+    assert payload["schema"] == "robocensus.site.robots/v1" and payload["robots"]
+    assert all(c["readable"] >= 0 and c["datasets"] >= 20 for c in payload["robots"])
+    assert "measured" in json.loads(models.read_text())
+
+
+# --- page: views, deep links, trust lines ------------------------------------------------------
+
+def test_explorer_has_robot_and_model_views():
+    html = (SITE_DIR / "index.html").read_text()
+    p = _Collector()
+    p.feed(html)
+    for needed in ("view-tabs", "tab-datasets", "tab-robots", "tab-models", "robots", "robots-search",
+                   "robots-count", "robots-list", "robots-source", "robots-more", "models", "models-body"):
+        assert needed in p.ids, needed
+    attrs = {d["id"]: d for _, d in p.tags if "id" in d}
+    assert attrs["view-tabs"].get("role") == "tablist"
+    for tab, panel in (("tab-datasets", "explore"), ("tab-robots", "robots"), ("tab-models", "models")):
+        assert attrs[tab].get("role") == "tab" and attrs[tab].get("aria-controls") == panel
+        assert attrs[panel].get("role") == "tabpanel" and attrs[panel].get("aria-labelledby") == tab
+    assert attrs["robots-count"].get("aria-live") == "polite"
+    assert "robots-search" in {d.get("for") for t, d in p.tags if t == "label"}
+    scripts = [d.get("src") for t, d in p.tags if t == "script" and d.get("src")]
+    assert scripts == ["app.js", "views.js", "robots.js", "models.js"]   # helpers first, then the views
+    robots_js = (SITE_DIR / "robots.js").read_text(encoding="utf-8")
+    models_js = (SITE_DIR / "models.js").read_text(encoding="utf-8")
+    views_js = (SITE_DIR / "views.js").read_text(encoding="utf-8")
+    assert "data/robots.min.json" in robots_js and "Record to merge" in robots_js
+    assert "not measured" in robots_js and "Source: " in robots_js
+    assert "data/models.min.json" in models_js and "Model census: not measured yet" in models_js
+    assert "Source: " in models_js
+    assert "robot=" in views_js and "models" in views_js and "ArrowRight" in views_js
+    for js in (robots_js, models_js, views_js):
+        assert "innerHTML" not in js
+
+
+def test_build_models_reads_the_real_models_summary_shape():
+    """The shape `robocensus models summary` writes: top_train_datasets with `dataset`, fine_tune_share."""
+    from robocensus.site import build_models
+    summary = {"generated_at": "2026-12-20T14:49:09Z", "totals": {
+        "listed": 33748, "scope": "top 6000 of 33748 listed lerobot models by downloads",
+        "config_read": {"n": 5763, "of": 6000, "pct": 96.0},
+        "policy_types": {"act": 2498, "smolvla": 1441},
+        "training_datasets": {"population": "models in scope", "strong_train_config": {"models": 4913}},
+        "top_train_datasets": [{"dataset": "lerobot/libero", "models": 78, "robot_type": "panda"}],
+        "top_base_checkpoints": [{"checkpoint": "lerobot/smolvla_base", "fine_tunes": 887}],
+        "fine_tune_share": {"population": "models whose config.json was read",
+                            "from_hub_checkpoint": {"n": 1625, "of": 5763, "pct": 28.2}},
+        "camera_counts": {"1": 750, "2": 2651}}}
+    out = build_models(summary, census_ids=["lerobot/libero"], generated="t")
+    assert out["measured"] is True
+    assert out["config_read"] == {"n": 5763, "pct": 96.0, "of": 6000}
+    assert out["training_datasets"] == [{"id": "lerobot/libero", "n": 78, "in_census": True}]
+    assert out["base_checkpoints"] == [{"id": "lerobot/smolvla_base", "n": 887}]
+    assert out["fine_tunes"] == {"n": 1625, "pct": 28.2, "of": 5763}
+    assert out["camera_count"] == [[1, 750], [2, 2651]]

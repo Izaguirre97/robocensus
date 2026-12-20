@@ -4,7 +4,8 @@ Every number in README.md and docs/launch-post.md comes from a data file. A valu
 not exist yet is written as "not measured yet", never guessed.
 
 Sources: state = data/state.json, index = data/index_stats.json,
-audit = data/audit/audit.json, loadable = data/loadable.json, links = docs/templates/links.json.
+audit = data/audit/audit.json, loadable = data/loadable.json, links = docs/templates/links.json,
+fix_proof = data/fix-proof.json.
 Filters: pct (fraction -> "12.3 %"), ci (fractions -> "10.0–15.0 %"), cip (percents -> "10.0–15.0 %").
 The formatting lives in `robocensus.docfill`, shared with the dataset card of `robocensus export-hf`.
 
@@ -28,6 +29,19 @@ SOURCES = {
     "loadable": "data/loadable.json",
     "links": "docs/templates/links.json",
     "loadable_parity": "data/merge_key_parity.json",
+    "agreement": "data/agreement/agreement.json",
+    "duplicates": "data/duplicates.json",
+    "hub": "data/hub/hub.json",
+    "agent_audit": "data/audit-agent/audit.json",
+    "fix_proof": "data/fix-proof.json",
+    "models": "data/hub/models.json",
+    "drift": "data/drift-examples.json",
+    "fit_examples": "data/fit-examples.json",
+    "ex_robot": "data/examples/robot-so101_follower.json",
+    "ex_diff": "data/examples/diff-mergeable.json",
+    "ex_models_for": "data/examples/models-for-svla_so101_pickplace.json",
+    "ex_lineage": "data/examples/lineage-smolvla_base.json",
+    "ex_fit": "data/examples/fit-smolvla-svla_so101_pickplace.json",
 }
 TARGETS = {
     "docs/templates/README.md": "README.md",

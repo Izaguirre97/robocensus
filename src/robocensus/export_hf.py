@@ -71,6 +71,9 @@ COLUMNS: tuple[Column, ...] = (
     Column("features_merge_key", pa.string(), "code",
            "Hash of the features as lerobot 0.7.1's merge compares them. Same key, `robot_type` and `fps`: "
            "the merge check passes."),
+    Column("feature_hashes", pa.string(), "code",
+           "JSON object: feature key -> hash of that feature as lerobot 0.7.1's merge compares it, without "
+           "its key name. Two cameras with the same hash differ only in their key.", as_json=True),
     Column("has_stats", pa.bool_(), "code", "A stats file exists (`meta/stats.json`, or `episodes_stats.jsonl` in v2.1)."),
     Column("n_tasks", pa.int64(), "code", "Number of task strings the dataset declares."),
     Column("tasks", LIST_STR, "code", "Task strings as written by the dataset authors (at most {max_tasks})."),

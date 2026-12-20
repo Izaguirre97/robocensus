@@ -72,8 +72,29 @@ Flags de primer nivel, `EditDatasetConfig` (`scripts/lerobot_edit_dataset.py:356
   - Con el extra: **OK** en 24 s. Es una prueba de humo, no un resultado de entrenamiento.
 - Comandos exactos y salidas: `data/mix-proof.json`.
 
+## 8. Lo que `robocensus check` imprime (verificado el 2026-12-20; wheel de PyPI, sha256 `5ec1db64…f550`)
+
+- **No hay operación de renombrado.** `lerobot-edit-dataset` registra solo `delete_episodes`, `split`, `merge`, `remove_feature`, `modify_tasks`, `convert_image_to_video`, `recompute_stats`, `reencode_videos` e `info` (`scripts/lerobot_edit_dataset.py:280-349`). `datasets/dataset_tools.py:330` (`modify_features`) añade o quita features; no renombra. `check` describe el renombrado y no imprime ningún comando.
+- **Conversión v2.1 → v3.0.** `scripts/convert_dataset_v21_to_v30.py` es el único conversor del wheel. `--push-to-hub` vale `True` por defecto (`:578-583`); el docstring dice que sube a `main` y etiqueta `v3.0` (`:17-26`). Con `--push-to-hub=false` se queda en local. No hay conversor v2.0 → v2.1.
+- **Tareas.** El arreglo es `modify_tasks` con `--operation.new_task` (`:308-314`, `:587-634`, docstring `:110-115`): in situ, y con `--push_to_hub true` sube al mismo `repo_id`. Necesita un dataset v3.
+- **`lerobot-annotate` existe** (`lerobot-0.7.1.dist-info/entry_points.txt:2`, `scripts/lerobot_annotate.py:16-35`). Escribe las columnas `language_persistent` y `language_events` con un VLM; no cambia el texto de la tarea.
+- **Stats.** `recompute_stats` (`:328-337`, `:696-757`) escribe `meta/stats.json` (`datasets/dataset_tools.py:1790`, `write_stats`). Copia o modifica una copia local del dataset: `check` lo nombra, sin comando completo.
+- **Comparación del merge.** `features_equal_for_merge` (`datasets/feature_utils.py:143`) compara por clave el `dtype` y el dict normalizado; `validate_all_metadata` (`datasets/aggregate.py:123`) exige además el mismo `fps` y `robot_type`. `feature_hashes` del censo usa la misma normalización que `features_merge_key`, sin el nombre de la clave; por eso un renombrado de cámara se detecta exacto.
+
+## 9. Lo que `robocensus fit` usa (lectura del código, 2026-12-20)
+
+- **`--rename_map`** es un flag de primer nivel: `'{"<clave del dataset>": "<clave de la política>"}'` (`configs/train.py:220`; `configs/eval.py:43`; `rollout/configs.py:343`). Exige una política preentrenada (`configs/train.py:343-347`). Se aplica en `policies/factory.py:343-344` (docstring `:285-287`).
+- **Entradas y salidas.** `make_policy` toma las features de salida del dataset (`policies/factory.py:346-347`) y conserva las de entrada del checkpoint (`:348-349`). Al afinar, las stats del dataset sustituyen a las del checkpoint (`scripts/lerobot_train.py:654-680`).
+- **Cámara que falta.** smolvla la omite salvo con `--policy.empty_cameras=N`, que añade imágenes vacías enmascaradas (`policies/smolvla/modeling_smolvla.py:385-430`; `configuration_smolvla.py:49,127`). pi0, pi05 y pi0_fast rellenan siempre con una imagen enmascarada (`pi0/modeling_pi0.py:1009,1053`; `pi05/modeling_pi05.py:1370,1427`; `pi0_fast/modeling_pi0_fast.py:1006,1051`). groot no lo trata: `fit` lo da como bloqueo.
+- **Relleno de dimensiones.** `max_state_dim` y `max_action_dim` valen 32 en smolvla, pi0, pi05 y pi0_fast (`configuration_*.py:41-58`) y 132 en groot (`configuration_groot.py:256,259`). Un dataset con dimensión ≤ ese tope se rellena al afinar.
+- **Cuantiles.** pi05 normaliza estado y acción con `QUANTILES` (`pi05/configuration_pi05.py:92-96`). Sin `q01`/`q99` en las stats falla (`processor/normalize_processor.py:390-394`); el mensaje apunta a `augment_dataset_quantile_stats.py`. `fit` lo avisa y no lo comprueba.
+- **ACT y diffusion** necesitan al menos una imagen o `environment_state` (`policies/act/configuration_act.py:164-166`).
+- **Checkpoints base** (listado del Hub, 2026-12-20): `smolvla_base` trae ranuras `camera1..3` a 256x256 y ficheros de normalizador; `pi0_base` y `pi05_base` traen `base_0_rgb`, `left_wrist_0_rgb` y `right_wrist_0_rgb` a 224, estado y acción 32, sin ficheros de stats.
+- **Ejemplos reales:** `data/fit-examples.json` (9 pares, lecturas anónimas del Hub). Rendimiento de la política: **not measured**.
+
 ## Lo que sigue sin verificar
 
 - Que el harvest calcule `features_merge_key`. Mientras no lo haga, un grupo de RoboCensus puede fallar en `merge` (visto en §7).
 - El job de Actions (`verify-mix.yml`) no ha corrido: Actions está bloqueado por facturación.
 - La utilidad para entrenar de cualquier Mix: **not measured**.
+- Que un checkpoint con veredicto `ready` de `robocensus fit` cargue y corra en lerobot: `fit` solo compara metadatos; no carga pesos ni ejecuta nada.

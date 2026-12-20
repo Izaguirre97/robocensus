@@ -144,6 +144,24 @@ Rule: same robot_type, same fps and same features_merge_key (the lerobot 0.7.1 a
 | so101_follower | 30 | 42 |
 | Leju_Kuavo_4 | 30 | 37 |
 
+### One rename away
+
+Rule: over meta-readable codebase v3.x datasets with a declared robot_type, a merge key and feature hashes, in robot types with at least 5 such datasets. A group is the datasets with the same robot_type, fps and features_merge_key; a dataset's current group includes itself, and it has no exact partner when it is alone in its group. It can join another group by camera key renames only when its non-camera features are identical to the group's and its cameras match the group's one to one with identical feature hashes (dtype, shape, names and video info, as lerobot 0.7.1's merge compares them), only the camera keys differing, and no rename gives a key named like a wrist camera (wrist, gripper, hand) a name like a scene camera (front, top, side, ...) or the reverse. Counted: joining a group of at least 5 datasets. Metadata only; lerobot 0.7.1 has no rename operation, so no rename was done.
+
+- Datasets counted: 1,699 in 31 robot types.
+- No exact merge partner: 445 of 1,699 (26.2%).
+- No exact partner, but camera key renames alone would let them join a group of at least 5: 96 of 1,699 (5.7%); that is 96 of 445 (21.6%) of the datasets without a partner.
+- Camera key renames alone would move them to a larger group of at least 5: 448 of 1,699 (26.4%). In 113 of 448 (25.2%) of these, two or more cameras share a format and the key names do not say which is which.
+- lerobot 0.7.1 has no rename operation: `lerobot-edit-dataset` offers delete_episodes, split, merge, remove_feature, modify_tasks, convert_image_to_video, recompute_stats, reencode_videos and info (`lerobot/scripts/lerobot_edit_dataset.py:280-349`). These counts say what a rename would allow; no rename was done.
+
+| robot_type | datasets | no exact partner | no partner, one rename away | larger group by renames |
+|---|---|---|---|---|
+| so_follower | 773 | 182 | 71 | 346 |
+| so101_follower | 293 | 95 | 19 | 90 |
+| unitree_g1 | 132 | 5 | 0 | 0 |
+| bi_so_follower | 62 | 29 | 5 | 11 |
+| unitree_g1_brainco | 58 | 1 | 0 | 0 |
+
 ## Tasks
 
 Rule: a task string is uninformative if, after lowercasing and trimming, it is empty; or it is a single token after splitting on whitespace, `_` and `-` (each Chinese or Japanese character counts as one token), so `pick_cube` is informative and `Up` is not; or it is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, template markers such as `<task>` or `{task}`, ...), alone, followed by `task` (`dummy task`) or by digits (`test1`, `task 2`); or it has no letters. A dataset is flagged when every task string it declares is uninformative.
@@ -238,13 +256,13 @@ All 90,884 LeRobot-tagged datasets: the 3,000 census datasets (org, top, family)
 
 ## Task status and camera roles from the LLM
 
-Records: 400. With a field rejected by the validator: 2 of 400 (0.5%).
+Records: 3,658. With a field rejected by the validator: 22 of 3,658 (0.6%).
 
 | task_status | datasets |
 |---|---|
-| multi | 67 of 400 (16.8%) |
-| uninformative | 32 of 400 (8.0%) |
-| usable | 301 of 400 (75.2%) |
+| multi | 397 of 3,658 (10.9%) |
+| uninformative | 341 of 3,658 (9.3%) |
+| usable | 2,920 of 3,658 (79.8%) |
 
 ## Limits
 

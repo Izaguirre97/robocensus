@@ -9,11 +9,12 @@ from collections.abc import Sequence
 from robocensus import __version__
 
 _MODULES = ("harvest", "state", "index", "normalize", "validate", "ask", "mix", "partners", "audit", "site",
-            "export_hf", "charts")
+            "export_hf", "charts", "agree", "dupes", "conversion", "mcp_server", "check",
+            "hubscan", "robot", "diff", "fix", "models", "drift", "fit", "modelquery")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="robocensus", description="RoboCensus: the open, audited census of robot data.")
+    parser = argparse.ArgumentParser(prog="robocensus", description="RoboCensus: the open census of robot data and models on Hugging Face.")
     parser.add_argument("--version", action="version", version=f"robocensus {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in _MODULES:

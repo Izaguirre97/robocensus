@@ -22,3 +22,8 @@ def test_blocks_are_independent_and_non_greedy():
     tpl = "<!--if:a.x-->1<!--end-->-<!--ifnot:a.x-->2<!--end-->"
     assert render(tpl, {"a": {"x": True}}) == "1-"
     assert render(tpl, {"a": {}}) == "-2"
+
+
+def test_lookup_indexes_lists():
+    src = {"i": {"runs": [{"id": "R1", "n": 800}]}}
+    assert render("{{i.runs.0.n}} {{i.runs.1.n}}", src) == f"800 {MISSING}"

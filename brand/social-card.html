@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · social card (1280×640)</title>
+<!--
+  Social card for GitHub (social preview), X and LinkedIn.
+  Render: node brand/render.js (from ). render.js refills every [data-state] element from
+  data/state.json before the screenshot, so the card never shows a number that is not in the data.
+  Labels are copied from README.md; change them only together with the README.
+-->
+<style>
+  :root {
+    --ink: #0B1B2B; --amber: #F2A33A; --paper: #F6F4EF;
+    --soft: #C9D1DA; --dim: #93A3B4; --rule: rgba(246, 244, 239, .16);
+    --sans: "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #222; font: 16px/1.4 var(--text); -webkit-font-smoothing: antialiased; }
+  .card {
+    position: relative; width: 1280px; height: 640px; overflow: hidden;
+    background: var(--ink); color: var(--paper);
+    padding: 56px 80px 52px; display: flex; flex-direction: column;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  /* logo-wordmark-dark.svg carries clear space of half a mark on each side: 224 px tall for a 112 px mark */
+  .wordmark { height: 96px; margin: -24px 0 -24px -24px; display: block; }
+  .stamp { font: 500 17px/1 var(--mono); color: var(--dim); letter-spacing: .01em; }
+  h1 {
+    font: 700 58px/1.06 var(--sans); letter-spacing: -.022em;
+    margin: 42px 0 0; max-width: 900px;
+  }
+  .sub {
+    font: 400 25px/1.42 var(--text); color: var(--soft);
+    margin: 18px 0 0; max-width: 930px; letter-spacing: -.003em;
+  }
+  .stats {
+    margin: auto 0 0; display: grid; grid-template-columns: 0.82fr 1fr 1fr; column-gap: 48px;
+    border-top: 1px solid var(--rule); padding-top: 22px;
+  }
+  .stats div { display: flex; flex-direction: column; }
+  .stats dd { order: 1; }
+  .stats dd {
+    margin: 0; font: 700 46px/1 var(--mono); color: var(--amber);
+    letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  }
+  .stats dt { font: 400 19px/1.35 var(--text); color: var(--soft); margin-top: 10px; order: 2; }
+  .stats small { display: block; font: 500 15px/1 var(--mono); color: var(--dim); margin-top: 9px; }
+  footer {
+    margin-top: 30px; display: flex; align-items: baseline; justify-content: space-between;
+    font: 500 16px/1 var(--mono); color: var(--dim);
+  }
+  .card > .field { position: absolute; right: 80px; top: 155px; display: block; }
+</style>
+</head>
+<body>
+<main class="card" aria-label="RoboCensus social card">
+  <header>
+    <img class="wordmark" src="logo-wordmark-dark.svg" alt="RoboCensus">
+    <span class="stamp">data as of <span data-state="generated_from.harvested_at" data-format="date">2026-12-20</span></span>
+  </header>
+
+  <!-- One dot per labeled dataset, census order (data/census.jsonl): amber = metadata loads and task usable, hollow = flagged.
+       Same rule as the site's hero grid; the first 48 records, drawn by the script below. -->
+  <svg class="field" aria-hidden="true" data-cols="6" data-pitch="25.9" data-r="6.2"
+       data-seq="111111111111111111111111111111010111100010011111"></svg>
+
+  <h1>Open census of LeRobot datasets on Hugging Face</h1>
+  <p class="sub">Which load, which have a usable task, and which can really be merged for training, checked against lerobot itself.</p>
+
+  <dl class="stats">
+    <div>
+      <dt>LeRobot datasets listed</dt>
+      <dd data-state="listing.listed" data-format="int">90,884</dd>
+    </div>
+    <div>
+      <dt>of same-robot dataset pairs use different camera keys
+        <small><span data-state="camera_naming.same_robot_pairs_differ.k" data-format="int">580,043</span> of <span data-state="camera_naming.same_robot_pairs_differ.n" data-format="int">647,127</span> pairs</small></dt>
+      <dd data-state="camera_naming.same_robot_pairs_differ.pct" data-format="pct">89.6 %</dd>
+    </div>
+    <div>
+      <dt>of readable datasets have at least one merge partner in the census
+        <small><span data-state="merge.with_merge_partner.k" data-format="int">2,562</span> of <span data-state="merge.with_merge_partner.n" data-format="int">3,658</span></small></dt>
+      <dd data-state="merge.with_merge_partner.pct" data-format="pct">70.0 %</dd>
+    </div>
+  </dl>
+
+  <footer>
+    <span>Same robot, merge-checked · Open and reproducible</span>
+    <span>github.com/izaguirre97/robocensus</span>
+  </footer>
+</main>
+<script>
+  (function () {
+    var svg = document.querySelector('.field');
+    var seq = svg.dataset.seq, cols = +svg.dataset.cols, p = +svg.dataset.pitch, r = +svg.dataset.r;
+    var rows = Math.ceil(seq.length / cols), sw = r * 2 * 0.24, ns = 'http://www.w3.org/2000/svg';
+    svg.setAttribute('width', (cols - 1) * p + 2 * r);
+    svg.setAttribute('height', (rows - 1) * p + 2 * r);
+    for (var i = 0; i < seq.length; i++) {
+      var c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', r + (i % cols) * p);
+      c.setAttribute('cy', r + Math.floor(i / cols) * p);
+      if (seq[i] === '1') { c.setAttribute('r', r); c.setAttribute('fill', '#F2A33A'); }
+      else { c.setAttribute('r', r - sw / 2); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#F6F4EF'); c.setAttribute('stroke-width', sw); }
+      svg.appendChild(c);
+    }
+  })();
+</script>
+</body>
+</html>
