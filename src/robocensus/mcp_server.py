@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from robocensus import mcp_tools
+from robocensus import hubscan, mcp_tools
 
 INSTALL_HINT = "install the [mcp] extra: uv sync --extra mcp"
 
@@ -161,6 +161,7 @@ def run(args: argparse.Namespace) -> int:
             raise
         print(f"robocensus mcp: {INSTALL_HINT}", file=sys.stderr)
         return 2
+    hubscan.keep_rows_in_memory()  # every census_* call reuses one parsed copy of the Hub scan
     server.run(transport="stdio")
     return 0
 

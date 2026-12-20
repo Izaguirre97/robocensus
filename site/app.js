@@ -66,6 +66,12 @@
     var pillars = $("pillars");
     clear(pillars);
     (brand.pillars || []).forEach(function (p) { pillars.appendChild(el("li", { text: p })); });
+    var repo = $("repo-link");
+    if (repo && typeof brand.repo_url === "string" && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(brand.repo_url)) {
+      repo.href = brand.repo_url;
+      repo.textContent = brand.repo_url.replace(/^https:\/\//, "");
+      repo.parentNode.hidden = false;
+    }
   }
 
   /* ---------- hero dot grid: one dot per dataset ---------- */
@@ -114,8 +120,51 @@
     (items || []).forEach(function (h) {
       var has = isNum(h.value);
       var value = has ? (h.unit === "%" ? h.value.toFixed(1) + " %" : fmtInt(h.value)) : NM;
-      dl.appendChild(el("div", {}, [el("dd", { cls: has ? "" : "nm", text: value }), el("dt", { text: h.label })]));
+      var dt = el("dt", { text: h.label });
+      if (h.scope) { dt.appendChild(el("span", { cls: "h-scope mono", text: h.scope + (h.source ? " · " + h.source : "") })); }
+      dl.appendChild(el("div", {}, [el("dd", { cls: has ? "" : "nm", text: value }), dt]));
     });
+  }
+
+  /* ---------- scope: what the hero, the search and the partner lookup cover ---------- */
+  function hubScope(hub) { return hub.complete ? "Hub-wide" : "Hub scan so far (partial)"; }
+
+  function listedTotal() {
+    if (data.hub && isNum(data.hub.listed)) { return data.hub.listed; }
+    var listing = data.state && data.state.listing;
+    return listing && isNum(listing.listed) ? listing.listed : null;
+  }
+
+  function cliScope() {
+    var hub = data && data.hub;
+    if (!hub || !isNum(hub.listed)) { return "On the command line, robocensus partners <repo_id> reads any public LeRobot dataset from the Hub."; }
+    return "On the command line, robocensus partners <repo_id> searches the " +
+      (hub.complete ? "Hub-wide scan of all " : "Hub scan so far of ") + fmtInt(hub.listed) + " listed datasets.";
+  }
+
+  function renderScope() {
+    var listed = listedTotal();
+    var n = data.datasets.length;
+    $("explore-scope").textContent = "This view searches the labeled slice: " + fmtInt(n) +
+      (listed === null ? " datasets" : " of the " + fmtInt(listed) + " LeRobot datasets listed on the Hub") +
+      " (a stratified sample). Search, filters and the merge-partner lookup cover these " + fmtInt(n) + " only. " + cliScope();
+    $("partners-scope").textContent = "Paste a repo id from the labeled slice (" + fmtInt(n) + " datasets).";
+  }
+
+  function renderHeroStat(hub) {
+    var p = $("hero-stat");
+    var wp = hub && hub.with_partner;
+    var wo = hub && hub.with_partner_other_owner;
+    if (!wp || !isNum(wp.pct) || !isNum(wp.n) || !isNum(wp.of)) { p.hidden = true; return; }
+    var other = wo && isNum(wo.pct) && isNum(wo.n);
+    var lead = other ? wo : wp;
+    clear(p);
+    p.appendChild(el("strong", { cls: "hero-num mono", text: lead.pct.toFixed(1) + " %" }));
+    p.appendChild(el("span", { text: hubScope(hub) + ": " + fmtInt(lead.n) + " of the " + fmtInt(wp.of) +
+      " LeRobot datasets that lerobot 0.7.1 can read have a merge partner (same robot type, fps and features)" +
+      (other ? " from another owner; " + wp.pct.toFixed(1) + " % counting the same owner's own uploads." : ".") }));
+    p.appendChild(el("span", { cls: "hero-src mono", text: "Source: " + hub.source + (hub.generated ? " (" + hub.generated + ")" : "") }));
+    p.hidden = false;
   }
 
   /* ---------- filters ---------- */
@@ -152,7 +201,8 @@
     if (f.loads && !r.loads) { return false; }
     if (f.minEps && !(isNum(r.episodes) && r.episodes >= f.minEps)) { return false; }
     if (f.q) {
-      var hay = [r.id, r.robot, r.skill, r.task, r.orig, r.license].join(" ").toLowerCase();
+      var hay = [r.id, r.robot, r.skill, r.task, r.orig, r.license,
+        r.wrist ? "wrist camera" : "", r.scene ? "scene camera" : ""].join(" ").toLowerCase();
       var terms = f.q.split(/\s+/);
       for (var i = 0; i < terms.length; i += 1) { if (hay.indexOf(terms[i]) < 0) { return false; } }
     }
@@ -192,16 +242,26 @@
     ]);
   }
 
+  var lastRender = null;  /* filters + page size of the list on screen */
+
   function render() {
     if (!data) { return; }
     var f = readFilters();
+    /* Same filters, same page: keep the list. Rebuilding it between mousedown and mouseup would eat the click. */
+    var key = JSON.stringify(f) + "|" + shown;
+    if (key === lastRender) { return; }
+    lastRender = key;
     var hits = data.datasets.filter(function (r) { return matches(r, f); });
+    for (var i = 1; i < hits.length; i += 1) {  /* a search for an exact repo id lists that dataset first */
+      if (hits[i].id.toLowerCase() === f.q) { hits.unshift(hits.splice(i, 1)[0]); break; }
+    }
     var list = $("results");
     clear(list);
     var frag = document.createDocumentFragment();
     hits.slice(0, shown).forEach(function (r) { frag.appendChild(row(r)); });
     list.appendChild(frag);
-    $("result-count").textContent = fmtInt(hits.length) + " of " + fmtInt(data.datasets.length) + " datasets match";
+    $("result-count").textContent = fmtInt(hits.length) + " of " + fmtInt(data.datasets.length) +
+      " datasets in the labeled slice match";
     var more = $("more");
     more.hidden = hits.length <= shown;
     more.textContent = "Show more (" + fmtInt(Math.max(hits.length - shown, 0)) + " left)";
@@ -303,8 +363,8 @@
     if (!id) { status.textContent = "Type a repo id such as owner/name."; return; }
     if (!REPO_ID.test(id)) { status.textContent = "Not a repo id: use owner/name (letters, digits, '.', '_', '-')."; return; }
     if (!t) {
-      status.textContent = id + " is not in the census (" + fmtInt(data.datasets.length) +
-        " datasets). For any public LeRobot dataset, run: robocensus partners " + id;
+      status.textContent = id + " is not in the labeled slice (" + fmtInt(data.datasets.length) +
+        " datasets) that this page searches. " + cliScope() + " Run: robocensus partners " + id;
       return;
     }
     id = t.id;
@@ -349,7 +409,8 @@
       var flag = w.status === "uninformative";
       ol.appendChild(el("li", { cls: flag ? "flag" : "" }, [
         el("span", { cls: "w-before", text: w.before }),
-        el("span", { cls: "w-arrow", text: "→", "aria-label": "becomes" }),
+        el("span", { cls: "w-arrow", text: "→", "aria-hidden": "true" }),
+        el("span", { cls: "sr-only", text: " becomes " }),
         el("span", { cls: "w-after" + (flag ? " flag" : ""), text: flag ? "uninformative (abstained)" : w.after }),
         el("a", { cls: "w-src", href: HF + encodeURI(w.id), rel: "noopener", text: w.id })
       ]));
@@ -357,43 +418,83 @@
   }
 
   /* ---------- trust ---------- */
-  function card(title, big, lines) {
+  function card(title, big, lines, nmText) {
     var measured = big !== null && big !== undefined && big !== NM;
     return el("article", { cls: "t-card" }, [
       el("h3", { text: title }),
-      el("p", { cls: "t-big" + (measured ? "" : " nm"), text: measured ? big : NM })
+      el("p", { cls: "t-big" + (measured ? "" : " nm"), text: measured ? big : (nmText || NM) })
     ].concat(lines || []));
   }
 
+  /* Only an audit file that says `human_auditor: true` is a human audit; anything else is an agent's. */
+  function isHuman(a) { return !!a && a.human_auditor === true; }
+  function ciText(f) { return f && f.ci95 ? " (Wilson 95 % CI " + fmtPct(f.ci95[0]) + " – " + fmtPct(f.ci95[1]) + ")" : ""; }
+  function fmtKappa(v) { return isNum(v) ? String(+v.toFixed(3)) : NM; }
+  function srcLine(source) { return source ? el("p", { cls: "t-src mono", text: "Source: " + source }) : null; }
+  function whoLine(a) {
+    return el("p", { cls: "muted", text: "Auditor: " + (a.auditor || "?") + ". n = " + fmtInt(a.n_sampled) +
+      " sampled, seed " + a.seed + ", " + (a.date || "date ?") + "." });
+  }
+
+  function humanNotDone() {
+    return card("Human audit", null, [el("p", { text: "No human has checked the labels. The seeded sample is committed " +
+      "(data/audit/sample.json); robocensus audit sheet writes the sheet and robocensus audit score scores it, so anyone can run one." })],
+      "not done");
+  }
+
+  /* data/audit/audit.json: two cards, titled by who did the audit. */
   function auditCards(a) {
-    if (!a) {
-      return [card("Human audit: task labels", null, [el("p", { text: "The seeded human audit has not been scored yet." })]),
-        card("Human audit: camera roles", null, [])];
-    }
+    if (!a) { return [humanNotDone()]; }
+    var kind = isHuman(a) ? "Human audit" : "Agent audit (not human)";
     function field(f, name) {
-      if (!f || !isNum(f.raw_agreement)) { return card("Human audit: " + name, null, []); }
-      var ci = f.ci95 ? "Wilson 95 % CI " + fmtPct(f.ci95[0]) + " – " + fmtPct(f.ci95[1]) : "";
-      return card("Human audit: " + name, fmtPct(f.raw_agreement),
-        [el("p", { text: "Agreement with the auditor on " + fmtInt(f.n_decided) + " decided items. " + ci })]);
+      if (!f || !isNum(f.raw_agreement)) { return card(kind + ": " + name, null, []); }
+      return card(kind + ": " + name, fmtPct(f.raw_agreement),
+        [el("p", { text: "Agreement with the auditor on " + fmtInt(f.n_decided) + " decided items" + ciText(f) + "." })]);
     }
     var k = a.status_kappa;
     var kText = !k ? "Cohen's kappa: " + NM + "." : k.applicable && isNum(k.value)
       ? "Cohen's kappa (usable vs uninformative): " + k.value.toFixed(2) + " on " + k.n + " items" +
         (k.unstable ? " — unstable: " + k.reason : "") + "."
       : "Cohen's kappa not computed: " + (k.reason || NM) + ".";
-    var who = "n = " + fmtInt(a.n_sampled) + " sampled, seed " + a.seed + ", auditor: " + (a.auditor || "?") +
-      ", " + (a.date || "date ?") + ".";
     var t = field(a.task_label, "task labels");
     t.appendChild(el("p", { text: kText }));
     var c = field(a.camera_roles, "camera roles");
-    c.appendChild(el("p", { cls: "muted", text: who }));
-    return [t, c];
+    c.appendChild(whoLine(a));
+    return isHuman(a) ? [t, c] : [humanNotDone(), t, c];
+  }
+
+  /* data/audit-agent/audit.json and data/audit-agent-2/audit.json: one card per agent audit of the same seeded sample. */
+  function agentCard(a, i) {
+    var t = a.task_label || {};
+    var c = a.camera_roles || {};
+    var title = isHuman(a) ? "Human audit " + (i + 1) : "Agent audit " + (i + 1) + " (not human)";
+    var right = isNum(t.correct) ? fmtInt(t.correct) + " of " + fmtInt(t.n_decided) : fmtInt(t.n_decided);
+    return card(title, isNum(t.raw_agreement) ? fmtPct(t.raw_agreement) : null, [
+      el("p", { text: "Task labels judged right: " + right + " decided items" + ciText(t) + ". Camera roles judged right: " +
+        fmtPct(c.raw_agreement) + " of " + fmtInt(c.n_decided) + "." }),
+      whoLine(a),
+      srcLine(a.source)
+    ]);
+  }
+
+  function agreementCard(g) {
+    var t = g.task_label || {};
+    var c = g.camera_roles || {};
+    return card("Agent vs agent agreement", isNum(t.same) ? fmtInt(t.same) + " / " + fmtInt(t.n) : null, [
+      el("p", { text: "Same task-label verdict on " + fmtInt(t.same) + " of " + fmtInt(t.n) + " items, Cohen's kappa " +
+        fmtKappa(t.kappa) + ". Camera roles: same verdict on " + fmtInt(c.same) + " of " + fmtInt(c.n) + ", kappa " + fmtKappa(c.kappa) + "." }),
+      el("p", { cls: "muted", text: (g.note ? g.note.charAt(0).toUpperCase() + g.note.slice(1) + ". " : "") +
+        "Agent audits are not a human audit." }),
+      srcLine(g.source)
+    ]);
   }
 
   function renderTrust(trust, indexed) {
     var host = $("trust");
     clear(host);
     auditCards(trust.audit).forEach(function (c) { host.appendChild(c); });
+    (trust.agent_audits || []).forEach(function (a, i) { host.appendChild(agentCard(a, i)); });
+    if (trust.agent_agreement) { host.appendChild(agreementCard(trust.agent_agreement)); }
     var ab = trust.abstentions || {};
     host.appendChild(card("Abstentions", ab.of ? fmtPct(ab.uninformative / ab.of) : null, [
       el("p", { text: fmtInt(ab.uninformative) + " of " + fmtInt(ab.of) + " labelled datasets: the text does not say what the robot does, so the model answered “uninformative” instead of guessing." })]));
@@ -415,21 +516,21 @@
         ". The rest of the census is metadata only." : "No dataset has been opened with lerobot yet." })]));
   }
 
-  /* ---------- honesty guard: no "audited" claim before the audit file exists ---------- */
+  /* ---------- honesty guard: no audit claim without a human audit (agent audits do not count) ---------- */
   function honestyGuard(payload) {
-    if (payload.trust && payload.trust.audit) { return; }
+    if (payload.trust && isHuman(payload.trust.audit)) { return; }
     var h1 = $("hero-title");
     if (h1) { h1.textContent = h1.textContent.replace("open, audited census", "open census"); }
     document.title = document.title.replace("open, audited census", "open census");
     document.querySelectorAll("[data-brand=hero]").forEach(function (p) {
       p.textContent = p.textContent.replace("open, audited census", "open census")
-        .replace("a seeded human audit says how often they are right.", "a seeded human audit is in progress.");
+        .replace("a seeded human audit says how often they are right.", "no human audit was done.");
     });
     document.querySelectorAll("#pillars li").forEach(function (li) {
-      if (/^Audited/.test(li.textContent)) { li.textContent = "Human audit in progress."; }
+      if (/^Audited/.test(li.textContent)) { li.textContent = "No human audit."; }
     });
     var tt = $("trust-title");
-    if (tt) { tt.textContent = "Trust: audit in progress"; }
+    if (tt) { tt.textContent = "Trust: measured, not asserted (no human audit)"; }
   }
 
   /* ---------- boot ---------- */
@@ -452,7 +553,9 @@
     $("foot-meta").textContent = "Generated " + (payload.generated || "?") + " · schema " + payload.schema +
       " · " + fmtInt(payload.indexed.n) + " datasets indexed";
     renderDots(payload.datasets);
+    renderHeroStat(payload.hub);
     renderHeadline(payload.headline);
+    renderScope();
     fillSelect("f-robot", payload.facets.robot);
     fillSelect("f-skill", payload.facets.skill, skillLabel);
     fillSelect("f-license", payload.facets.license);
@@ -466,7 +569,7 @@
       $("partners-id").value = deep;
       findPartners(deep);
       var target = $("partners-title");
-      if (target && target.scrollIntoView) { target.scrollIntoView(); }
+      if (api.scrollTo) { api.scrollTo("partners-title"); } else if (target && target.scrollIntoView) { target.scrollIntoView(); }
     }
     censusDone(payload);
   }
@@ -478,7 +581,13 @@
   document.addEventListener("DOMContentLoaded", function () {
     var form = $("filters");
     form.addEventListener("input", function () { shown = PAGE; render(); });
-    form.addEventListener("change", function () { shown = PAGE; render(); });
+    form.addEventListener("change", function (e) {
+      /* Text and number inputs re-render on `input`. Their `change` fires on blur, i.e. in the middle of a click
+         on a result link, and a re-render there would swallow the click. */
+      if (e.target && e.target.matches && e.target.matches("input[type=search],input[type=number],input[type=text]")) { return; }
+      shown = PAGE;
+      render();
+    });
     form.addEventListener("submit", function (e) { e.preventDefault(); });
     form.addEventListener("reset", function () { setTimeout(function () { shown = PAGE; render(); }, 0); });
     $("more").addEventListener("click", function () { shown += PAGE; render(); });

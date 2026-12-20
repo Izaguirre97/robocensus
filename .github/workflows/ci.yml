@@ -31,6 +31,7 @@ jobs:
       - name: README and docs match the data files
         run: uv run python scripts/render_docs.py --check
       - name: Offline smoke test of the CLI on the committed census
+        shell: bash  # pipefail: a crash before `| head` fails the step
         run: |
           uv run robocensus ask "so101, wrist camera, pick and place" | head -5
           uv run robocensus partners lerobot/svla_so101_pickplace --offline | head -8

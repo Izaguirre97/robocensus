@@ -43,7 +43,9 @@ def _info(**features_over) -> dict:
 def rec(repo_id: str, info: dict | None = None, **over) -> dict:
     parsed = harvest.parse_info(info or INFO_V3)
     parsed.pop("total_tasks")
-    return {"repo_id": repo_id, "loads_meta": True, "error": None, "downloads": None, **parsed, **over}
+    # each census record has its own task text unless a test says otherwise (same counts + same tasks = [dup?])
+    return {"repo_id": repo_id, "loads_meta": True, "error": None, "downloads": None, "tasks": [f"task {repo_id}"],
+            **parsed, **over}
 
 
 TOP_CAM = {"dtype": "video", "shape": [480, 640, 3], "names": ["height", "width", "channels"]}
@@ -123,7 +125,8 @@ def test_census_hit_lists_partners_sorted_by_downloads(records):
     assert result["target"]["source"] == "census" and result["target"]["downloads"] == 7
     assert result["merge_check"] == WORDING
     assert result["totals"] == {"partners": 3, "datasets_in_group": 4, "identical_copies": 0,
-                                "episodes": 50 * 3 + 3, "frames": 15000 * 4, "near_misses": 2, "excluded_v2": 1}
+                                "episodes": 50 * 3 + 3, "frames": 15000 * 4, "near_misses": 2, "excluded_v2": 1,
+                                "possible_duplicates": 0, "episodes_without_possible_duplicates": 50 * 3 + 3}
     assert result["training_utility"] == "not measured"
     # never partners: other fps, other robot, meta that does not load, the target itself
     ids = {p["repo_id"] for p in result["partners"] + result["near_misses"] + result["excluded_v2"]}
@@ -415,7 +418,7 @@ def test_verified_identical_partner_is_marked_and_left_out_of_the_recipe(tmp_pat
     assert res["totals"]["episodes"] == sum(int(p["episodes"] or 0) for p in res["partners"]
                                             if not p["identical_to"]) + int(res["target"]["episodes"])
     text = capsys.readouterr().out
-    assert "[copy]" in text and "byte-identical" in text
+    assert "[copy]" in text and "same data-file hashes" in text
 
 
 def test_identical_partners_keep_the_higher_ranked_one(records):
@@ -509,3 +512,19 @@ def test_with_hub_rows_turns_a_truncated_or_odd_hub_file_into_value_error(tmp_pa
         f.write(json.dumps({"loads_meta": True}) + "\n")
     rows, n = partners.with_hub_rows([], odd)
     assert (rows, n) == ([], 0)
+
+
+def test_a_hub_scan_row_with_the_same_counts_is_a_possible_duplicate_and_the_totals_say_so(records):
+    target = {**records[0], "total_episodes": 50, "total_frames": 15000, "tasks": ["pick"]}
+    scan_row = {**records[1], "repo_id": "zed/reupload", "tasks": None, partners.HUB_FLAG: True,
+                "total_episodes": 50, "total_frames": 15000}
+    result = partners.find_partners(target, [target, scan_row], downloads={}, parity=PARITY)
+    assert result["partners"][0]["possible_duplicate_of"] == target["repo_id"]
+    assert result["totals"]["possible_duplicates"] == 1
+    assert result["totals"]["episodes_without_possible_duplicates"] == 50
+    assert "Without the 1 [dup?] dataset: 1 dataset, 50 episodes." in partners.render_text(result)
+
+
+def test_target_line_says_one_episode_in_the_singular():
+    from robocensus.partners import _word
+    assert _word(1, "episode") == "episode" and _word(2, "episode") == "episodes" and _word(None, "frame") == "frames"

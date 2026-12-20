@@ -156,7 +156,7 @@ def _cmd(args: argparse.Namespace) -> int:
 
 
 def add_parser(sub: Any) -> None:
-    p = sub.add_parser("dupes", help="datasets whose data files are byte-identical to another's (Hub listings)")
+    p = sub.add_parser("dupes", help="Datasets whose data files have the same hashes as another's (Hub listings).")
     p.add_argument("--records", default="data/census.jsonl")
     p.add_argument("--out", default="data/duplicates.json")
     p.add_argument("--max-repos", type=int, default=DEFAULT_MAX_REPOS, help="cap on Hub listings")

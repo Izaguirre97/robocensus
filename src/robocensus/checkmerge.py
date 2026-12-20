@@ -100,7 +100,12 @@ def _partner_lines(exact: Sequence[Mapping[str, Any]]) -> list[str]:
     lines = [f"Exact partners today: {len(exact):,} (top {min(len(exact), TOP_PARTNERS)} by downloads):"]
     for p in exact[:TOP_PARTNERS]:
         downloads = f"{p['downloads']:,}" if isinstance(p.get("downloads"), int) else "n/a"
-        lines.append(f"  {p['repo_id']}  ({downloads} downloads{', [eval?]' if p.get('eval_like') else ''})")
+        flags = (", [eval?]" if p.get("eval_like") else "") + (", [dup?]" if p.get("possible_duplicate_of") else "")
+        lines.append(f"  {p['repo_id']}  ({downloads} downloads{flags})")
+    dups = sum(1 for p in exact if p.get("possible_duplicate_of"))
+    if dups:
+        lines.append(f"  [dup?] {dups:,} of them have the same episode and frame counts as the target or another "
+                     "partner: possibly the same data uploaded again (data files not compared).")
     return lines
 
 
@@ -116,11 +121,13 @@ def merge_section(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
         return {"status": INFO, "lines": [head], "fix": None, "data": {"nearest": None}}
     exact = partners.find_partners(target, records)["partners"]
     nearest = featurediff.nearest_groups(target, records)
-    data = {"partners_total": len(exact), "exact_partners": [p["repo_id"] for p in exact[:TOP_PARTNERS]],
-            "nearest": nearest}
+    distinct = [p for p in exact if not p.get("possible_duplicate_of")]
+    data = {"partners_total": len(exact), "possible_duplicates": len(exact) - len(distinct),
+            "exact_partners": [p["repo_id"] for p in exact[:TOP_PARTNERS]], "nearest": nearest}
     where = _where(target)
     best = nearest["best_rename"]
-    rule = "Exact partner: same robot_type, fps and features (merge key), codebase v3.x, meta loads."
+    rule = ("Exact partner: same robot_type, fps and features (merge key), codebase v3.x, meta loads. Not checked "
+            "(not in meta/info.json): stats dtypes and video time bases (lerobot issues #5733, #5576).")
     tail = [*_partner_lines(exact), *_largest_lines(nearest, where), rule]
     if best and best["datasets"] > len(exact):
         lines, n_keys = _rename_lines(best, where)
@@ -128,7 +135,9 @@ def merge_section(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
         how = [FIX_PLAN.format(repo_id=target.get("repo_id"))] if not best["ambiguous"] else []
         return {"status": FIX, "lines": [*lines, AFTER_RENAME, NO_RENAME, *how, *tail], "fix": fix, "data": data}
     if exact:
-        head = (f"{len(exact):,} exact partner{'' if len(exact) == 1 else 's'} with the same merge key "
+        dups = len(exact) - len(distinct)
+        unsure = f", {dups:,} of them possibly re-uploads of the same data" if dups else ""
+        head = (f"{len(exact):,} exact partner{'' if len(exact) == 1 else 's'} with the same merge key{unsure} "
                 "(the census mirror of lerobot 0.7.1's merge check).")
         return {"status": PASS, "lines": [head, *tail], "fix": None, "data": data}
     head = "No exact partner, and no census group is reachable by camera key renames only."

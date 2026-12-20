@@ -306,7 +306,7 @@ def run_ask(args: argparse.Namespace) -> int:
 def add_parser(sub: Any) -> argparse.ArgumentParser:
     from robocensus.index import add_llm_args
 
-    p = sub.add_parser("ask", help="ask for robot data in plain English; get a ranked, filtered list")
+    p = sub.add_parser("ask", help="Ask for robot data in plain English; get a ranked, filtered list.")
     p.add_argument("question", help='e.g. "so101, wrist + front camera, pick small objects, commercial license"')
     add_llm_args(p)
     p.add_argument("--top", type=int, default=DEFAULT_TOP, help="results to show")

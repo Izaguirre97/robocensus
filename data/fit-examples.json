@@ -1,13 +1,13 @@
 {
-  "schema": "atlas.fit-examples/v1",
+  "schema": "robocensus.fit-examples/v1",
   "generated_at": "2026-12-20T14:58:02Z",
   "lerobot_version": "0.7.1",
-  "how": "atlas fit run live against the public Hugging Face Hub (no token): config.json and train_config.json of each checkpoint, meta/info.json of each dataset (or the census row when the dataset is in data/facts.jsonl). The --robot example uses the census rows in data/facts.jsonl; target.group_rule says how its group was picked.",
+  "how": "robocensus fit run live against the public Hugging Face Hub (no token): config.json and train_config.json of each checkpoint, meta/info.json of each dataset (or the census row when the dataset is in data/facts.jsonl). The --robot example uses the census rows in data/facts.jsonl; target.group_rule says how its group was picked.",
   "scope": "Interface compatibility only: metadata compared; no weights, data or video read. No command printed here was run.",
   "policy_performance": "not measured",
   "examples": [
     {
-      "command": "atlas fit WY1007/act_so101_red_cube WY1007/so101_cube_red_v1_20261210_132957",
+      "command": "robocensus fit WY1007/act_so101_red_cube WY1007/so101_cube_red_v1_20261210_132957",
       "checked_at": "2026-12-20",
       "verdict": "ready",
       "headline": "the interface matches as is",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "command": "atlas fit WY1007/act_so101_red_cube nikodembartnik/so101_sim_blue_cube_v2_plus_rollouts",
+      "command": "robocensus fit WY1007/act_so101_red_cube nikodembartnik/so101_sim_blue_cube_v2_plus_rollouts",
       "checked_at": "2026-12-20",
       "verdict": "ready_with_renames",
       "headline": "the interface matches after renaming camera keys",
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "command": "atlas fit OpenRAL/rskill-smolvla-so101-eraser_place WY1007/so101_cube_red_v1_20261210_132957",
+      "command": "robocensus fit OpenRAL/rskill-smolvla-so101-eraser_place WY1007/so101_cube_red_v1_20261210_132957",
       "checked_at": "2026-12-20",
       "verdict": "ready_with_renames",
       "headline": "the interface matches after renaming camera keys",
@@ -139,7 +139,7 @@
       ]
     },
     {
-      "command": "atlas fit --policy smolvla WY1007/so101_cube_red_v1_20261210_132957",
+      "command": "robocensus fit --policy smolvla WY1007/so101_cube_red_v1_20261210_132957",
       "checked_at": "2026-12-20",
       "verdict": "fine_tune_only",
       "headline": "fits by fine-tuning from this checkpoint on the dataset, not as is",
@@ -166,7 +166,7 @@
         {
           "code": "camera_rename",
           "level": "rename",
-          "text": "camera keys differ: observation.images.top → observation.images.camera1 (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.wrist → observation.images.camera2 (base checkpoint slot: wrist cameras take wrist-named slots first)",
+          "text": "camera keys differ: observation.images.top → observation.images.camera1 (base checkpoint slot, filled in order: a wrist camera takes a wrist-named slot, scene cameras the others); observation.images.wrist → observation.images.camera2 (base checkpoint slot, filled in order: a wrist camera takes a wrist-named slot, scene cameras the others)",
           "fix": "--rename_map='{\"observation.images.top\": \"observation.images.camera1\", \"observation.images.wrist\": \"observation.images.camera2\"}'"
         },
         {
@@ -223,7 +223,7 @@
       ]
     },
     {
-      "command": "atlas fit lerobot/pi05_base szymmon/pick_marker_20261124_175335_held_out_training",
+      "command": "robocensus fit lerobot/pi05_base szymmon/pick_marker_20261124_175335_held_out_training",
       "checked_at": "2026-12-20",
       "verdict": "fine_tune_only",
       "headline": "fits by fine-tuning from this checkpoint on the dataset, not as is",
@@ -250,7 +250,7 @@
         {
           "code": "camera_rename",
           "level": "rename",
-          "text": "camera keys differ: observation.images.cam_gripper → observation.images.left_wrist_0_rgb (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.cam_left → observation.images.base_0_rgb (base checkpoint slot: wrist cameras take wrist-named slots first); observation.images.cam_right → observation.images.right_wrist_0_rgb (base checkpoint slot, though its name says another camera role: check the view)",
+          "text": "camera keys differ: observation.images.cam_gripper → observation.images.left_wrist_0_rgb (base checkpoint slot, filled in order: a wrist camera takes a wrist-named slot, scene cameras the others); observation.images.cam_left → observation.images.base_0_rgb (base checkpoint slot, filled in order: a wrist camera takes a wrist-named slot, scene cameras the others); observation.images.cam_right → observation.images.right_wrist_0_rgb (base checkpoint slot, though its name says another camera role: check the view)",
           "fix": "--rename_map='{\"observation.images.cam_gripper\": \"observation.images.left_wrist_0_rgb\", \"observation.images.cam_left\": \"observation.images.base_0_rgb\", \"observation.images.cam_right\": \"observation.images.right_wrist_0_rgb\"}'"
         },
         {
@@ -320,7 +320,7 @@
       ]
     },
     {
-      "command": "atlas fit szymmon/act_so101_marker_held_out makermods/eraser_place_unblurry_real",
+      "command": "robocensus fit szymmon/act_so101_marker_held_out makermods/eraser_place_unblurry_real",
       "checked_at": "2026-12-20",
       "verdict": "incompatible",
       "headline": "the interface does not match",
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "command": "atlas fit lerobot/diffusion_pusht lerobot/pusht",
+      "command": "robocensus fit lerobot/diffusion_pusht lerobot/pusht",
       "checked_at": "2026-12-20",
       "verdict": "ready",
       "headline": "the interface matches as is",
@@ -415,7 +415,7 @@
       ]
     },
     {
-      "command": "atlas fit lerobot/diffusion_pusht WY1007/so101_cube_red_v1_20261210_132957",
+      "command": "robocensus fit lerobot/diffusion_pusht WY1007/so101_cube_red_v1_20261210_132957",
       "checked_at": "2026-12-20",
       "verdict": "incompatible",
       "headline": "the interface does not match",
@@ -488,7 +488,7 @@
       ]
     },
     {
-      "command": "atlas fit WY1007/act_so101_red_cube --robot so101_follower",
+      "command": "robocensus fit WY1007/act_so101_red_cube --robot so101_follower",
       "checked_at": "2026-12-20",
       "verdict": "ready_with_renames",
       "headline": "the interface matches after renaming camera keys",

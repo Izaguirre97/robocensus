@@ -125,6 +125,25 @@ def _inside(path: Path, root: Path) -> bool:
     return path.resolve().is_relative_to(root.resolve())
 
 
+def _stays_inside(link: Path, target: str) -> bool:
+    """True if a relative link target never climbs above the dataset root, read as written.
+
+    `--out` copies links as links, so a target such as `../../dataset/x` or an absolute path would still
+    point at the original dataset from the copy, and a write through it would change the original.
+    """
+    if os.path.isabs(target):
+        return False
+    depth = len(link.parent.parts)
+    for part in Path(target).parts:
+        if part == "..":
+            depth -= 1
+            if depth < 0:
+                return False
+        elif part != ".":
+            depth += 1
+    return True
+
+
 def check_links(root: Path) -> None:
     """FixError if a symbolic link under `root` points outside it (the top `.cache` is skipped, as in the copy)."""
     top = root.resolve()
@@ -136,8 +155,9 @@ def check_links(root: Path) -> None:
             if not path.is_symlink():
                 continue
             try:
-                inside = path.resolve().is_relative_to(top)
-            except (OSError, RuntimeError):  # a link loop
+                inside = path.resolve().is_relative_to(top) and _stays_inside(path.relative_to(root),
+                                                                              os.readlink(path))
+            except (OSError, RuntimeError, ValueError):  # a link loop
                 inside = False
             if not inside:
                 raise FixError(f"{path} is a link to {os.readlink(path)!r}, outside the dataset {root}; "

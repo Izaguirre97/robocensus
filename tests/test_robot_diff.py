@@ -135,3 +135,30 @@ def test_census_drift_rejects_bad_ids_without_network():
     from robocensus import mcp_tools
     assert "error" in mcp_tools.census_drift("../etc")
     assert "error" in mcp_tools.census_drift("lerobot/pusht", vs="bad id")
+
+
+def test_profile_gives_the_shared_layout_for_each_number_of_cameras():
+    rows = [*_rows(), _row("cat/one", "k-front", cams=("front",)), _row("dan/one", "k-front", cams=("front",)),
+            _row("cat/none", "k-none", cams=()), _row("dan/none", "k-none", cams=())]
+    p = robot.profile(rows, "so101_follower")
+    options = {o["cameras_n"]: o for o in p["record_like_by_camera_count"]}
+    assert sorted(options) == [1, 2]  # zero cameras is not a layout to record a visual policy with
+    assert options[1]["camera_text"] == "front 480x640x3" and options[1]["joins_owners"] == 2
+    assert options[2]["copy_features_from"] == "ann/x" and options[2]["joins_owners"] == 3
+    text = robot.render_text(p)
+    assert "By number of cameras (same rule):" in text and "1 cam: front 480x640x3 at 30 fps" in text
+
+
+def test_diff_names_the_verdict_and_flags_same_counts_as_a_possible_copy():
+    a, b = _row("ann/x", "k-fw"), _row("bob/y", "k-fw")
+    res = diff.diff(a, b)
+    assert res["verdict"] == diff.MERGEABLE and res["possible_duplicate"] is True
+    text = diff.render_text(res)
+    assert "MERGEABLE: lerobot can merge them as they are." in text and "[dup?]" in text
+    other = diff.diff(a, _row("bob/y", "k-fw", ep=12))
+    assert other["possible_duplicate"] is False and "[dup?]" not in diff.render_text(other)
+
+
+def test_diff_counts_read_one_episode_in_the_singular():
+    text = diff.render_text(diff.diff(_row("ann/x", "k-fw", ep=1), _row("bob/y", "k-fw", ep=12)))
+    assert "1 episode, " in text and "1 episodes" not in text and "12 episodes, " in text

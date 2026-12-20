@@ -87,7 +87,7 @@ def fetch_target(hub: harvest.Hub, repo_id: str) -> dict[str, Any]:
     if response is None or response.status_code != 200:
         raise PartnersError(_hub_error(repo_id, response))
     try:
-        info = json.loads(harvest._body(response).decode("utf-8"))
+        info = harvest.loads(harvest._body(response))
     except (ValueError, UnicodeDecodeError) as exc:
         raise PartnersError(f"{repo_id}: {INFO_PATH} is not valid JSON ({type(exc).__name__})") from exc
     try:
@@ -264,6 +264,9 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
             "identical_copies": sum(1 for p in partners if p["identical_to"]),
             "episodes": sum(int(g["episodes"] or 0) for g in group),
             "frames": sum(int(g["frames"] or 0) for g in group),
+            "possible_duplicates": sum(1 for g in group if g.get("possible_duplicate_of")),
+            "episodes_without_possible_duplicates": sum(int(g["episodes"] or 0) for g in group
+                                                        if not g.get("possible_duplicate_of")),
             "near_misses": len(near),
             "excluded_v2": len(old),
         },
@@ -276,23 +279,26 @@ def find_partners(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]
 
 
 def _flag_duplicates(target: Mapping[str, Any], partners: list[dict[str, Any]]) -> None:
-    """Mark a partner whose episode count, frame count and task list equal the target's or a higher-ranked
-    partner's. With the same merge key that suggests a re-upload of the same data. A hint, not a check:
-    the data files are not compared, so the partner stays in the recipe.
+    """Mark a partner whose episode and frame counts equal the target's or a higher-ranked partner's, and
+    whose task list does too when both are known (Hub-scan rows carry no task list). With the same merge key
+    that suggests a re-upload of the same data. A hint, not a check: the data files are not compared, so the
+    partner stays in the recipe; the totals also say what is left without these.
     """
-    def sig(episodes: Any, frames: Any, tasks: tuple) -> tuple | None:
-        ok = isinstance(episodes, int) and isinstance(frames, int) and episodes > 0 and frames > 0 and tasks
-        return (episodes, frames, tasks) if ok else None
+    def counts(episodes: Any, frames: Any) -> tuple | None:
+        ok = isinstance(episodes, int) and isinstance(frames, int) and episodes > 0 and frames > 0
+        return (episodes, frames) if ok else None
 
-    seen: dict[tuple, str] = {}
-    first = sig(target.get("total_episodes"), target.get("total_frames"), tuple(target.get("tasks") or ()))
+    seen: dict[tuple, list[tuple[tuple, str]]] = {}
+    first = counts(target.get("total_episodes"), target.get("total_frames"))
     if first:
-        seen[first] = str(target.get("repo_id"))
+        seen[first] = [(tuple(target.get("tasks") or ()), str(target.get("repo_id")))]
     for p in partners:
-        key = sig(p.get("episodes"), p.get("frames"), p.pop("_tasks", ()))
-        p["possible_duplicate_of"] = seen.get(key) if key else None
-        if key and key not in seen:
-            seen[key] = p["repo_id"]
+        tasks, key = tuple(p.pop("_tasks", ()) or ()), counts(p.get("episodes"), p.get("frames"))
+        earlier = seen.get(key, []) if key else []
+        twin = next((repo for t, repo in earlier if not t or not tasks or t == tasks), None)
+        p["possible_duplicate_of"] = twin
+        if key and twin is None:
+            seen.setdefault(key, []).append((tasks, p["repo_id"]))
 
 
 def _mark_identical(target: Mapping[str, Any], partners: list[dict[str, Any]],
@@ -326,11 +332,12 @@ def _notes(target: Mapping[str, Any], partners: Sequence[Mapping[str, Any]]) -> 
     if any(p["eval_like"] for p in partners):
         notes.append(f"[eval?]: the repo name {mix.EVAL_DETAIL}; left out of the recipe.")
     if any(p.get("identical_to") for p in partners):
-        notes.append("[copy]: byte-identical data files to another dataset in the group (Hub file hashes, "
+        notes.append("[copy]: the same data-file hashes as another dataset in the group (Hub file hashes, "
                      "data/duplicates.json); left out of the recipe and the totals.")
     if any(p.get("possible_duplicate_of") for p in partners):
-        notes.append("[dup?]: same merge key, episodes, frames and tasks as another dataset in the group; it may "
-                     "be the same data uploaded twice (data files not compared). Check before merging both.")
+        notes.append("[dup?]: same merge key, episode and frame counts (and tasks, when both are known) as another "
+                     "dataset in the group; it may be the same data uploaded twice (data files not compared). "
+                     "Check before merging both.")
     return notes
 
 
@@ -360,6 +367,10 @@ def _plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
+def _word(n: Any, word: str) -> str:
+    return word if n == 1 else word + "s"
+
+
 def _target_lines(result: Mapping[str, Any]) -> list[str]:
     t = result["target"]
     where = "census record"
@@ -371,7 +382,8 @@ def _target_lines(result: Mapping[str, Any]) -> list[str]:
     return [f"Target: {t['repo_id']}  ({where})",
             (f"  robot_type {t['robot_type']} · fps {t['fps']} · codebase {t['codebase_version']} · "
              f"merge key {t['merge_key']} · {_plural(len(t['cameras']), 'camera')}"),
-            (f"  {_num(t['episodes'])} episodes · {_num(t['frames'])} frames · "
+            (f"  {_num(t['episodes'])} {_word(t['episodes'], 'episode')} · {_num(t['frames'])} "
+             f"{_word(t['frames'], 'frame')} · "
              f"downloads {_num(t['downloads'])}"),
             _searched_line(result)]
 
@@ -428,8 +440,14 @@ def _totals_line(result: Mapping[str, Any]) -> str:
     tot = result["totals"]
     copies = int(tot.get("identical_copies") or 0)
     less = f", less {copies} identical {'copy' if copies == 1 else 'copies'}" if copies else ""
-    return (f"Totals: target + {_plural(tot['partners'], 'partner')}{less} = "
+    line = (f"Totals: target + {_plural(tot['partners'], 'partner')}{less} = "
             f"{tot['datasets_in_group']} datasets, {_num(tot['episodes'])} episodes, {_num(tot['frames'])} frames.")
+    dups = int(tot.get("possible_duplicates") or 0)
+    if dups:
+        line += (f"\n  Without the {dups} [dup?] {'dataset' if dups == 1 else 'datasets'}: "
+                 f"{_plural(tot['datasets_in_group'] - dups, 'dataset')}, "
+                 f"{_num(tot.get('episodes_without_possible_duplicates'))} episodes.")
+    return line
 
 
 def render_text(result: Mapping[str, Any]) -> str:

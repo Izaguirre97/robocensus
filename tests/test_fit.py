@@ -328,3 +328,34 @@ def test_cli_fit_json(data_dir, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["verdict"] == "ready_with_renames" and out["policy_performance"] == "not measured"
     assert cli.main(["fit", ACT, "--offline", "--data-dir", str(data_dir)]) == 1
+
+
+def test_fit_against_a_robot_uses_the_shared_layout_with_as_many_cameras_as_the_policy(monkeypatch):
+    calls = []
+    real = fit.robot_target
+
+    def spy(robot_type, data_dir, cameras_n=None):
+        calls.append(cameras_n)
+        return real(robot_type, data_dir, cameras_n)
+
+    monkeypatch.setattr(fit, "robot_target", spy)
+    try:
+        fit.run_fit("lerobot/smolvla_base", robot_type="so101_follower", offline=True)
+    except fit.FitError:
+        pass  # this test only checks what the target was asked for
+    assert calls and calls[-1] == 3  # smolvla_base reads 3 cameras
+
+
+def test_a_missing_camera_before_a_filled_slot_warns_about_the_reported_silent_shift():
+    spec = fitspec.spec_from_row(model_row("lerobot/pi05_base", "pi05_base", train=False))
+    wrist_only = ds_row(ACT_DATA, "so101_cube_red", cameras={"observation.images.wrist": [480, 640, 3]})
+    result = fit.check(spec, wrist_only)
+    shift = next(r for r in result["reasons"] if r["code"] == "camera_slot_shift")
+    assert shift["level"] == fitcheck.WARNING and "#5118" in shift["text"]
+    assert "base_0_rgb" in shift["fix"]
+    # only the empty slot before a filled one is named; the empty last slot is not
+    assert "empty slot base_0_rgb comes before filled slot left_wrist_0_rgb" in shift["text"]
+    assert "right_wrist" not in shift["text"]
+    # the missing camera is the last slot: nothing to warn about
+    assert "camera_slot_shift" not in codes(fit.check(spec, ds_row(ACT_DATA, "so101_cube_red")))
+    assert "camera_slot_shift" not in codes(fit.check(act_spec(), wrist_only))  # ACT blocks instead

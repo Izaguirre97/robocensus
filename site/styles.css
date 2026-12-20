@@ -56,6 +56,9 @@ code { font-size: .88em; background: rgba(11, 27, 43, .06); padding: 0 .3em; bor
 .eyebrow::before { content: ""; display: inline-block; width: 18px; height: 8px; background: var(--accent); margin-right: .6rem; vertical-align: middle; }
 h1 { font-size: var(--step-hero); line-height: 1.04; letter-spacing: -.03em; margin: 0 0 1rem; font-weight: 800; max-width: 14ch; }
 .lede { font-size: 1.08rem; max-width: 60ch; margin: 0 0 1.2rem; }
+.hero-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem 1rem; align-items: baseline; max-width: 60ch; margin: 0 0 1.2rem; padding: .7rem 0 .7rem 1rem; border-left: 4px solid var(--accent); }
+.hero-num { font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.6rem); font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hero-src { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); overflow-wrap: anywhere; }
 .pillars { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 0; }
 .pillars li { font: 600 .82rem var(--mono); border: 1.5px solid var(--ink); padding: .3rem .7rem; border-radius: 999px; }
 .census { margin: 0; background: var(--ink); border-radius: var(--radius-m); padding: 1.2rem; box-shadow: 0 18px 40px -24px rgba(11, 27, 43, .6); }
@@ -76,6 +79,8 @@ h1 { font-size: var(--step-hero); line-height: 1.04; letter-spacing: -.03em; mar
 .headline dt { font-size: .82rem; color: var(--muted); order: 2; }
 .headline dd { margin: 0; font: 700 clamp(1.5rem, 1rem + 1.6vw, 2.3rem)/1.1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .headline dd.nm { font-size: 1rem; font-weight: 500; color: var(--muted); padding-top: .6rem; }
+.h-scope { display: block; margin-top: .35rem; font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
+.scope-note { margin: 0 0 1rem; padding: .55rem .9rem; font-size: .9rem; max-width: 95ch; background: var(--bg); border-left: 4px solid var(--ink); border-radius: var(--radius-s); }
 
 /* panels */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding-top: 1.5rem; padding-bottom: 1.5rem; margin-bottom: 2.5rem; }
@@ -146,6 +151,7 @@ button { font: inherit; min-height: 44px; padding: .5rem 1rem; border-radius: va
 .t-card .t-big.nm { font-size: 1rem; font-weight: 500; color: var(--muted); }
 .t-card p { margin: .3rem 0 0; font-size: .86rem; }
 .t-card ul { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .86rem; }
+.t-card .t-src { font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
 .foot { padding-bottom: 3rem; font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
 
 /* views: Datasets / Robots / Models tabs (WAI-ARIA tabs) */
@@ -238,11 +244,19 @@ button { font: inherit; min-height: 44px; padding: .5rem 1rem; border-radius: va
 .r-partners{display:inline-block;margin-top:.25rem;font-size:.85rem;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .r-partners:hover,.r-partners:focus-visible{color:var(--text)}
 
+/* phones: the masthead scrolls away instead of covering ~18 % of the screen, and its nav stays on one row
+   (it scrolls sideways if it ever gets wider than the screen) */
+@media (max-width: 640px) {
+  .masthead { position: static; }
+  html { scroll-padding-top: 0; }
+  .masthead nav { flex-wrap: nowrap; overflow-x: auto; gap: .85rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .masthead nav a { white-space: nowrap; font-size: .9rem; }
+}
+
 @media (max-width: 600px) {
   .views [role="tab"] { padding: .5rem .75rem; }
   .rb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rb-rec-list, .rb-facts { grid-template-columns: 1fr; gap: .1rem; }
   .rb-rec-list dd, .rb-facts dd { margin-bottom: .35rem; }
   .bars li { grid-template-columns: minmax(4rem, 6rem) minmax(0, 1fr) auto; gap: .45rem; }
-  html { scroll-padding-top: 130px; }
 }

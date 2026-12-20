@@ -600,6 +600,14 @@ def _body(response: httpx.Response) -> bytes:
     return data
 
 
+def loads(data: bytes | str) -> Any:
+    """json.loads for Hub bytes; JSON nested too deeply (a RecursionError) is a ValueError like other bad JSON."""
+    try:
+        return json.loads(data.decode("utf-8") if isinstance(data, bytes) else data)
+    except RecursionError as exc:
+        raise ValueError("JSON nested too deeply") from exc
+
+
 def _read_readme(hub: Hub, repo: str, rev: str, out: dict[str, Any]) -> None:
     response = hub.resolve(repo, "README.md", rev)
     if response is None or response.status_code != 200:
@@ -655,7 +663,7 @@ def fetch_facts(hub: Hub, repo: str, revision: str | None = None) -> dict[str, A
             _read_readme(hub, repo, rev, out)
         return out
     try:
-        info = json.loads(_body(response).decode("utf-8"))
+        info = loads(_body(response))
         parsed = parse_info(info)
     except (ValueError, UnicodeDecodeError) as exc:
         out["error"] = f"meta/info.json: malformed ({type(exc).__name__})"
@@ -752,7 +760,7 @@ def _refresh_one(hub: Hub, fact: dict[str, Any]) -> dict[str, Any] | None:
     if response is None or response.status_code != 200:
         return None
     try:
-        features = json.loads(_body(response).decode("utf-8")).get("features")
+        features = loads(_body(response)).get("features")
     except (ValueError, UnicodeDecodeError, AttributeError):
         return None
     if not isinstance(features, dict):

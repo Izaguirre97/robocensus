@@ -12,6 +12,9 @@
   var PAGE = 12;
   var LEROBOT = "0.7.1";
   var state = { data: null, shown: PAGE, open: {}, pending: null };
+  var robotsDone = null;
+  /* resolves once the view has filled its tab count: deep links wait for it (the tab row can change height) */
+  RC.robotsLoaded = new Promise(function (resolve) { robotsDone = resolve; });
 
   function $(id) { return document.getElementById(id); }
   function pct(v) { return isNum(v) ? v.toFixed(1) + " %" : NM; }
@@ -30,8 +33,8 @@
     if (!s.rows) {
       return "Source: " + NM + " (no Hub scan rows and no slice facts in data/). Run `robocensus hub scan`, then `robocensus site build`.";
     }
-    var read = fmtInt(s.rows) + (isNum(s.listed) ? " of " + fmtInt(s.listed) + " listed datasets read (" + pct(s.coverage_pct) + ")"
-      : " datasets read");
+    var read = fmtInt(s.rows) + (isNum(s.listed) ? " of " + fmtInt(s.listed) + " listed datasets scanned (" + pct(s.coverage_pct) + ")"
+      : " datasets scanned");
     var parts = ["Source: " + filesText(s), read];
     if (isNum(s.downloads_covered_pct)) { parts.push(pct(s.downloads_covered_pct) + " of all downloads"); }
     parts.push(s.complete ? "complete Hub scan" :
@@ -232,7 +235,8 @@
     if (node) {
       var btn = node.querySelector(".rb-toggle");
       if (btn.focus) { btn.focus({ preventScroll: true }); }
-      if (node.scrollIntoView) { node.scrollIntoView(); }
+      /* after the Models tab count is in: on a phone it can wrap the tab row above this card */
+      Promise.resolve(RC.modelsLoaded).then(function () { if (node.scrollIntoView) { node.scrollIntoView(); } });
     }
   }
 
@@ -241,6 +245,7 @@
     $("robots-source").textContent = payload ? sourceLine(payload) : "Source: data/robots.min.json is " + NM + ". Run `robocensus site build`.";
     $("tab-robots-n").textContent = fmtInt(state.data.robots.length);
     render();
+    robotsDone();
     if (state.pending) { var name = state.pending; state.pending = null; open(name); }
   }
 

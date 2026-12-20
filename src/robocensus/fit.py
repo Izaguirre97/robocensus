@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
@@ -34,11 +35,13 @@ HEADLINES = {READY: "the interface matches as is",
              INCOMPATIBLE: "the interface does not match"}
 SCRATCH_POLICIES = ("act",)
 RULE_ROBOT = "robocensus robot: record_like group"
+RULE_ROBOT_CAMS = "robocensus robot: the layout most owners share among {n}-camera datasets"
 RULE_GROUP = "largest merge group: same robot_type, fps and features_merge_key, most owners"
 POLICY_CHOICES = (*fitspec.BASES, *SCRATCH_POLICIES)
 LEVEL_TAGS = {fitcheck.BLOCKING: "BLOCK", fitcheck.ADAPTS: "TUNE", fitcheck.RENAME: "RENAME",
               fitcheck.WARNING: "WARN", fitcheck.INFO: "INFO"}
 SCRATCH_SRC = "policies/act/configuration_act.py:164-166"
+SAFE_POLICY_TYPE = re.compile(r"^[a-z0-9_]{1,40}$")  # printed inside a shell command
 
 
 # --------------------------------------------------------------------------- one comparison (pure)
@@ -68,8 +71,15 @@ def _fix_only_by_scratch(reasons: Sequence[fitcheck.Reason]) -> bool:
 
 def commands(spec: ModelSpec, ds_repo: str | None, result: str, rename_map: Mapping[str, str], empty: int,
              reasons: Sequence[fitcheck.Reason]) -> list[str]:
-    """lerobot 0.7.1 commands: fine-tune from the checkpoint, or train from scratch when it cannot fit."""
-    if not ds_repo:
+    """lerobot 0.7.1 commands: fine-tune from the checkpoint, or train from scratch when it cannot fit.
+
+    Every value pasted into a command comes from Hub data, so a value that is not a plain token gives no command.
+    """
+    if not ds_repo or not harvest.REPO_ID.match(ds_repo):
+        return []
+    if spec.policy_type is not None and not SAFE_POLICY_TYPE.match(spec.policy_type):
+        return []
+    if result != INCOMPATIBLE and not harvest.REPO_ID.match(spec.repo_id or ""):
         return []
     name = ds_repo.split("/", 1)[1]
     if result == INCOMPATIBLE:
@@ -144,7 +154,7 @@ def _largest_group(rows: Sequence[Mapping[str, Any]], robot: str) -> dict[str, A
             "feature_hashes": top.get("feature_hashes")}
 
 
-def robot_target(robot_type: str, data_dir: Path) -> tuple[dict[str, Any], str]:
+def robot_target(robot_type: str, data_dir: Path, cameras_n: int | None = None) -> tuple[dict[str, Any], str]:
     """A dataset-like row for the most common configuration of `robot_type` (robocensus robot's record_like group)."""
     rows, source = fitspec.dataset_rows(data_dir)
     names = Counter(r["robot_type"] for r in rows if r.get("loads_meta") and isinstance(r.get("robot_type"), str))
@@ -153,7 +163,9 @@ def robot_target(robot_type: str, data_dir: Path) -> tuple[dict[str, Any], str]:
         raise FitError(f"no dataset in {source} declares robot_type {robot_type!r}")
     robot = max(match, key=lambda n: names[n])
     try:
-        group, rule = importlib.import_module("robocensus.robot").profile(rows, robot, (), source)["record_like"], RULE_ROBOT
+        prof = importlib.import_module("robocensus.robot").profile(rows, robot, (), source)
+        same_n = [o for o in prof.get("record_like_by_camera_count") or [] if o["cameras_n"] == cameras_n]
+        group, rule = (same_n[0], RULE_ROBOT_CAMS.format(n=cameras_n)) if same_n else (prof["record_like"], RULE_ROBOT)
     except ModuleNotFoundError:
         group = None
     if not group:
@@ -202,16 +214,19 @@ def run_fit(model_id: str | None, *, dataset_id: str | None = None, robot_type: 
     if dataset_id is not None:
         ds, dsource = fitspec.load_dataset(partners.check_repo_id(dataset_id), data_dir, offline, hub)
         kind = "dataset"
-    else:
+    elif policy in SCRATCH_POLICIES:
         ds, dsource = robot_target(str(robot_type), data_dir)
         kind = "robot"
-    target = _target_summary(ds, dsource, kind)
     if policy in SCRATCH_POLICIES:
-        return envelope({"repo_id": None, "policy_type": policy, "from_scratch": True}, target,
-                        check_scratch(policy, ds, kind))
+        return envelope({"repo_id": None, "policy_type": policy, "from_scratch": True},
+                        _target_summary(ds, dsource, kind), check_scratch(policy, ds, kind))
     model_id = fitspec.BASES[policy] if policy else partners.check_repo_id(str(model_id))
     row, extras, msource = fitspec.load_model(model_id, data_dir, offline, hub)
     spec = fitspec.spec_from_row(row, extras)
+    if dataset_id is None:  # compare with the shared layout that has as many cameras as the policy reads
+        ds, dsource = robot_target(str(robot_type), data_dir, cameras_n=len(spec.cameras) or None)
+        kind = "robot"
+    target = _target_summary(ds, dsource, kind)
     trained = training_row(spec, data_dir, offline, hub)
     labels = fitspec.find_row(fitspec.census_records(data_dir), dataset_id) if dataset_id else None
     body = check(spec, ds, trained=trained, labels=labels, target_kind=kind)
@@ -241,7 +256,9 @@ def _model_line(m: Mapping[str, Any] | None) -> str:
 
 def _target_line(t: Mapping[str, Any]) -> str:
     what = "dataset " if t["kind"] == "dataset" else "robot   "
-    group = (f" · most common setup: {t['group_datasets']} datasets, e.g. {t['example']}"
+    n_cams = len(t.get("cameras") or {})
+    which = f"most common {n_cams}-camera setup" if "-camera datasets" in str(t.get("group_rule")) else "most common setup"
+    group = (f" · {which}: {t['group_datasets']} datasets, e.g. {t['example']}"
              if t["kind"] == "robot" else f" · {t.get('codebase_version')}")
     return (f"  {what}{t.get('robot_type')} · {t.get('fps')} fps · cameras {_cams(t['cameras'])} · state "
             f"{t.get('state_dim')} · action {t.get('action_dim')}{group}  ({t['source']})")
@@ -297,7 +314,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
                        description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                        epilog=__doc__.split("\n\n", 1)[1])
     p.add_argument("repos", nargs="*", metavar="REPO", help="<model> <dataset>, or <dataset> with --policy")
-    p.add_argument("--robot", default=None, help="robot_type instead of a dataset (most common setup on the Hub)")
+    p.add_argument("--robot", default=None, help="robot_type instead of a dataset (the setup most owners share, with as many cameras as the policy)")
     p.add_argument("--policy", choices=POLICY_CHOICES, default=None,
                    help="check against a base checkpoint (smolvla, pi05, pi0) or ACT from scratch")
     p.add_argument("--offline", action="store_true", help="never read the Hub; committed rows only")

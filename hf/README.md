@@ -24,7 +24,7 @@ configs:
 # RoboCensus
 
 **The open census of robot data.**
-RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent and checked by code; a seeded human audit is in progress.
+RoboCensus is a machine-readable census of LeRobot datasets on the Hugging Face Hub. Each row describes one dataset: whether its metadata loads, which robot and cameras it declares, how many episodes and frames it has, whether it ships a stats file, its task text, its declared license, and a merge key that says which other datasets lerobot 0.7.1 can merge it with. Semantic labels (task status, canonical task, skill, camera roles) are proposed by an agent and checked by code; no human audit was done.
 
 This table has 4,000 rows and 36 columns in one file, `data/census.parquet`. It holds metadata only: no video, no episodes, no robot data.
 
@@ -43,7 +43,7 @@ A second config, `hub`, holds the whole Hub: one row per LeRobot dataset listed 
 1. **Listing, public Hub API.** Every dataset tagged `LeRobot` was listed without a token: 90,884 datasets on 2026-12-20T12:30:07Z.
 2. **Facts, decided by code.** For each dataset in the census, code read `meta/info.json`, the tasks file, the README and whether a stats file exists, at the commit stored in `revision`. Robot type, fps, cameras, dimensions, episodes, frames, the declared license and `features_merge_key` come from those files. No language model touches these columns.
 3. **Labels, proposed by an agent and checked by a validator.** A Fireworks Nexus coding agent (`nexus claude` with the Auto router) reads batches of 10 datasets and proposes the semantic fields only: `task_canonical`, `task_status`, `skill`, `objects`, `camera_roles`. The agent abstains with `uninformative` when the text cannot support a label. A validator rejects any field that contradicts the facts (a camera key that is not in `info.json`, an embodiment that differs from `robot_type`, a value outside the vocabulary, a task label with no text behind it) and records the field name in `rejected_fields`. 3,658 of 4,000 records have agent-proposed labels (multi 397, uninformative 341, usable 2,920); the label columns are null in the other 342.
-4. **Seeded human audit.** A human judges a seeded random sample of labeled records as correct, wrong or can't tell. Audit results: not measured yet (no audit file in this export).
+4. **Human audit.** Not done. The seeded sample is in the RoboCensus repository, so anyone can run one. Two agent audits (not human) of the same sample are in the repository; they disagree with each other (see Limitations). Label accuracy against a human: not measured.
 
 Two checks against lerobot itself:
 
@@ -56,7 +56,7 @@ Two checks against lerobot itself:
 |---|---|---|---|---|
 | `repo_id` | string | code | 4,000 | Hugging Face dataset id, `owner/name`. |
 | `revision` | string | code | 4,000 | Git commit of the dataset repo the facts were read from. |
-| `stratum` | string | slice | 4,000 | How the dataset entered the census: `org`, `top`, `family` or `random`. Only `random` rows are a uniform sample of the Hub. |
+| `stratum` | string | slice | 4,000 | How the dataset entered the census: `org`, `top`, `family` or `random`. `random` rows are a uniform sample of the datasets outside the other strata. |
 | `loads_meta` | bool | code | 4,000 | `meta/info.json` was readable. |
 | `error` | string | code | 429 | Why a file could not be read (gated, missing, malformed), else null. |
 | `codebase_version` | string | code | 3,658 | LeRobot format version from `meta/info.json`. |
@@ -104,7 +104,7 @@ This is a stratified slice of 4,000 of the 90,884 LeRobot datasets listed on the
 | `family` | SO-100, SO-101, Koch and LeKiwi datasets by downloads, until the slice reaches 3,000 | 1,868 |
 | `random` | a seeded uniform sample (seed 42) of the 87,884 datasets outside the other strata | 1,000 |
 
-The `family` stratum matches the regular expression `so[-_ ]?10[01]|koch|lekiwi` on the repo id and tags. Read outcomes: gated_or_private: 269, info_json_missing: 73, ok: 3,658. Rows that could not be read keep their `error` and have null facts.
+The `family` stratum matches the regular expression `so[-_ ]?10[01]|koch|lekiwi` on the repo id, tags or `robot_type`. Read outcomes: gated_or_private: 269, info_json_missing: 73, ok: 3,658. Rows that could not be read keep their `error` and have null facts.
 
 **Hub-wide estimates.** The `org`, `top` and `family` strata are counted exactly; the rest of the Hub is estimated from the `random` stratum, with a 95 % Wilson interval on the sample share.
 
@@ -117,17 +117,17 @@ The `family` stratum matches the regular expression `so[-_ ]?10[01]|koch|lekiwi`
 | `robot_type` declared | 93.9 % | 92.3–95.1 % |
 | license declared | 97.1 % | 96.0–97.9 % |
 
-A task string is usable when it has at least two words (`pick_cube` counts as two) and is not a placeholder such as `test` or `task desc`, and has letters (a code rule, not an agent label; full text in `state.json`, `tasks.rule`). The raw rows over-represent popular and SO-100/SO-101 datasets: for Hub-wide shares, use the estimates above or the `random` rows only.
+Measured later over the whole Hub (the `hub` config): `meta/info.json` was readable for 88,584 of 90,884 listed datasets. The other rows of the table stay estimates from the slice. A task string is usable when it has at least two words (`pick_cube` counts as two) and is not a placeholder such as `test` or `task desc`, and has letters (a code rule, not an agent label; full text in `state.json`, `tasks.rule`). The raw rows over-represent popular and SO-100/SO-101 datasets. The `random` rows are a uniform sample of the 87,884 datasets outside the other strata, not of the whole Hub; for Hub-wide shares, use the estimates above.
 
 ## Limitations
 
 - **A slice, not the Hub.** 4,000 of 90,884 listed datasets, chosen by the strata above.
 - **A snapshot.** Facts were read on 2026-12-20T12:30:07Z at the commit in `revision`. Datasets change after that.
-- **Empty columns.** Every column outside the agent labels has values.
+- **Empty columns.** Facts are null for the 342 rows whose `meta/info.json` could not be read (see `error`). `robot_type`, the dimensions, `joint_names` and `license_declared` are also null wherever the dataset does not declare them. `filled` in the column table counts the values.
 - **Metadata only.** No video and no data files were read, so image content, action quality and episode quality are not measured.
 - **The merge key mirrors lerobot's check; it is not lerobot itself.** It was compared with lerobot on 3,160 pairs, and larger merges were not run. lerobot 0.7.1 reads codebase v3.x only, so v2.x datasets must be converted first.
 - **Licenses are as declared by the dataset authors.** RoboCensus does not check them.
-- **Labels.** 3,658 of 4,000 records have agent-proposed labels (multi 397, uninformative 341, usable 2,920); the label columns are null in the other 342. Agent labels can be wrong; the audit above says how often.
+- **Labels.** 3,658 of 4,000 records have agent-proposed labels (multi 397, uninformative 341, usable 2,920); the label columns are null in the other 342. Two agent audits (not human) of the same seeded sample disagree with each other: task label right 85.0 % vs 100.0 %, Cohen's kappa 0.159. No human audit was done, so label accuracy is not measured. Agent labels can be wrong.
 - **Author text.** `tasks` keeps at most 20 strings per dataset (`n_tasks` has the full count). `card_excerpt` is the first 1,500 characters of the README, without HTML comments.
 - **No training claim.** Whether a mix of these datasets improves a policy is not measured.
 

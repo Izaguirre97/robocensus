@@ -39,7 +39,7 @@ def rec(repo_id: str, data: dict | None = None, **over) -> dict:
     parsed = harvest.parse_info(data or info())
     parsed.pop("total_tasks")
     return {"repo_id": repo_id, "loads_meta": True, "error": None, "downloads": None, "has_stats": True,
-            "tasks": ["pick the red cube"], "n_tasks": 1, **parsed, **over}
+            "tasks": [f"pick the red cube ({repo_id})"], "n_tasks": 1, **parsed, **over}
 
 
 def census() -> list[dict]:
@@ -325,3 +325,28 @@ def test_ambiguity_note_says_when_a_camera_has_no_counterpart():
                                        "counterpart, and the key names do not say which is which")
     three = {"yours": ["a.x"], "group": ["g.1", "g.2", "g.3"]}
     assert "so 2 have no counterpart" in _ambiguity_note(three)
+
+
+def test_a_partner_with_the_same_counts_and_no_task_list_is_named_as_a_possible_copy():
+    target = rec("me/orig", info({"wrist": CAM, "top": CAM}))
+    reupload = rec("you/reupload", info({"wrist": CAM, "top": CAM}), tasks=None, n_tasks=None)
+    result = report(target, records=[target, reupload])
+    assert result["summary"] == "No fixes: merge-ready with 1 partner (1 is possibly a re-upload of the same data)."
+    assert "%281%20possible%20copy%29" in check.badge(result)
+    assert "[dup?]" in check.render_text(result)
+
+
+def test_check_searches_the_hub_scan_for_partners_and_says_so(tmp_path, capsys, monkeypatch):
+    from robocensus import hubscan, partners
+
+    target = rec("me/orig", info({"wrist": CAM, "top": CAM}), total_episodes=9)
+    records = tmp_path / "census.jsonl"
+    records.write_text(json.dumps(target) + "\n", encoding="utf-8")
+    scan = tmp_path / "hub-facts.jsonl.gz"
+    hubscan.write_rows(scan, [{**rec("far/away", info({"wrist": CAM, "top": CAM})), "loads_meta": True}])
+    monkeypatch.setattr(partners, "_make_hub", lambda: (_ for _ in ()).throw(AssertionError("no Hub")))
+    code = cli.main(["check", "me/orig", "--records", str(records), "--state", str(tmp_path / "none.json"),
+                     "--hub-facts", str(scan), "--offline"])
+    out = capsys.readouterr().out
+    assert code == 0 and "Exact partners today: 1" in out and "far/away" in out
+    assert "Merge partners searched in 2 datasets (1 census records and 1 more from the Hub scan)" in out

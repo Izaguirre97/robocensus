@@ -55,7 +55,9 @@
       var share100 = total ? 100 * it.n / total : 0;
       var fill = el("span", { cls: "bar-fill" });
       fill.style.width = Math.max(100 * it.n / max, 0.8).toFixed(2) + "%";
-      var text = fmtInt(it.n) + " " + unit + " · " + share100.toFixed(1) + " %";
+      /* a non-zero count never reads as 0.0 % */
+      var shareText = it.n > 0 && share100 < 0.05 ? "<0.1 %" : share100.toFixed(1) + " %";
+      var text = fmtInt(it.n) + " " + unit + " · " + shareText;
       return el("li", { title: label(it) + ": " + text + " of " + fmtInt(total) }, [
         el("span", { cls: "bar-label mono", text: label(it) }),
         el("span", { cls: "bar-track", "aria-hidden": "true" }, [fill]),
@@ -80,7 +82,7 @@
   function cameraBlock(data) {
     var items = (data.camera_count || []).map(function (p) { return { k: p[0], n: p[1] }; });
     return block("Cameras per model", items.length ? bars(items, function (it) { return it.k + (it.k === 1 ? " camera" : " cameras"); },
-      "models", "Models per camera count") : empty("Camera counts"), "camera_count", data);
+      "models", "Models per camera count") : empty("Camera counts"), "camera_counts", data);
   }
 
   function checkpointBlock(data) {
@@ -108,7 +110,7 @@
       }
       return el("li", {}, kids);
     })) : empty("Training datasets");
-    return block("Top training datasets", body, "top_training_datasets", data, "By number of models trained on each dataset.");
+    return block("Top training datasets", body, "top_train_datasets", data, "By number of models trained on each dataset.");
   }
 
   function measured(data) {
@@ -122,16 +124,21 @@
     ];
   }
 
+  /* resolves once the view has filled its tab count: deep links wait for it (the tab row can change height) */
+  var modelsDone = null;
+  RC.modelsLoaded = new Promise(function (resolve) { modelsDone = resolve; });
+
   function boot(data) {
     var host = $("models-body");
     RC.clear(host);
     if (!data || data.measured !== true) {
       host.appendChild(notMeasured(data));
       $("tab-models-n").textContent = "not measured";
-      return;
+    } else {
+      measured(data).forEach(function (n) { host.appendChild(n); });
+      $("tab-models-n").textContent = isNum(data.listed) ? fmtInt(data.listed) : "";
     }
-    measured(data).forEach(function (n) { host.appendChild(n); });
-    $("tab-models-n").textContent = isNum(data.listed) ? fmtInt(data.listed) : "";
+    modelsDone();
   }
 
   document.addEventListener("DOMContentLoaded", function () {

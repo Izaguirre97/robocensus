@@ -17,6 +17,7 @@ from typing import Any
 
 from robocensus import harvest, hubscan, mix
 
+MAX_CAMERA_OPTIONS = 4
 TOP = 5
 SKILLS_TOP = 8
 SOURCE_HUB = "every listed LeRobot dataset (data/hub/hub-facts.jsonl.gz)"
@@ -111,18 +112,31 @@ def _labels(labeled: Sequence[Mapping[str, Any]], robot: str) -> dict[str, Any]:
             "skills": dict(skills.most_common(SKILLS_TOP))}
 
 
-def recommendation(groups: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
-    """Record like the merge group with the most distinct owners (a shared convention, not one lab's
-    uploads), then the most datasets: a new dataset with identical features joins it."""
-    shared = [g for g in groups if g["datasets"] >= 2]
-    if not shared:
-        return None
-    g = min(shared, key=lambda g: (-g["owners"], -g["datasets"], -g["frames"], g["example"]))
+def _group_key(g: Mapping[str, Any]) -> tuple:
+    return (-g["owners"], -g["datasets"], -g["frames"], g["example"])
+
+
+def _record_like(g: Mapping[str, Any]) -> dict[str, Any]:
     return {"fps": g["fps"], "cameras": g["cameras"], "state_dim": g["state_dim"], "action_dim": g["action_dim"],
             "joins_datasets": g["datasets"], "joins_owners": g["owners"], "joins_episodes": g["episodes"],
             "copy_features_from": g["example"], "camera_text": _cams(g["cameras"]),
             "how": f"Copy `features` and `fps` from {g['example']}'s meta/info.json (identical names, dtypes, "
                    "shapes) and use the same robot_type"}
+
+
+def recommendation(groups: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """Record like the merge group with the most distinct owners (a shared convention, not one lab's
+    uploads), then the most datasets: a new dataset with identical features joins it."""
+    shared = [g for g in groups if g["datasets"] >= 2]
+    return _record_like(min(shared, key=_group_key)) if shared else None
+
+
+def by_camera_count(groups: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The same rule for each number of cameras, so a robot with one camera or with a wrist camera has its answer."""
+    shared = [g for g in groups if g["datasets"] >= 2]
+    counts = sorted({n for g in shared if (n := len(g["cameras"] or {})) > 0})  # 0 cameras: not a visual policy
+    return [{"cameras_n": n, **_record_like(min((g for g in shared if len(g["cameras"] or {}) == n), key=_group_key))}
+            for n in counts[:MAX_CAMERA_OPTIONS]]
 
 
 def profile(rows: Sequence[Mapping[str, Any]], robot: str, labeled: Sequence[Mapping[str, Any]] = (),
@@ -152,6 +166,7 @@ def profile(rows: Sequence[Mapping[str, Any]], robot: str, labeled: Sequence[Map
         "most_downloaded": [r["repo_id"] for r in sorted(mine, key=lambda r: -(r.get("downloads") or 0))[:TOP]],
         "labels": _labels(labeled, robot),
         "record_like": recommendation(groups),
+        "record_like_by_camera_count": by_camera_count(groups),
     }
 
 
@@ -195,9 +210,16 @@ def render_text(p: Mapping[str, Any]) -> str:
                      f"({after['episodes']:,} episodes).")
     rec = p["record_like"]
     if rec:
-        lines.append(f"Record to merge: fps {rec['fps']}, cameras {_cams(rec['cameras'])}, state {rec['state_dim']}, "
-                     f"action {rec['action_dim']} -> joins {rec['joins_datasets']} datasets from "
-                     f"{rec['joins_owners']} owners ({rec['joins_episodes']:,} episodes). {rec['how']}.")
+        lines.append(f"Record to merge (the layout most owners share): fps {rec['fps']}, cameras "
+                     f"{_cams(rec['cameras'])}, state {rec['state_dim']}, action {rec['action_dim']} -> joins "
+                     f"{rec['joins_datasets']} datasets from {rec['joins_owners']} owners "
+                     f"({rec['joins_episodes']:,} episodes). {rec['how']}.")
+        options = p.get("record_like_by_camera_count") or []
+        if len(options) > 1:
+            lines.append("  By number of cameras (same rule):")
+            lines += [f"    {o['cameras_n']} cam: {_cams(o['cameras'])} at {o['fps']} fps -> {o['joins_datasets']} "
+                      f"datasets, {o['joins_owners']} owners, {o['joins_episodes']:,} episodes; copy from "
+                      f"{o['copy_features_from']}" for o in options]
     lab = p["labels"]
     if lab["labeled"]:
         lines.append(f"Skills in the {lab['labeled']} labeled census datasets: {_counts(lab['skills'] or {})}")

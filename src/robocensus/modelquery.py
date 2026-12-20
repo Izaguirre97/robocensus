@@ -191,6 +191,7 @@ def lineage(model_id: str, *, data_dir: Path = Path("data"), offline: bool = Fal
     children = fine_tunes(model_id, models)
     return {"schema": SCHEMA_LINEAGE, "model": {**_hop(row["repo_id"], "root", row), "source": source},
             "chain": hops, "stopped": stopped, "fine_tunes_total": len(children),
+            "fine_tunes_by_via": dict(Counter(c["via"] for c in children).most_common()),
             "fine_tunes": children[: max(1, min(top, MAX_TOP))], "models_scanned": len(models),
             "scope": "Links as declared in config.json, train_config.json and model cards.",
             "policy_performance": "not measured"}
@@ -229,7 +230,9 @@ def render_lineage(result: Mapping[str, Any]) -> str:
         lines.append(f"  {'  ' * depth}↑ {hop['repo_id']} via {hop['via']}{where}")
     if result["stopped"]:
         lines.append(f"  chain ends: {result['stopped']}")
-    lines.append(f"Fine-tunes in the scan: {result['fine_tunes_total']}")
+    via = " · ".join(f"{k} {n:,}" for k, n in (result.get("fine_tunes_by_via") or {}).items())
+    lines.append(f"Fine-tunes among the {result['models_scanned']:,} listed models: {result['fine_tunes_total']:,}"
+                 + (f" (named by {via})" if via else ""))
     lines += [f"  ↓ {f['repo_id']} via {f['via']} · {f['downloads']:,} downloads" for f in result["fine_tunes"]]
     return "\n".join([*lines, result["scope"], fit.PERFORMANCE])
 

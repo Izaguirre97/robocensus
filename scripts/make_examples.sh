@@ -8,7 +8,7 @@ mkdir -p "$out"
 run() { uv run --quiet robocensus "$@" >/dev/null; }
 
 run robot so101_follower --json "$out/robot-so101_follower.json"
-run diff lerobot/svla_so101_pickplace dreamscale-labs/so101-pick-place --offline --json "$out/diff-mergeable.json"
+run diff lerobot/aloha_sim_transfer_cube_human Mar1988/aloha_sim_insertion_human --offline --json "$out/diff-mergeable.json"
 run models-for lerobot/svla_so101_pickplace --offline --top 10 --json "$out/models-for-svla_so101_pickplace.json"
 run lineage lerobot/smolvla_base --offline --json "$out/lineage-smolvla_base.json"
 run fit --policy smolvla lerobot/svla_so101_pickplace --offline --json "$out/fit-smolvla-svla_so101_pickplace.json"

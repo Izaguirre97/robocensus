@@ -75,6 +75,101 @@ def test_build_site_reads_audit_when_present(tmp_path):
     data = _build(tmp_path, audit_path=audit_path)
     assert data["trust"]["audit"]["task_label"]["raw_agreement"] == 0.9
     assert data["trust"]["audit"]["seed"] == 20261220
+    # no `human_auditor: true` in the file -> not shown as a human audit
+    assert data["trust"]["audit"]["human_auditor"] is False
+
+
+def _agent_audit(auditor: str, task: float, cams: float) -> dict:
+    return {"schema": "robocensus.audit/v1", "auditor": auditor, "human_auditor": False, "date": "2026-12-20",
+            "n_sampled": 60, "n_answered": 60, "seed": 20261220,
+            "fields": {"task_label": {"raw_agreement": task, "ci95": [0.7, 0.9], "n_decided": 60, "correct": 51},
+                       "camera_roles": {"raw_agreement": cams, "ci95": [0.8, 1.0], "n_decided": 59, "correct": 57},
+                       "task_status": {"kappa": {"applicable": True, "value": 0.779, "n": 60}}}}
+
+
+def _audit_data_dir(tmp_path: Path) -> Path:
+    d = tmp_path / "data"
+    for sub, auditor, task, cams in (("audit-agent", "agent (not a human)", 0.85, 0.966),
+                                     ("audit-agent-2", "agent 2 (not a human)", 1.0, 1.0)):
+        (d / sub).mkdir(parents=True)
+        (d / sub / "audit.json").write_text(json.dumps(_agent_audit(auditor, task, cams)))
+    (d / "audit-agent" / "compare.json").write_text(json.dumps({
+        "schema": "robocensus.audit_compare/v1", "seed": 20261220, "auditors": ["agent", "agent 2"],
+        "note": "agreement between two auditors on the same items; neither is ground truth",
+        "fields": {"task_label": {"same": 51, "n": 60, "raw_agreement": 0.85, "kappa": 0.159, "ci95": [0.74, 0.92],
+                                  "disagreements": [{"repo_id": "a/b", "a": "wrong", "b": "correct"}]},
+                   "camera_roles": {"same": 57, "n": 60, "raw_agreement": 0.95, "kappa": 0.0}}}))
+    return d
+
+
+def test_human_auditor_flag_passes_through_only_when_true(tmp_path):
+    human = tmp_path / "human.json"
+    human.write_text(json.dumps({**_agent_audit("human (builder)", 0.9, 0.9), "human_auditor": True}))
+    assert _build(tmp_path, audit_path=human)["trust"]["audit"]["human_auditor"] is True
+    agent = tmp_path / "agent.json"
+    agent.write_text(json.dumps(_agent_audit("agent (not a human)", 0.85, 0.966)))
+    assert _build(tmp_path, audit_path=agent)["trust"]["audit"]["human_auditor"] is False
+
+
+def test_trust_carries_both_agent_audits_and_their_agreement(tmp_path):
+    data = _build(tmp_path, data_dir=_audit_data_dir(tmp_path))
+    trust = data["trust"]
+    assert trust["audit"] is None                       # the human audit file does not exist: not done
+    agents = trust["agent_audits"]
+    assert [a["source"] for a in agents] == ["data/audit-agent/audit.json", "data/audit-agent-2/audit.json"]
+    assert all(a["human_auditor"] is False for a in agents)
+    assert agents[0]["task_label"] == {"raw_agreement": 0.85, "ci95": [0.7, 0.9], "n_decided": 60, "correct": 51}
+    assert agents[1]["camera_roles"]["raw_agreement"] == 1.0
+    agree = trust["agent_agreement"]
+    assert agree["source"] == "data/audit-agent/compare.json"
+    assert agree["task_label"] == {"same": 51, "n": 60, "raw_agreement": 0.85, "kappa": 0.159, "ci95": [0.74, 0.92]}
+    assert agree["camera_roles"]["same"] == 57 and "ground truth" in agree["note"]
+    assert "disagreements" not in json.dumps(agree)     # only the figures the page shows
+
+
+def test_trust_without_agent_audits(tmp_path):
+    trust = _build(tmp_path, data_dir=tmp_path / "no-data")["trust"]
+    assert trust["agent_audits"] == [] and trust["agent_agreement"] is None
+
+
+def _hub_json(complete: bool = True) -> dict:
+    return {"generated_at": "2026-12-20T15:14:25Z",
+            "scope": {"rows": 90884, "listed": 90884, "complete": complete},
+            "totals": {"listed": 90884, "info_read": {"n": 88584, "pct": 97.5},
+                       "lerobot_071_readable": {"n": 65794, "pct": 72.4},
+                       "merge_now": {"datasets": 65794, "with_partner": {"n": 61340, "pct": 93.2},
+                                     "with_partner_other_owner": {"n": 38446, "pct": 58.4}}}}
+
+
+def test_headline_prefers_hub_wide_figures_and_names_every_denominator(tmp_path):
+    hub = tmp_path / "hub.json"
+    hub.write_text(json.dumps(_hub_json()))
+    data = _build(tmp_path, hub_path=hub)
+    assert data["hub"] == {"source": "data/hub/hub.json", "generated": "2026-12-20T15:14:25Z", "complete": True,
+                           "listed": 90884, "info_read": {"n": 88584, "pct": 97.5},
+                           "readable": {"n": 65794, "pct": 72.4},
+                           "with_partner": {"n": 61340, "pct": 93.2, "of": 65794},
+                           "with_partner_other_owner": {"n": 38446, "pct": 58.4, "of": 65794}}
+    head = {h["label"]: h for h in data["headline"]}
+    loads = head["meta/info.json loads (88,584 of 90,884 listed)"]
+    assert loads["value"] == 97.5 and loads["scope"] == "Hub-wide" and loads["source"] == "data/hub/hub.json"
+    assert head["Have stats.json (of 7 in the slice whose metadata loads)"]["value"] == 100.0
+    assert head["Task text usable (of 7 labelled in the slice)"]["scope"] == "labeled slice of 8"
+    # every slice figure says it is the slice
+    for h in data["headline"]:
+        assert h["scope"] in ("Hub-wide", "labeled slice of 8"), h
+        assert h["source"].startswith("data/"), h
+
+
+def test_headline_without_hub_scan_uses_the_slice_and_says_so(tmp_path):
+    data = _build(tmp_path)
+    assert data["hub"] is None
+    head = {h["label"]: h for h in data["headline"]}
+    assert head["Metadata loads (of 8 in the labeled slice)"]["value"] == 87.5
+    partial = tmp_path / "hub.json"
+    partial.write_text(json.dumps(_hub_json(complete=False)))
+    labels = _build(tmp_path, hub_path=partial)["headline"]
+    assert any(h["scope"] == "Hub scan so far (partial)" for h in labels)
 
 
 def test_build_site_missing_optional_files(tmp_path):
@@ -127,8 +222,8 @@ def test_static_explorer_structure():
     for t, d in p.tags:
         if t in ("input", "select") and d.get("type") != "hidden":
             assert d.get("id") in labelled or d.get("aria-label"), d
-    # no external resources, no build step
-    assert not re.search(r'(src|href)="https?://(?!huggingface\.co)', html)
+    # no external resources, no build step (the canonical link names the page's own public URL)
+    assert not re.search(r'(src|href)="https?://(?!huggingface\.co)', re.sub(r'<link rel="canonical"[^>]*>', "", html))
     js = (SITE_DIR / "app.js").read_text()
     assert "data/census.min.json" in js and "brand.json" in js
     assert "not measured yet" in js
@@ -136,6 +231,48 @@ def test_static_explorer_structure():
     brand = json.loads((SITE_DIR / "brand.json").read_text())
     assert {"name", "tagline", "pitch", "hero", "colors", "fonts"} <= set(brand)
     assert brand["name"] == "RoboCensus"
+
+
+PAGE_URL = "https://izaguirre97.github.io/robocensus/"
+
+
+def test_explorer_meta_and_repo_link():
+    html = (SITE_DIR / "index.html").read_text()
+    p = _Collector()
+    p.feed(html)
+    assert ("link", {"rel": "canonical", "href": PAGE_URL}) in p.tags
+    assert ("meta", {"property": "og:url", "content": PAGE_URL}) in p.tags
+    brand_link = next(d for t, d in p.tags if t == "a" and d.get("class") == "brand")
+    assert "aria-label" not in brand_link          # the visible name "RoboCensus" is the accessible name
+    assert "repo-link" in p.ids
+    brand = json.loads((SITE_DIR / "brand.json").read_text())
+    assert brand["repo_url"] == "https://github.com/izaguirre97/robocensus"
+    assert "repo_url" in (SITE_DIR / "app.js").read_text()
+
+
+def test_explorer_labels_agent_audits_as_not_human():
+    js = (SITE_DIR / "app.js").read_text()
+    assert "Agent audit (not human)" in js and "(not human)" in js
+    assert "human_auditor === true" in js            # only a flagged audit is called human
+    assert "Human audit" in js and "not done" in js
+    assert "not scored yet" not in js
+    # "audited" appears only inside the guard that removes it from older brand texts
+    guard = re.search(r"\n  function honestyGuard\(.*?\n  \}\n", js, re.DOTALL)
+    assert guard and "audited" not in js.replace(guard.group(0), "").lower()
+    for name in ("index.html", "brand.json", "views.js", "models.js", "robots.js"):
+        assert "audited" not in (SITE_DIR / name).read_text().lower(), name
+
+
+def test_explorer_ignores_change_from_text_inputs_and_rescrolls_deep_links():
+    app = (SITE_DIR / "app.js").read_text()
+    views = (SITE_DIR / "views.js").read_text()
+    # H1: `change` from the search box would re-render the list between mousedown and click
+    assert "input[type=search],input[type=number],input[type=text]" in app
+    # M3: camera roles are part of the searched text
+    assert 'r.wrist ? "wrist camera"' in app and 'r.scene ? "scene camera"' in app
+    # H2 and M4: a hash naming an element scrolls there after the data renders; the bare URL is the Datasets view
+    assert "if (!name) { select(\"explore\"); return; }" in views
+    assert "if ($(name)) { scrollTo(name); }" in views
 
 
 def test_explorer_contrast_meets_wcag_aa():
@@ -475,6 +612,14 @@ def test_models_payload_keeps_top_n_and_accepts_list_forms():
     assert data["camera_count"] == [[1, 5], [2, 10]]
     assert data["scope"] == "library: lerobot · date: 2026-12-20"
     assert len(json.dumps(data)) < 20_000
+
+
+def test_models_policy_type_count_leaves_out_the_none_bucket_and_scope_gets_separators():
+    summary = {"totals": {"listed": 33748, "scope": "top 6000 of 33748 listed lerobot models (lerobot 0.7.1, 2026-12-20)",
+                          "policy_types": {"act": 2498, "smolvla": 1441, "(none)": 9}}}
+    data = site.build_models(summary)
+    assert data["policy_types_distinct"] == 2
+    assert data["scope"] == "top 6,000 of 33,748 listed lerobot models (lerobot 0.7.1, 2026-12-20)"
 
 
 # --- `robocensus site build` writes all three files, with relative sources only ---------------------

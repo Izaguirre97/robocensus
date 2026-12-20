@@ -22,6 +22,10 @@ MARKER_DETAIL = ("features differ only by the per-feature 'fps' that lerobot's v
                  "(data/conversion.json); lerobot 0.7.1 treats them as different")
 
 
+def _count(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
 def _side(r: Mapping[str, Any]) -> dict[str, Any]:
     return {k: r.get(k) for k in ("repo_id", "codebase_version", "robot_type", "fps", "total_episodes",
                                   "total_frames", "cameras", "state_dim", "action_dim", "features_merge_key")}
@@ -87,10 +91,17 @@ def diff(a: Mapping[str, Any], b: Mapping[str, Any]) -> dict[str, Any]:
             steps.append(f"rename {a['repo_id']}'s cameras on a local copy: robocensus fix plan {a['repo_id']} "
                          f"--target {b['repo_id']} ({renames})")
     return {"a": _side(a), "b": _side(b), "verdict": verdict, "blockers": blockers, "features": features,
-            "steps": steps}
+            "steps": steps, "possible_duplicate": _same_counts(a, b) and verdict == MERGEABLE}
+
+
+def _same_counts(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    counts = [(r.get("total_episodes"), r.get("total_frames")) for r in (a, b)]
+    return all(isinstance(x, int) and x > 0 for x in counts[0]) and counts[0] == counts[1]
 
 
 MAX_DETAILS_WHEN_BLOCKED = 2
+NOT_CHECKED = ("Not visible in meta/info.json, so not checked: stats dtypes and video time bases; both have been "
+               "reported to break merges whose features matched (lerobot issues #5733, #5576).")
 
 
 def render_text(res: Mapping[str, Any]) -> str:
@@ -98,13 +109,20 @@ def render_text(res: Mapping[str, Any]) -> str:
     lines = [f"{a['repo_id']}  vs  {b['repo_id']}"]
     for side in (a, b):
         cams = ", ".join(k.removeprefix("observation.images.") for k in sorted(side.get("cameras") or {}))
+        counts = (f" · {_count(side['total_episodes'], 'episode')}, {_count(side['total_frames'], 'frame')}"
+                  if isinstance(side.get("total_episodes"), int) and isinstance(side.get("total_frames"), int) else "")
         lines.append(f"  {side['repo_id']}: {side.get('codebase_version')} · {side.get('robot_type')} · "
                      f"fps {side.get('fps')} · state {side.get('state_dim')} · action {side.get('action_dim')} · "
-                     f"cameras {cams or 'none'}")
-    head = {MERGEABLE: "lerobot can merge them as they are.",
-            FIXABLE: "Not mergeable as they are; a metadata fix closes the gap.",
-            BLOCKED: "lerobot cannot merge them."}[res["verdict"]]
+                     f"cameras {cams or 'none'}{counts}")
+    head = {MERGEABLE: "MERGEABLE: lerobot can merge them as they are.",
+            FIXABLE: "FIXABLE: not mergeable as they are; a metadata fix closes the gap.",
+            BLOCKED: "BLOCKED: lerobot cannot merge them."}[res["verdict"]]
     lines.append(head)
+    if res["verdict"] == MERGEABLE:
+        lines.append(f"  {NOT_CHECKED}")
+    if res.get("possible_duplicate"):
+        lines.append("  [dup?] same episode and frame counts: possibly the same data uploaded twice (data files not "
+                     "compared); merging both would count it twice.")
     for x in res["blockers"]:
         lines.append(f"  - {x['what']}: {x['fix']}")
     f = res["features"]

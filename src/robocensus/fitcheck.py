@@ -1,6 +1,6 @@
 """Checkpoint ↔ dataset interface checks for `robocensus fit` (pure: a model spec and rows in, verdict out).
 
-Ported from CrashLab's `rpe fit` comparison, cut to what public metadata supports: cameras (missing, extra,
+Adapted from the builder's earlier interface-check prototype, cut to what public metadata supports: cameras (missing, extra,
 shape, renames), state and action dimensions, fps, robot type, base checkpoints that adapt at fine-tune
 (`empty_cameras`, padded dims). Each lerobot behaviour cited here was read in the lerobot 0.7.1 source.
 """
@@ -30,7 +30,11 @@ SRC_SKIPPED = "policies/smolvla/modeling_smolvla.py:385-430"
 SRC_MASKED = "policies/pi0/modeling_pi0.py:1009,1053; pi05/modeling_pi05.py:1370,1427"
 SRC_QUANTILES = "processor/normalize_processor.py:389-394; scripts/augment_dataset_quantile_stats.py"
 SAFE_KEY = re.compile(r"^[A-Za-z0-9_.\-/]+$")
-BASIS_SLOT = "base checkpoint slot: wrist cameras take wrist-named slots first"
+# Behaviours reported upstream (issues read on 2026-12-20), not read in the 0.7.1 source like the SRC_* above.
+SRC_SLOT_SHIFT = "lerobot issue #5118, open on 2026-12-20"
+SRC_KEEPS_INPUTS = "lerobot issue #4517"
+SLOT_SHIFT_TYPES = ("smolvla", "pi0", "pi05")
+BASIS_SLOT = "base checkpoint slot, filled in order: a wrist camera takes a wrist-named slot, scene cameras the others"
 BASIS_SLOT_ROLE = "base checkpoint slot, though its name says another camera role: check the view"
 BASIS_GUESS = "same format, and the key names say nothing more: confirm which view is which"
 
@@ -161,9 +165,36 @@ def camera_reasons(spec: ModelSpec, plan: CameraPlan) -> list[Reason]:
         out.append(Reason("camera_role", WARNING, f"{src} has the format of {dst}, but the key names say a "
                           f"{role_heuristic(src)} and a {role_heuristic(dst)} camera: no rename proposed"))
     out += _missing_reasons(spec, plan)
+    out += _slot_shift_reasons(spec, plan)
     if plan.unused:
-        out.append(Reason("camera_unused", INFO, f"the policy does not read {', '.join(plan.unused)}"))
+        out.append(Reason("camera_unused", INFO, f"the policy does not read {', '.join(plan.unused)}: fine-tuning "
+                          f"keeps the checkpoint's input features, so training ignores them without a warning "
+                          f"({SRC_KEEPS_INPUTS})"))
     return out
+
+
+def _slot_shift_reasons(spec: ModelSpec, plan: CameraPlan) -> list[Reason]:
+    """A missing camera before a filled one: the reported silent slot shift of SLOT_SHIFT_TYPES."""
+    if spec.policy_type not in SLOT_SHIFT_TYPES or not plan.missing:
+        return []
+    order, missing = list(spec.cameras), set(plan.missing)
+    first_gap = next((i for i, k in enumerate(order) if k in missing), None)
+    if first_gap is None or all(k in missing for k in order[first_gap:]):
+        return []
+    filled = [k for k in order if k not in missing]
+    last_filled = max(order.index(k) for k in filled)
+    gaps = ", ".join(_short(k) for k in order[:last_filled] if k in missing)
+    slots = ", ".join(_short(k) for k in order[: len(filled)])
+    return [Reason("camera_slot_shift", WARNING,
+                   f"empty slot {gaps} comes before filled slot {_short(order[last_filled])}: {spec.policy_type} "
+                   f"has been reported to put the remaining images in the wrong slots without a warning "
+                   f"({SRC_SLOT_SHIFT})",
+                   f"check which slot each camera reaches, or map your cameras to the first slots ({slots}) so "
+                   f"that only the last slots are empty")]
+
+
+def _short(key: str) -> str:
+    return key.removeprefix("observation.images.")
 
 
 def _missing_reasons(spec: ModelSpec, plan: CameraPlan) -> list[Reason]:

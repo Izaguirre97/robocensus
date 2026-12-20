@@ -71,8 +71,8 @@ def metadata_section(t: Mapping[str, Any]) -> dict[str, Any]:
         return _section("metadata", FIX, [f"meta/info.json did not load: {t.get('error') or 'unknown error'}."],
                         "fix meta/info.json")
     episodes, frames = t.get("total_episodes"), t.get("total_frames")
-    size = ", ".join(x for x in (f"{episodes:,} episodes" if isinstance(episodes, int) else "",
-                                 f"{frames:,} frames" if isinstance(frames, int) else "") if x) or "size not declared"
+    size = ", ".join(x for x in (_plural(episodes, "episode") if isinstance(episodes, int) else "",
+                                 _plural(frames, "frame") if isinstance(frames, int) else "") if x) or "size not declared"
     return _section("metadata", PASS, [(f"meta/info.json loads (robot_type {t.get('robot_type')}, "
                                        f"fps {t.get('fps')}, {size}).")])
 
@@ -146,32 +146,38 @@ def naming_section(t: Mapping[str, Any], state: Mapping[str, Any] | None) -> dic
 
 
 def _plural(n: int, word: str) -> str:
-    return f"{n} {word}{'' if n == 1 else 'es' if word.endswith('x') else 's'}"
+    return f"{n:,} {word}{'' if n == 1 else 'es' if word.endswith('x') else 's'}"
 
 
-def summary(sections: Sequence[Mapping[str, Any]], partners_n: int, v3: bool) -> str:
+def summary(sections: Sequence[Mapping[str, Any]], partners_n: int, v3: bool, dups: int = 0) -> str:
     fixes = [s["fix"] for s in sections if s["status"] == FIX and s["fix"]]
     if fixes:
         return f"{_plural(len(fixes), 'fix')}: {'; '.join(fixes)}."
     if v3 and partners_n:
-        return f"No fixes: merge-ready with {_plural(partners_n, 'partner')}."
+        unsure = (f" ({dups} {'is possibly a re-upload' if dups == 1 else 'are possibly re-uploads'} of the same "
+                  "data)") if dups else ""
+        return f"No fixes: merge-ready with {_plural(partners_n, 'partner')}{unsure}."
     return "No fixes." + ("" if partners_n else " No exact merge partner in the census yet.")
 
 
 def build_report(target: Mapping[str, Any], source: str, records: Sequence[Mapping[str, Any]],
-                 state: Mapping[str, Any] | None) -> dict[str, Any]:
-    merge = checkmerge.merge_section(target, records)
+                 state: Mapping[str, Any] | None,
+                 merge_records: Sequence[Mapping[str, Any]] | None = None) -> dict[str, Any]:
+    """`merge_records` (census plus Hub-scan rows) is searched for partners; `records` alone for the rest."""
+    merge = checkmerge.merge_section(target, records if merge_records is None else merge_records)
     sections = [format_section(target), metadata_section(target), stats_section(target), tasks_section(target),
                 _section("merge", merge["status"], merge["lines"], merge["fix"], merge["data"]),
                 naming_section(target, state)]
     n_partners = merge["data"].get("partners_total") or 0
     out = {
         "schema": SCHEMA, "lerobot_version": mix.LEROBOT_VERSION, "census_records": len(records),
+        "merge_search_rows": len(records if merge_records is None else merge_records),
         "target": {"repo_id": target.get("repo_id"), "source": source, "revision": target.get("revision"),
                    "robot_type": target.get("robot_type"), "fps": target.get("fps"),
                    "codebase_version": target.get("codebase_version"),
                    "merge_key": target.get("features_merge_key"), "cameras": sorted(target.get("cameras") or {})},
-        "summary": summary(sections, n_partners, partners._is_v3(target)),
+        "summary": summary(sections, n_partners, partners._is_v3(target),
+                           int(merge["data"].get("possible_duplicates") or 0)),
         "fixes": [s["fix"] for s in sections if s["status"] == FIX and s["fix"]],
         "sections": sections,
         "training_utility": partners.TRAINING_UTILITY,
@@ -196,7 +202,9 @@ def badge_info(result: Mapping[str, Any], merge: Mapping[str, Any]) -> dict[str,
     elif status["merge"] == FIX and best:
         message, color = f"rename cameras · join {best['datasets']:,}", "yellow"
     elif n:
-        message, color = f"merge-ready · {_plural(n, 'partner')}", "brightgreen"
+        dups = int(merge.get("possible_duplicates") or 0)
+        unsure = f" ({dups} possible {'copy' if dups == 1 else 'copies'})" if dups else ""
+        message, color = f"merge-ready · {_plural(n, 'partner')}{unsure}", "brightgreen"
     else:
         message, color = "no merge partner yet", "lightgrey"
     url = f"https://img.shields.io/badge/RoboCensus-{shields_escape(message)}-{color}"
@@ -219,8 +227,13 @@ def render_text(result: Mapping[str, Any]) -> str:
         head, *rest = s["lines"] or [""]
         lines.append(f"[{s['status']:<4}] {s['title']}: {head}")
         lines.extend(f"       {line}" for line in rest)
-    lines += ["", (f"Checked against {result['census_records']:,} census records. Metadata only: no data file "
-                   "or video was read."), f"Training utility: {result['training_utility']}."]
+    searched = int(result.get("merge_search_rows") or result["census_records"])
+    scope = (f"Merge partners searched in {searched:,} datasets ({result['census_records']:,} census records "
+             f"and {searched - result['census_records']:,} more from the Hub scan); the other sections use the "
+             "census record or a live read." if searched > result["census_records"]
+             else f"Checked against {result['census_records']:,} census records.")
+    lines += ["", f"{scope} Metadata only: no data file or video was read.",
+              f"Training utility: {result['training_utility']}."]
     return "\n".join(lines)
 
 
@@ -290,7 +303,12 @@ def _run(args: argparse.Namespace) -> int:
     except CheckError as exc:
         print(f"robocensus check: {exc}", file=sys.stderr)
         return 1
-    result = build_report(target, source, records, state)
+    try:
+        merge_records, _ = partners.with_hub_rows(records, None if args.no_hub else Path(args.hub_facts))
+    except (OSError, ValueError) as exc:
+        print(f"robocensus check: {exc}", file=sys.stderr)
+        return 2
+    result = build_report(target, source, records, state, merge_records)
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(render_text(result))
@@ -308,4 +326,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--json", default=None, help="also write the report card as JSON here")
     p.add_argument("--badge", action="store_true", help="print a markdown badge for your dataset card")
     p.add_argument("--offline", action="store_true", help="never read the Hub; census records only")
+    p.add_argument("--hub-facts", default="data/hub/hub-facts.jsonl.gz",
+                   help="Hub-wide scan rows, searched for merge partners (default: %(default)s)")
+    p.add_argument("--no-hub", action="store_true", help="search the census records only for merge partners")
     p.set_defaults(func=_run)

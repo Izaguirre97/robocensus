@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           python -m pip install -q --upgrade pip
-          python -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q "torch==2.15.0" "torchvision==0.29.1" --index-url https://download.pytorch.org/whl/cpu  # lerobot 0.7.1 needs torch<2.16
           python -m pip install -q "lerobot[dataset]==0.7.1"
           python -c "import importlib.metadata as m; print('lerobot', m.version('lerobot'), 'torch', m.version('torch'))"
       - name: Verify loadable

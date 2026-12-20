@@ -32,3 +32,17 @@ def test_templates_have_only_known_sources():
         for m in render_docs.PLACEHOLDER.finditer(text):
             assert m.group(1) in render_docs.SOURCES, m.group(0)
         assert "{{" not in render_docs.PLACEHOLDER.sub("", text)
+
+
+def test_readme_harvest_flags_match_the_committed_slice():
+    """The Reproduce step prints plain integers (argparse type=int) and they match data/state.json."""
+    import json
+    import re
+
+    root = SCRIPT.parents[1]
+    readme = (root / "docs" / "templates" / "README.md").read_text(encoding="utf-8")
+    line = next(ln for ln in readme.splitlines() if "robocensus harvest" in ln)
+    flags = dict(re.findall(r"--([a-z-]+) (\S+)", line))
+    sl = json.loads((root / "data" / "state.json").read_text(encoding="utf-8"))["generated_from"]["slice"]
+    assert flags == {"target": str(sl["target"]), "top-n": str(sl["top_n_by_downloads"]),
+                     "random": str(sl["random_n"])}

@@ -47,6 +47,9 @@ SOURCES = {
     "loadable": "loadable.json",
     "parity": "merge_key_parity.json",
     "audit": "audit/audit.json",
+    "agent_audit": "audit-agent/audit.json",
+    "agent_audit_b": "audit-agent-2/audit.json",
+    "agent_compare": "audit-agent/compare.json",
 }
 SIZE_CATEGORIES = ((1_000, "n<1K"), (10_000, "1K<n<10K"), (100_000, "10K<n<100K"),
                    (1_000_000, "100K<n<1M"), (10_000_000, "1M<n<10M"))
@@ -67,7 +70,7 @@ COLUMNS: tuple[Column, ...] = (
     Column("revision", pa.string(), "code", "Git commit of the dataset repo the facts were read from."),
     Column("stratum", pa.string(), "slice",
            "How the dataset entered the census: `org`, `top`, `family` or `random`. "
-           "Only `random` rows are a uniform sample of the Hub."),
+           "`random` rows are a uniform sample of the datasets outside the other strata."),
     Column("loads_meta", pa.bool_(), "code", "`meta/info.json` was readable."),
     Column("error", pa.string(), "code", "Why a file could not be read (gated, missing, malformed), else null."),
     Column("codebase_version", pa.string(), "code", "LeRobot format version from `meta/info.json`."),
@@ -228,17 +231,22 @@ AUDIT_SENTENCE = (
 
 def audit_note(audit: Any) -> str:
     if not isinstance(audit, Mapping):
-        return "Audit results: not measured yet (no audit file in this export)."
+        return "Label accuracy against a human: not measured."
     return render(AUDIT_SENTENCE, {"audit": audit})
 
 
 def empty_columns_note(table: pa.Table) -> str:
-    """Columns other than the agent labels with no value in any row."""
+    """Where the fact columns are null, and any column other than the agent labels with no value at all."""
+    unread = sum(1 for v in table.column("loads_meta").to_pylist() if v is not True)
+    rows = "row whose" if unread == 1 else "rows whose"
+    note = (f"Facts are null for the {unread:,} {rows} `meta/info.json` could not be read (see `error`). "
+            "`robot_type`, the dimensions, `joint_names` and `license_declared` are also null wherever the dataset "
+            "does not declare them. `filled` in the column table counts the values.")
     empty = [c.name for c in COLUMNS if c.source != "agent label"
              and table.column(c.name).null_count == table.num_rows]
-    if not empty:
-        return "Every column outside the agent labels has values."
-    return "No value in any row of this export: " + ", ".join(f"`{name}`" for name in empty) + "."
+    if empty:
+        note += " No value in any row of this export: " + ", ".join(f"`{name}`" for name in empty) + "."
+    return note
 
 
 def card_sources(data_dir: Path, records: Sequence[Mapping[str, Any]], table: pa.Table) -> dict[str, Any]:

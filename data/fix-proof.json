@@ -12,11 +12,11 @@
  "env_vars": {
   "HF_LEROBOT_HOME": "<scratch>/hf-lerobot",
   "HF_HOME": "<scratch>/hf-home",
-  "HF_HUB_OFFLINE": "1 for atlas fix apply, the merges and the reopen checks"
+  "HF_HUB_OFFLINE": "1 for robocensus fix apply, the merges and the reopen checks"
  },
- "question": "Datasets that differ from a census merge group only in camera key names (atlas check, rename only): does atlas fix apply, run on a local copy, make lerobot 0.7.1's own merge accept them, and does the merged dataset reopen?",
- "selection": "Rename cases: census v3.x datasets with no exact partner whose best rename-only group (featurediff.nearest_groups, as atlas check) is unambiguous, small by total_frames, from different groups; partner = the plan's default (the smallest dataset of the group by frames). Convert + rename cases: v2.1 datasets with a v2.1 tag whose merge key after conversion (data/conversion.json) matches no v3.x group, and whose Hub info.json, converted as convert_info does, reaches a group by camera renames only (checked before running).",
- "method": "atlas fix plan <repo> --json plan.json, then every command of the plan run verbatim in <scratch>/work/<case> (downloads, convert, atlas fix apply, lerobot-edit-dataset merge). Before the rename step, the same merge on the unfixed copy. After the merge, <scratch>/scripts/reopen.py opens the merged, target and partner datasets with LeRobotDataset(repo_id, root=...) and reads ds[0] and ds[len(ds)-1], decoding every camera.",
+ "question": "Datasets that differ from a census merge group only in camera key names (robocensus check, rename only): does robocensus fix apply, run on a local copy, make lerobot 0.7.1's own merge accept them, and does the merged dataset reopen?",
+ "selection": "Rename cases: census v3.x datasets with no exact partner whose best rename-only group (featurediff.nearest_groups, as robocensus check) is unambiguous, small by total_frames, from different groups; partner = the plan's default (the smallest dataset of the group by frames). Convert + rename cases: v2.1 datasets with a v2.1 tag whose merge key after conversion (data/conversion.json) matches no v3.x group, and whose Hub info.json, converted as convert_info does, reaches a group by camera renames only (checked before running).",
+ "method": "robocensus fix plan <repo> --json plan.json, then every command of the plan run verbatim in <scratch>/work/<case> (downloads, convert, robocensus fix apply, lerobot-edit-dataset merge). Before the rename step, the same merge on the unfixed copy. After the merge, <scratch>/scripts/reopen.py opens the merged, target and partner datasets with LeRobotDataset(repo_id, root=...) and reads ds[0] and ds[len(ds)-1], decoding every camera.",
  "cases": [
   {
    "case": "case1",
@@ -51,7 +51,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan imstevenpmwork/pipeline_jj_finalso101 --json plan.json",
+     "command": "robocensus fix plan imstevenpmwork/pipeline_jj_finalso101 --json plan.json",
      "exit_code": 0,
      "seconds": 0.7,
      "outcome": "fixable; re-run after the case gave the same plan JSON"
@@ -80,7 +80,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./imstevenpmwork/pipeline_jj_finalso101 --out ./imstevenpmwork/pipeline_jj_finalso101-fixed --rename observation.images.laptop=observation.images.front",
+     "command": "robocensus fix apply --root ./imstevenpmwork/pipeline_jj_finalso101 --out ./imstevenpmwork/pipeline_jj_finalso101-fixed --rename observation.images.laptop=observation.images.front",
      "exit_code": 0,
      "seconds": 0.2,
      "outcome": "ok"
@@ -117,7 +117,7 @@
     }
    ],
    "downloaded_mb": 5,
-   "cause": "imstevenpmwork/pipeline_jj_finalso101 declares action and observation.state as float32 in meta/info.json, but its data parquet stores them as float64 (list<double>, timestamp double); the partner stores float32 (fixed_size_list<float>[6]). lerobot's merge accepted the metadata after the rename (validate_all_metadata passed) and failed concatenating the data columns. atlas fix apply did not touch the data file (0 data columns to rename; the copy is byte-identical). Replaced by case4.",
+   "cause": "imstevenpmwork/pipeline_jj_finalso101 declares action and observation.state as float32 in meta/info.json, but its data parquet stores them as float64 (list<double>, timestamp double); the partner stores float32 (fixed_size_list<float>[6]). lerobot's merge accepted the metadata after the rename (validate_all_metadata passed) and failed concatenating the data columns. robocensus fix apply did not touch the data file (0 data columns to rename; the copy is byte-identical). Replaced by case4.",
    "note": "Before the fix the same merge was rejected at the metadata check, as for every case."
   },
   {
@@ -161,7 +161,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan aboardman/rollout_eval_instruments_3_20260616_134043 --json plan.json",
+     "command": "robocensus fix plan aboardman/rollout_eval_instruments_3_20260616_134043 --json plan.json",
      "exit_code": 0,
      "seconds": 0.9,
      "outcome": "fixable; re-run after the case gave the same plan JSON"
@@ -190,7 +190,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./aboardman/rollout_eval_instruments_3_20260616_134043 --out ./aboardman/rollout_eval_instruments_3_20260616_134043-fixed --rename observation.images.arm=observation.images.wrist --rename observation.images.overhead=observation.images.top",
+     "command": "robocensus fix apply --root ./aboardman/rollout_eval_instruments_3_20260616_134043 --out ./aboardman/rollout_eval_instruments_3_20260616_134043-fixed --rename observation.images.arm=observation.images.wrist --rename observation.images.overhead=observation.images.top",
      "exit_code": 0,
      "seconds": 0.4,
      "outcome": "ok"
@@ -264,7 +264,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan JohanneGCT/pen_on_postit_first_test_20260922_132626 --json plan.json",
+     "command": "robocensus fix plan JohanneGCT/pen_on_postit_first_test_20260922_132626 --json plan.json",
      "exit_code": 0,
      "seconds": 0.8,
      "outcome": "fixable; re-run after the case gave the same plan JSON"
@@ -293,7 +293,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./JohanneGCT/pen_on_postit_first_test_20260922_132626 --out ./JohanneGCT/pen_on_postit_first_test_20260922_132626-fixed --rename 'observation.images.johanne'\"'\"'s photo=observation.images.front'",
+     "command": "robocensus fix apply --root ./JohanneGCT/pen_on_postit_first_test_20260922_132626 --out ./JohanneGCT/pen_on_postit_first_test_20260922_132626-fixed --rename 'observation.images.johanne'\"'\"'s photo=observation.images.front'",
      "exit_code": 0,
      "seconds": 0.3,
      "outcome": "ok"
@@ -368,7 +368,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan HuggingFadeUser/screwD_1 --json plan.json",
+     "command": "robocensus fix plan HuggingFadeUser/screwD_1 --json plan.json",
      "exit_code": 0,
      "seconds": 0.7,
      "outcome": "fixable; re-run after the case gave the same plan JSON"
@@ -397,7 +397,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./HuggingFadeUser/screwD_1 --out ./HuggingFadeUser/screwD_1-fixed --rename observation.images.up=observation.images.wrist",
+     "command": "robocensus fix apply --root ./HuggingFadeUser/screwD_1 --out ./HuggingFadeUser/screwD_1-fixed --rename observation.images.up=observation.images.wrist",
      "exit_code": 0,
      "seconds": 0.6,
      "outcome": "ok"
@@ -469,7 +469,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan youliangtan/so101-pen-to-holder --records data/atlas.jsonl --conversion data/conversion.json --json plan-a.json",
+     "command": "robocensus fix plan youliangtan/so101-pen-to-holder --records data/census.jsonl --conversion data/conversion.json --json plan-a.json",
      "exit_code": 0,
      "seconds": 1.1,
      "outcome": "ok"
@@ -483,7 +483,7 @@
     },
     {
      "step": "plan_converted",
-     "command": "atlas fix plan youliangtan/so101-pen-to-holder --root ./youliangtan/so101-pen-to-holder --records data/atlas.jsonl --conversion data/conversion.json --json plan-b.json",
+     "command": "robocensus fix plan youliangtan/so101-pen-to-holder --root ./youliangtan/so101-pen-to-holder --records data/census.jsonl --conversion data/conversion.json --json plan-b.json",
      "exit_code": 0,
      "seconds": 0.7,
      "outcome": "ok"
@@ -505,7 +505,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./youliangtan/so101-pen-to-holder --out ./youliangtan/so101-pen-to-holder-fixed --rename observation.images.global=observation.images.top",
+     "command": "robocensus fix apply --root ./youliangtan/so101-pen-to-holder --out ./youliangtan/so101-pen-to-holder-fixed --rename observation.images.global=observation.images.top",
      "exit_code": 0,
      "seconds": 0.3,
      "outcome": "ok"
@@ -581,7 +581,7 @@
    "attempts": [
     {
      "step": "plan",
-     "command": "atlas fix plan InsaneBrain14/PURPLE_BOXv8 --records data/atlas.jsonl --conversion data/conversion.json --json plan-a.json",
+     "command": "robocensus fix plan InsaneBrain14/PURPLE_BOXv8 --records data/census.jsonl --conversion data/conversion.json --json plan-a.json",
      "exit_code": 0,
      "seconds": 0.8,
      "outcome": "ok"
@@ -595,7 +595,7 @@
     },
     {
      "step": "plan_converted",
-     "command": "atlas fix plan InsaneBrain14/PURPLE_BOXv8 --root ./InsaneBrain14/PURPLE_BOXv8 --records data/atlas.jsonl --conversion data/conversion.json --json plan-b.json",
+     "command": "robocensus fix plan InsaneBrain14/PURPLE_BOXv8 --root ./InsaneBrain14/PURPLE_BOXv8 --records data/census.jsonl --conversion data/conversion.json --json plan-b.json",
      "exit_code": 0,
      "seconds": 0.7,
      "outcome": "ok"
@@ -617,7 +617,7 @@
     },
     {
      "step": "rename",
-     "command": "atlas fix apply --root ./InsaneBrain14/PURPLE_BOXv8 --out ./InsaneBrain14/PURPLE_BOXv8-fixed --rename observation.images.top=observation.images.overhead",
+     "command": "robocensus fix apply --root ./InsaneBrain14/PURPLE_BOXv8 --out ./InsaneBrain14/PURPLE_BOXv8-fixed --rename observation.images.top=observation.images.overhead",
      "exit_code": 0,
      "seconds": 0.3,
      "outcome": "ok"
@@ -672,10 +672,10 @@
   "downloaded_mb": 3416
  },
  "findings": [
-  "In every case lerobot's merge rejected the unfixed copy at its metadata check, and after atlas fix apply the metadata check passed.",
+  "In every case lerobot's merge rejected the unfixed copy at its metadata check, and after robocensus fix apply the metadata check passed.",
   "Two failures came after that check, in lerobot's data and episode-metadata concatenation: parquet dtypes differ between the two datasets (float64 vs float32), in the data of one dataset (case1) and in the episode stats written by lerobot's own v2.1 converter (case5). lerobot's merge check (features_equal_for_merge) and the census merge key compare meta/info.json only, so neither sees it.",
   "Renaming an image-dtype camera on real data was not run: no census rename candidate has one."
  ],
- "conclusion": "4 of 6 cases merged with lerobot 0.7.1 after atlas fix apply and reopened with LeRobotDataset (3 of 4 rename cases, 1 of 2 convert + rename cases); each failure was a dtype mismatch in the parquet files of the datasets, not in the renamed places.",
+ "conclusion": "4 of 6 cases merged with lerobot 0.7.1 after robocensus fix apply and reopened with LeRobotDataset (3 of 4 rename cases, 1 of 2 convert + rename cases); each failure was a dtype mismatch in the parquet files of the datasets, not in the renamed places.",
  "not_measured": "training on a merged dataset (training utility: not measured); renaming an image-dtype camera on real data; whether each renamed camera shows the same view as the group's camera (the census compares formats, not pixels); the other rename candidates in the census"
 }

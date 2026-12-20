@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 
 from robocensus import hubscan
 from robocensus.harvest import Hub, RateLimiter, make_client
@@ -122,3 +123,33 @@ def test_robot_source_says_a_partial_scan_is_partial(tmp_path):
                                                              "downloads_covered_pct": 70.0}}), encoding="utf-8")
     assert "10 of 100" in robot._hub_source(tmp_path / "hub.json")
     assert robot._hub_source(tmp_path / "missing.json") == robot.SOURCE_HUB
+
+
+def test_json_nested_too_deeply_is_recorded_as_malformed_in_every_hub_reader():
+    from robocensus import fitspec, harvest, partners
+
+    deep = b"[" * 100_000
+    hub = _hub(lambda r: httpx.Response(200, content=deep))
+    assert "malformed" in hubscan.fetch_row(hub, _listing("eve/deep"))["error"]
+    assert "malformed" in harvest.fetch_facts(hub, "eve/deep")["error"]
+    assert harvest._refresh_one(hub, {"repo_id": "eve/deep", "revision": "abc"}) is None
+    with pytest.raises(partners.PartnersError, match="not valid JSON"):
+        partners.fetch_target(hub, "eve/deep")
+    with pytest.raises(fitspec.FitError, match="not valid JSON"):
+        fitspec._json(hub, "https://huggingface.co/api/models/eve/deep", "api", "eve/deep")
+
+
+def test_keep_rows_in_memory_parses_once_and_rereads_a_rebuilt_file(tmp_path, monkeypatch):
+    path = tmp_path / "hub-facts.jsonl.gz"
+    hubscan.write_rows(path, [{"repo_id": "a/b", "loads_meta": True}])
+    monkeypatch.setitem(hubscan._ROW_CACHE, "on", True)
+    monkeypatch.setitem(hubscan._ROW_CACHE, "key", None)
+    calls = []
+    real = hubscan._parse_rows
+    monkeypatch.setattr(hubscan, "_parse_rows", lambda p: calls.append(p) or real(p))
+    first = hubscan.read_rows(path)
+    first[0]["added_by_caller"] = True
+    again = hubscan.read_rows(path)
+    assert [r["repo_id"] for r in again] == ["a/b"] and "added_by_caller" not in again[0] and len(calls) == 1
+    hubscan.write_rows(path, [{"repo_id": "c/d", "loads_meta": True}, {"repo_id": "e/f", "loads_meta": False}])
+    assert [r["repo_id"] for r in hubscan.read_rows(path)] == ["c/d", "e/f"] and len(calls) == 2

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import sys
 import threading
 import time
@@ -84,7 +85,7 @@ def fetch_row(hub: harvest.Hub, listing: Mapping[str, Any]) -> dict[str, Any]:
         return lean_row(listing, None, None, error=harvest._status_error(response, "meta/info.json"),
                         revision=revision)
     try:
-        info = json.loads(harvest._body(response).decode("utf-8"))
+        info = harvest.loads(harvest._body(response))
         parsed = harvest.parse_info(info)
         keys = conversion.keys_for(info)
     except (ValueError, UnicodeDecodeError, AttributeError, TypeError) as exc:
@@ -238,13 +239,37 @@ def summarize(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def write_rows(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(path, "wt", encoding="utf-8", compresslevel=9) as out:
-        for row in sorted(rows, key=lambda r: r["repo_id"]):
-            out.write(json.dumps({k: row.get(k) for k in LEAN_KEYS}, ensure_ascii=False) + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=9) as out:
+            for row in sorted(rows, key=lambda r: r["repo_id"]):
+                out.write(json.dumps({k: row.get(k) for k in LEAN_KEYS}, ensure_ascii=False) + "\n")
+        os.replace(tmp, path)  # readers never see a half-written file
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+_ROW_CACHE: dict[str, Any] = {"on": False, "key": None, "rows": ()}
+
+
+def keep_rows_in_memory() -> None:
+    """For a long-lived process (the MCP server): parse the scan file once and reuse it until it changes."""
+    _ROW_CACHE["on"] = True
 
 
 def read_rows(path: Path) -> list[dict[str, Any]]:
     """Rows of a Hub scan file. A truncated gzip (interrupted write) raises ValueError, like bad JSON."""
+    if not _ROW_CACHE["on"]:
+        return _parse_rows(path)
+    st = path.stat()
+    key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
+    if _ROW_CACHE["key"] != key:
+        _ROW_CACHE.update(key=None, rows=())  # free the old rows before parsing the new file
+        _ROW_CACHE.update(key=key, rows=tuple(_parse_rows(path)))
+    return [dict(row) for row in _ROW_CACHE["rows"]]  # callers may add keys; nested values are shared, read-only
+
+
+def _parse_rows(path: Path) -> list[dict[str, Any]]:
     try:
         with gzip.open(path, "rt", encoding="utf-8") as src:
             return [json.loads(line) for line in src if line.strip()]

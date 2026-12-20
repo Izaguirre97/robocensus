@@ -256,7 +256,7 @@ def _json(hub: harvest.Hub, url: str, bucket: str, what: str, *, required: bool 
     if len(response.content) > MAX_JSON_BYTES:
         raise FitError(f"{what}: over {MAX_JSON_BYTES} bytes; not read")
     try:
-        doc = json.loads(response.content.decode("utf-8"))
+        doc = harvest.loads(response.content)
     except (ValueError, UnicodeDecodeError) as exc:
         raise FitError(f"{what}: not valid JSON ({type(exc).__name__})") from exc
     if not isinstance(doc, dict):

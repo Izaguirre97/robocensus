@@ -238,7 +238,7 @@ def test_audit_numbers_come_from_the_audit_file():
     assert "Task label correct: 90.0 % (Wilson 95 % CI 80.0–95.0 %)" in note
     assert "Camera roles correct: not measured yet" in note
     assert "50 answered of 60, seed 7, 2026-12-21" in note
-    assert "not measured yet" in export_hf.audit_note(None)
+    assert export_hf.audit_note(None) == "Label accuracy against a human: not measured."
 
 
 # --------------------------------------------------------------------------- whole-Hub config
@@ -279,3 +279,21 @@ def test_no_hub_file_means_one_config(tmp_path):
     assert not (tmp_path / "hf" / "data" / "hub.parquet").exists()
     header = parse_front_matter(Path(summary["card"]).read_text(encoding="utf-8"))
     assert [c["config_name"] for c in header["configs"]] == ["default"]
+
+
+def test_card_names_no_human_audit_and_labels_agent_audits_not_human(tmp_path):
+    summary = export_hf.export(DATA, tmp_path / "hf")
+    card = Path(summary["card"]).read_text(encoding="utf-8")
+    if not (DATA / "audit" / "audit.json").is_file():
+        assert "No human audit was done, so label accuracy is not measured." in card
+        assert "the audit above says how often" not in card
+    if (DATA / "audit-agent" / "compare.json").is_file():
+        assert "Two agent audits (not human)" in card
+    if not (DATA / "audit" / "audit.json").is_file():
+        assert "audited" not in card.lower()
+
+
+def test_empty_columns_note_counts_unread_rows():
+    note = export_hf.empty_columns_note(export_hf.to_table(RECORDS))
+    assert note.startswith("Facts are null for the 1 row whose `meta/info.json` could not be read")
+    assert "No value in any row" in note  # downloads, likes, ... are null in every fixture row
