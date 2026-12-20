@@ -14,6 +14,45 @@ const STILLS = path.join(OUT, 'stills');
 const FPS = 30;
 const SIZE = { width: 1920, height: 1080 };
 const DATE = '2026-12-20';
+const EDL = path.join(REAL, 'edl.json');
+
+// edl.json value -> string: a JSON path in a committed file, or a regex group in a raw capture log.
+function readValue(spec) {
+  if (spec.file) {
+    let v = JSON.parse(fs.readFileSync(path.join(ATLAS, spec.file), 'utf8'));
+    for (const k of spec.path.split('.')) v = v[k];
+    if (typeof v !== 'number') throw new Error(`${spec.file} ${spec.path}: not a number`);
+    return Number.isInteger(v) ? v.toLocaleString('en-US') : String(v);
+  }
+  const m = fs.readFileSync(path.join(ATLAS, spec.log), 'utf8').match(new RegExp(spec.regex));
+  if (!m) throw new Error(`${spec.log}: /${spec.regex}/ not found`);
+  return m[1];
+}
+
+function fill(text, values) {
+  return text.replace(/\{([a-z]+)\}/g, (_, k) => {
+    if (!values[k]) throw new Error(`unknown value {${k}}`);
+    return readValue(values[k]);
+  });
+}
+
+// The EDL shot whose src is video/out/real/<clip>, with its Studio shell options (headline, chapter, progress).
+function shotFor(clip) {
+  const edl = JSON.parse(fs.readFileSync(EDL, 'utf8'));
+  const secs = (t) => { const [m, s] = t.split(':'); return Number(m) * 60 + Number(s); };
+  const last = edl.shots[edl.shots.length - 1];
+  const total = secs(last.t) + last.len;
+  const want = `video/out/real/${clip}`;
+  const shot = edl.shots.find((s) => s.src === want || (s.fallback && s.fallback.src === want));
+  if (!shot) throw new Error(`no EDL shot uses ${want}`);
+  const look = shot.src === want ? shot : { ...shot, ...shot.fallback };   // a fallback clip has its own headline
+  return {
+    n: shot.n, len: shot.len,
+    shell: { chapters: edl.chapters, chapter: shot.chapter, headline: fill(look.headline, edl.values),
+      amber: look.amber ? fill(look.amber, edl.values) : null, start: secs(shot.t), total },
+    fill: (text) => fill(text, edl.values),
+  };
+}
 
 // PNG frames in, H.264 out (1920x1080, 30 fps, yuv420p, CRF 20).
 function encoder(outPath, { fps = FPS } = {}) {
@@ -61,4 +100,4 @@ function run(cmd, args) {
   });
 }
 
-module.exports = { REAL, ATLAS, OUT, RAW, STILLS, FPS, SIZE, DATE, encoder, serveDir, run };
+module.exports = { REAL, ATLAS, OUT, RAW, STILLS, FPS, SIZE, DATE, encoder, serveDir, run, shotFor, fill };

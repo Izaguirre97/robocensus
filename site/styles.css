@@ -260,3 +260,46 @@ button { font: inherit; min-height: 44px; padding: .5rem 1rem; border-radius: va
   .rb-rec-list dd, .rb-facts dd { margin-bottom: .35rem; }
   .bars li { grid-template-columns: minmax(4rem, 6rem) minmax(0, 1fr) auto; gap: .45rem; }
 }
+
+/* ---------- direction A · Studio (brand/directions/a-studio, notes in brand/STUDIO.md) ----------
+   The dark surfaces (masthead, census figure) take the Studio canvas, glass edge, amber glow and grain; headings take
+   Inter Display 600. The reading surface stays on the brand.json palette that app.js applies (contrast tested there).
+   Studio colors are scoped to the dark surfaces, so brand.json still owns every color of the light page. */
+.masthead, .census {
+  --paper: #F3F1EC; --amber: #F5A63C;
+  --studio-t2: #A2A7B1;                     /* 8.3:1 on the canvas */
+}
+.masthead {
+  background: linear-gradient(180deg, #0B0E13 0%, #06080B 100%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .07), 0 10px 30px -18px rgba(0, 0, 0, .7);
+}
+.brand { font-family: "Inter Display", var(--sans); font-weight: 600; letter-spacing: -.03em; }
+.logo-bg { fill: #11151C; }
+.masthead nav a { color: var(--studio-t2); }
+.masthead nav a:hover, .masthead nav a:focus-visible { color: var(--paper); }
+.stamp { color: var(--studio-t2); letter-spacing: .02em; }
+
+h1, .section-head h2 { font-family: "Inter Display", var(--sans); font-weight: 600; }
+h1 { letter-spacing: -.042em; }
+.section-head h2 { letter-spacing: -.03em; }
+.eyebrow { letter-spacing: .16em; font-weight: 500; }
+.eyebrow::before { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 10px rgba(245, 166, 60, .7); }
+
+.census {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 18px;
+  background:
+    radial-gradient(70% 60% at 85% 0%, rgba(245, 166, 60, .16), rgba(245, 166, 60, 0) 70%),
+    radial-gradient(60% 60% at 0% 100%, rgba(134, 166, 255, .09), rgba(134, 166, 255, 0) 75%),
+    linear-gradient(180deg, #0B0E13 0%, #06080B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 0 1px rgba(255, 255, 255, .06),
+    0 1px 2px rgba(0, 0, 0, .3), 0 24px 60px -18px rgba(6, 8, 11, .55);
+}
+.census::after {                              /* film grain, fixed seed */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-size: 256px 256px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'256'%20height%3D'256'%3E%3Cfilter%20id%3D'n'%20x%3D'0'%20y%3D'0'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'3'%20seed%3D'7'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'256'%20height%3D'256'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+}
+.census figcaption { color: var(--studio-t2); }
+.census .k-on { background: radial-gradient(circle at 38% 30%, #FFD597, var(--amber) 55%, #CF6F1E); }
+@media (max-width: 640px) { .eyebrow { letter-spacing: .06em; } }   /* the eyebrow stays on one line on phones */

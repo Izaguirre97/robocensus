@@ -18,8 +18,8 @@ Needs Playwright with Chromium and the Inter, Inter Display and JetBrains Mono f
 
 - `assets.json`: one job per image (page, output, size, smallest allowed text, safe areas, where it is used).
 - `sources.json`: the data files a page can bind to.
-- `social.js`: fills `[data-path]` elements and draws the dot field (1 dot = 100 datasets lerobot can read).
-- `social.css`: shared layout. Colors and fonts follow `site/brand.json`.
+- `social.js`: fills `[data-path]` elements, draws the dot field (1 dot = 100 datasets lerobot can read) and the mark (`[data-glyph]`, same drawing as `brand/mark-studio.svg`).
+- `social.css`: shared layout and the look, direction A · Studio (`brand/directions/a-studio`, notes in `brand/STUDIO.md`): canvas, glass panels, amber glow, film grain, gradient headlines.
 - `png/manifest.json`: the values each image was rendered with. The tests compare it with the current data, so a stale image fails.
 
 ## Rules for editing

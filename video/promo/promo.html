@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · 60 s promo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  60 s promo for social media and the README: silent, kinetic type, captions on screen. One timeline, three
+  aspect ratios: ?ar=16x9 (1920x1080), ?ar=1x1 (1080x1080), ?ar=9x16 (1080x1920). Serve the repo root ( in
+  the dev tree) and open /video/promo/promo.html; video/promo/render-promo.js renders the MP4s.
+  Bindings as in ../deck.html: every number is filled at runtime from a committed file, data-src (relative to
+  data/) + data-path (dots, list indexes, @keys / @values) + data-format; a missing value shows "not measured".
+  Text marked data-literal is fixed text: an issue number, a version, a file name, the repo URL, or terminal output.
+  Lines marked data-runbook are real output copied from docs/demo-runbook.md ("Video v2"), cut only at "…";
+  tests/test_video_promo.py checks them against the runbook and checks every binding.
+  Animations count seconds from the start of their shot (see promo.js): data-a / data-x = "delay dur kind",
+  data-words = "delay stagger dur".
+-->
+<link rel="stylesheet" href="promo.css">
+</head>
+<body>
+<div id="viewport">
+<main id="stage" aria-label="RoboCensus promo">
+<canvas id="grid" aria-hidden="true"></canvas>
+
+<!-- ============================================================== 0:00 hook · the merge fails -->
+<section class="shot" id="hook-merge" data-dur="3" aria-label="Hook: the merge fails">
+  <div class="frame center">
+    <h1 class="hd xl" data-words="-0.12 0.07 0.34">Your LeRobot merge <em class="bad" data-a="0.6 0.55 shake">failed.</em></h1>
+    <div class="term term-err" data-a="0.9 0.3 up" data-lock>
+      <span class="ln" data-a="1.0 0.45 type" data-literal data-excerpt="fix-proof.json:cases.1.attempts.3.command"><span class="ps">$ </span><span class="cmd">lerobot-edit-dataset … --operation.type=merge …</span></span>
+      <span class="ln err" data-src="fix-proof.json" data-path="cases.1.attempts.3.error" data-format="errhead" data-a="1.55 0.65 type"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== 0:03 hook · after downloading both -->
+<section class="shot" id="hook-download" data-dur="3" data-trans="push" data-td="0.35" aria-label="Hook: after downloading both">
+  <div class="frame center">
+    <h2 class="hd xl" data-words="0.1 0.06 0.34">After downloading <em>both</em> datasets.</h2>
+    <div class="dl">
+      <div class="dl-row" data-a="0.3 0.3 up"><span class="dl-name">dataset A</span><span class="dl-bar"><i data-a="0.42 0.95 grow inOut"></i></span><span class="dl-ok" data-a="1.37 0.3 fade">downloaded</span></div>
+      <div class="dl-row" data-a="0.4 0.3 up"><span class="dl-name">dataset B</span><span class="dl-bar"><i data-a="0.55 1.05 grow inOut"></i></span><span class="dl-ok" data-a="1.6 0.3 fade">downloaded</span></div>
+    </div>
+    <div class="flag bad stamp" data-a="1.85 0.4 stamp">✗ merge rejected: the camera keys differ</div>
+  </div>
+</section>
+
+<!-- ============================================================== 0:06 hook · the fine-tune shifts the cameras -->
+<section class="shot" id="hook-tune" data-dur="6" data-trans="zoom" data-td="0.4" aria-label="Hook: the cameras shift">
+  <div class="frame split">
+    <div class="swap">
+      <h2 class="hd xl" data-words="0.12 0.06 0.36" data-x="3.1 0.3 up">Your fine-tune shifted the cameras.</h2>
+      <h2 class="hd xl" data-words="3.4 0.09 0.4">Nothing <em>warned</em> you.</h2>
+    </div>
+    <div class="slotviz" data-literal>
+      <div class="ds" data-a="0.6 0.4 left">
+        <div class="lbl">your dataset</div>
+        <div class="tile"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg>wrist</div>
+      </div>
+      <div class="pol" data-a="0.7 0.4 right">
+        <div class="lbl">pi05 · input slots, in order</div>
+        <div class="prow"><div class="pslot" data-slot="0">base_0_rgb<i class="ring" data-a="2.65 0.3 fade"></i></div><span class="flag bad flag-slot" data-a="2.7 0.35 pop">✗ wrong slot</span></div>
+        <div class="prow"><div class="pslot" data-slot="1">left_wrist_0_rgb<i class="ring exp" data-a="1.75 0.3 fade"></i></div><span class="flag amb flag-slot" data-a="1.8 0.3 fade">meant for wrist</span></div>
+        <div class="prow"><div class="pslot" data-slot="2">right_wrist_0_rgb</div></div>
+      </div>
+    </div>
+    <p class="cap" data-a="3.9 0.4 up" data-literal>Illustration of <b>lerobot#5118</b> (open): an empty first slot, and images land in the wrong slots.</p>
+  </div>
+  <div class="chip pchip" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>wrist</div>
+</section>
+
+<!-- ============================================================== 0:12 reveal -->
+<section class="shot" id="reveal" data-dur="6" data-trans="wave" data-grid="ripple 1.45 1.7" aria-label="RoboCensus">
+  <svg class="fly-layer" aria-hidden="true"></svg>
+  <div class="frame center">
+    <div class="lockup">
+      <div class="mark-slot" data-grid-center></div>
+      <h1 class="wordmark-p" data-a="1.45 0.7 up">RoboCensus</h1>
+    </div>
+    <p class="tagline" data-words="2.15 0.07 0.4">Pre-flight checks for LeRobot</p>
+    <p class="subline" data-a="2.85 0.5 up">before you merge<i>·</i>before you fine-tune</p>
+  </div>
+</section>
+
+<!-- ============================================================== 0:18 before you merge · diff -->
+<section class="shot" id="diff" data-dur="6.5" data-trans="wave" data-chrome="1" aria-label="Before you merge: diff">
+  <div class="frame">
+    <p class="kick" data-a="0.3 0.4 fade">Before you merge</p>
+    <div class="swap">
+      <h2 class="hd l" data-words="0.35 0.05 0.34" data-x="3.35 0.3 up">Know before you download.</h2>
+      <h2 class="hd l" data-words="3.65 0.06 0.36">One camera name apart: <em>FIXABLE</em>.</h2>
+    </div>
+    <div class="term" data-a="0.55 0.35 up" data-lock data-literal>
+      <span class="ln" data-runbook data-a="0.85 1.05 type"><span class="ps">$ </span><span class="cmd">uv run robocensus diff Whyynnot/stack_block_tower_3_sft_20261213_215139 cagataydev/so101-tic-tac-toe --offline</span></span>
+      <span class="ln" data-runbook data-a="2.0 0.12 fade"><span class="tag" data-a="2.1 0.45 stamp">FIXABLE</span>: not mergeable as they are; a metadata fix closes the gap.</span>
+      <span class="ln" data-runbook data-a="2.2 0.12 fade">  features: camera key names differ</span>
+      <span class="ln" data-runbook data-a="2.4 0.12 fade">    <span class="hlk" data-a="2.65 0.7 hl">observation.images.head -&gt; observation.images.top</span> (the only camera with this format)</span>
+    </div>
+    <p class="cap" data-a="1.3 0.4 up">Real output · read from metadata, nothing downloaded</p>
+  </div>
+</section>
+
+<!-- ============================================================== 0:24.5 before you merge · fix apply and the proof -->
+<section class="shot" id="fix" data-dur="8" data-trans="push" data-chrome="1" aria-label="Before you merge: fix apply">
+  <div class="frame">
+    <p class="kick" data-a="0.3 0.4 fade">Before you merge</p>
+    <div class="swap">
+      <h2 class="hd l" data-words="0.35 0.05 0.34" data-x="3.3 0.3 up"><code>fix apply</code> renames it, on a local copy.</h2>
+      <h2 class="hd l" data-words="3.6 0.06 0.36">Then lerobot's own merge decides.</h2>
+    </div>
+    <div class="swap">
+      <div class="places" data-x="3.3 0.3 up">
+        <div class="head" data-a="0.6 0.3 fade">camera key, in every place lerobot stores it</div>
+        <div class="place" data-a="0.7 0.3 up"><span class="where">meta/info.json</span><span class="key"><span class="old" data-x="1.35 0.3 up">head</span><span class="new" data-a="1.45 0.35 pop">top</span></span></div>
+        <div class="place" data-a="0.78 0.3 up"><span class="where">stats</span><span class="key"><span class="old" data-x="1.55 0.3 up">head</span><span class="new" data-a="1.65 0.35 pop">top</span></span></div>
+        <div class="place" data-a="0.86 0.3 up"><span class="where">episode parquet files</span><span class="key"><span class="old" data-x="1.75 0.3 up">head</span><span class="new" data-a="1.85 0.35 pop">top</span></span></div>
+        <div class="place" data-a="0.94 0.3 up"><span class="where">data parquet files</span><span class="key"><span class="old" data-x="1.95 0.3 up">head</span><span class="new" data-a="2.05 0.35 pop">top</span></span></div>
+        <div class="place" data-a="1.02 0.3 up"><span class="where">video folders</span><span class="key"><span class="old" data-x="2.15 0.3 up">head</span><span class="new" data-a="2.25 0.35 pop">top</span></span></div>
+      </div>
+      <div class="proof" data-src="fix-proof.json">
+        <div class="prf" data-a="3.85 0.35 up">
+          <div class="plbl">lerobot merge, before the fix</div>
+          <div class="cases" data-row="before" data-base="4.0"></div>
+          <div class="pres badc" data-a="4.55 0.35 up"><b data-path="totals.merge_rejected_before_fix" data-format="int"></b>of <span data-path="totals.cases" data-format="int"></span> rejected</div>
+        </div>
+        <div class="prf" data-a="4.85 0.35 up">
+          <div class="plbl">after <code>fix apply</code></div>
+          <div class="cases" data-row="after" data-base="5.0"></div>
+          <div class="pres okc" data-a="5.7 0.35 up"><b data-path="totals.merged_and_reopened" data-format="int"></b>of <span data-path="totals.cases" data-format="int"></span> merged and reopened</div>
+        </div>
+        <p class="pnote" data-a="6.1 0.4 up"><b data-path="totals.failed_after_fix" data-format="int"></b> failed later on parquet dtypes (<span data-literal>float64 vs float32</span>), not on the renamed keys.</p>
+        <i class="v" data-key="cases" data-path="cases" data-format="any"></i>
+      </div>
+    </div>
+    <p class="cap" data-src="fix-proof.json" data-a="4.1 0.4 up">Tested with lerobot <span data-path="lerobot_version" data-format="raw"></span> on public Hub datasets · training utility: not measured</p>
+  </div>
+</section>
+
+<!-- ============================================================== 0:32.5 before you fine-tune · fit -->
+<section class="shot" id="fit" data-dur="7.5" data-trans="push" data-chrome="1" aria-label="Before you fine-tune: fit">
+  <div class="frame">
+    <p class="kick" data-a="0.3 0.4 fade">Before you fine-tune</p>
+    <div class="swap">
+      <h2 class="hd l" data-words="0.35 0.05 0.34" data-x="3.3 0.3 up"><code>fit</code> flags the silent slot shift.</h2>
+      <h2 class="hd l" data-words="3.6 0.06 0.36">And prints the exact training flags.</h2>
+    </div>
+    <div class="term" data-a="0.55 0.35 up" data-lock data-literal>
+      <span class="ln" data-runbook data-a="0.85 0.75 type"><span class="ps">$ </span><span class="cmd">uv run robocensus fit --policy pi05 235210zx/nero_grab4 --offline</span></span>
+      <span class="ln" data-runbook data-a="1.8 0.12 fade">  <span class="warn">[WARN  ]</span> <span class="hlk" data-a="2.0 0.75 hl">empty slot base_0_rgb comes before filled slot left_wrist_0_rgb</span>: …</span>
+      <span class="ln" data-runbook data-a="3.85 0.12 fade">  lerobot-train --policy.path=lerobot/pi05_base --dataset.repo_id=235210zx/nero_grab4 <span class="hlk" data-a="4.1 0.75 hl">--rename_map='{"observation.images.cam_wrist": "observation.images.left_wrist_0_rgb"}'</span> --policy.repo_id=YOUR_HF_USER/pi05-nero_grab4</span>
+      <span class="ln dimc" data-runbook data-a="5.0 0.12 fade">Policy performance: not measured.</span>
+    </div>
+    <p class="cap" data-a="1.3 0.4 up">Real output · an interface check: no weights loaded, nothing trained</p>
+  </div>
+</section>
+
+<!-- ============================================================== 0:40 proof -->
+<section class="shot" id="proof" data-dur="10" data-trans="zoom" data-chrome="1" data-grid="scan 0.25 2.6" aria-label="What was measured">
+  <div class="frame center">
+    <p class="kick" data-a="0.3 0.4 fade">Measured, not asserted</p>
+    <div class="stats">
+      <div class="stat" data-src="hub/hub.json" data-a="0.35 0.45 up">
+        <div class="num"><span data-path="scope.listed" data-format="int" data-a="0.45 1.9 count"></span></div>
+        <div class="lbl">LeRobot datasets listed on Hugging Face. <em>Every one scanned.</em></div>
+      </div>
+      <div class="stat" data-src="merge_key_parity.json" data-a="3.0 0.45 up">
+        <div class="num"><span data-path="pairs_agree" data-format="int" data-a="3.1 1.5 count"></span><span class="of"> of <span data-path="pairs_checked" data-format="int"></span></span></div>
+        <div class="lbl">dataset pairs: the merge key agrees with <em>lerobot's own merge check</em>.</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" data-a="5.5 0.4 up">metadata only · no weights · no video</span>
+      <span class="pill amb" data-a="6.1 0.4 up" data-literal>open source · Apache-2.0</span>
+    </div>
+    <p class="cap src" data-a="6.7 0.4 fade">sources: data/hub/hub.json · data/merge_key_parity.json</p>
+  </div>
+</section>
+
+<!-- ============================================================== 0:50 call to action and credits -->
+<section class="shot" id="cta" data-dur="10" data-trans="wave" data-grid="ripple 0.3 1.8" aria-label="Try it">
+  <div class="frame center">
+    <div class="lockup-s" data-a="0.35 0.5 up" data-grid-center><svg viewBox="0 0 30 30" aria-hidden="true"><use href="#i-mark"/></svg>RoboCensus</div>
+    <h2 class="hd m" data-words="0.75 0.05 0.36">Check before you merge. And before you fine-tune.</h2>
+    <div class="cmdpill" data-a="1.85 0.35 scale" data-lock><span class="ln" data-a="2.05 0.85 type" data-caret data-literal><span class="ps">$ </span>uv run robocensus diff A B</span></div>
+    <p class="url" data-a="3.1 0.45 up" data-literal>github.com/izaguirre97/robocensus</p>
+    <p class="credits" data-a="4.3 0.45 fade">Built with Fireworks Nexus · Data from the Hugging Face Hub · Works with LeRobot</p>
+    <p class="disc" data-a="4.7 0.45 fade">Independent open-source project; not affiliated with or endorsed by Fireworks AI or Hugging Face.</p>
+  </div>
+</section>
+
+<div id="brandmark" aria-hidden="true"><svg viewBox="0 0 30 30"><use href="#i-mark"/></svg>RoboCensus</div>
+<div id="safe" aria-hidden="true"><i class="band top"></i><i class="band bot"></i><i class="box"></i></div>
+</main>
+</div>
+<div id="hud" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cam" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 15h9l4-5h10l4 5h9v24H6z"/><circle cx="24" cy="27" r="7"/></g></symbol>
+    <symbol id="i-img" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><rect x="5" y="8" width="38" height="32" rx="5"/><path d="M5 34l11-11 9 9 6-6 12 12"/><circle cx="32" cy="17" r="3.5"/></g></symbol>
+    <!-- the Studio mark (brand/mark-studio.svg): gradient dots and fine rings; stop colors come from promo.css -->
+    <radialGradient id="mk-dot-fill" cx="0.38" cy="0.3" r="0.75"><stop class="mk-s1" offset="0"/><stop class="mk-s2" offset="0.55"/><stop class="mk-s3" offset="1"/></radialGradient>
+    <linearGradient id="mk-ring-fill" x1="0" y1="0" x2="0" y2="1"><stop class="mk-r1" offset="0"/><stop class="mk-r2" offset="1"/></linearGradient>
+    <symbol id="i-mark" viewBox="0 0 30 30"><g class="mk-dot"><circle cx="5" cy="5" r="3.35"/><circle cx="15" cy="5" r="3.35"/><circle cx="5" cy="15" r="3.35"/><circle cx="25" cy="15" r="3.35"/><circle cx="15" cy="25" r="3.35"/><circle cx="25" cy="25" r="3.35"/></g><g class="mk-ring" stroke-width="1.15"><circle cx="25" cy="5" r="2.75"/><circle cx="15" cy="15" r="2.75"/><circle cx="5" cy="25" r="2.75"/></g></symbol>
+  </defs>
+</svg>
+<script src="promo.js"></script>
+<script src="shots.js"></script>
+</body>
+</html>

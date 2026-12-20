@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Render the video deck to MP4 clips, frame by frame.
 //
-//   node video/render.js                  every scene → video/out/scene-NN.mp4, plus deck-full.mp4 and contact-sheet.png
+//   node video/render.js                  every scene → video/out/scene-01.mp4 … scene-10.mp4, plus deck-full.mp4 and
+//                                         contact-sheet.png (one still per scene, 5 × 2)
 //   node video/render.js --scenes 2,6     only those scenes (no deck-full.mp4)
 //   node video/render.js --stills         only the contact sheet (one frame per scene), no video
 //   node video/render.js --at 4:13.5      one still of scene 4 at 13.5 s → video/out/at-04-13.5.png (repeatable)
@@ -128,14 +129,14 @@ async function contactSheet(deck, timeline) {
     fs.writeFileSync(f, await grab(deck, stillTime(s), 'png'));
     files.push(f);
   }
-  const cols = 3, rows = Math.ceil(files.length / cols);
+  const cols = 5, rows = Math.ceil(files.length / cols);
   const sheet = path.join(OUT, 'contact-sheet.png');
   await run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(OUT, 'still-%02d.png'),
-    '-vf', `scale=640:360,tile=${cols}x${rows}:padding=8:color=0x05101A`, '-frames:v', '1', sheet]);
+    '-vf', `scale=640:360,tile=${cols}x${rows}:padding=8:color=0x06080B`, '-frames:v', '1', sheet]);
   console.log(`${path.relative(ROOT, sheet)}  ${files.length} scenes`);
 }
 
-(async () => {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serve();
@@ -170,4 +171,9 @@ async function contactSheet(deck, timeline) {
     await browser.close();
     server.close();
   }
-})().catch((err) => { console.error(err.message || err); process.exit(1); });
+}
+
+// video/promo/render-promo.js reuses the static server and the command runner.
+module.exports = { ROOT, serve, run };
+
+if (require.main === module) main().catch((err) => { console.error(err.message || err); process.exit(1); });

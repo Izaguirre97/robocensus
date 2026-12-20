@@ -16,6 +16,8 @@ To know which datasets merge with yours, RoboCensus scanned all 90,884 LeRobot d
 
 For SO-100/SO-101 owners who want more data for their arm, anyone building a training mix, and anyone fine-tuning SmolVLA or PI0 on their own data. A command line, an MCP server for coding agents and a static explorer, all over committed data files. Each number comes from a committed data file, linked in its section; [Trust](#trust) and [Limits](#limits) say what was checked and what was not.
 
+**[Open the explorer](https://izaguirre97.github.io/robocensus/)**
+
 ## Quickstart
 
 ```bash
@@ -245,6 +247,7 @@ Who decides what:
 
 - **Labels.** The semantic fields of 3,658 datasets were written by a Fireworks Nexus coding agent: `nexus claude` with the Auto router, working through batch files of 10 datasets each. Each run was one session launched from a task queue on a small server ([labeling_runs.json](data/labeling_runs.json)). Run R1 labeled 800 datasets in 150 model calls, 2026-12-20, 12:55-13:19 UTC (served: Claude Opus: 84 % of calls, DeepSeek V4.1 Flash: 16 % of calls). Run R2 labeled 2,858 in 610 calls, 13:21-14:12 UTC (served: Claude Opus: 49 % of calls, DeepSeek V4.1 Flash: 51 % of calls). The Auto router chose the model per call; the shares are counted from each session's own logs (calls only). `INSTRUCTIONS.md` tells it to label by reading and forbids keyword scripts. Its answers pass through the same validator as an API answer.
 - **Served model.** Each record stores the model the session reported for it. The agent sessions did not report one per record, so the records say `nexus-auto (not reported)` and the per-run shares above are what is known. RoboCensus never invents a model name.
+- **Recorded sessions.** Two later sessions are in the repo as cleaned transcripts (event type, model and message content only): [nexus-label.jsonl](video/real/sessions/nexus-label.jsonl) labels one batch, and [nexus-mcp.jsonl](video/real/sessions/nexus-mcp.jsonl) is Claude Code on Fireworks Nexus calling the RoboCensus MCP tools (`census_diff`, `census_fit`) to answer whether a new dataset merges with another and fits SmolVLA. Both asked for `model: auto`; every turn records the model that served it.
 - **Calls and shares only.** RoboCensus publishes call counts, served-model shares and session windows; no amounts and no token counts.
 - **API path.** `robocensus index --llm live` and `ask --llm live` call Fireworks chat completions with `model="auto"` and log the served model, tokens and latency of each call to `data/llm_calls.jsonl` (no prompts, no key). That path is tested offline with recorded responses. It was not used for the published data: the index was labeled through the agent path, and `data/llm_calls.jsonl` holds only the agent-import rows.
 

@@ -4,72 +4,158 @@
 <meta charset="utf-8">
 <title>RoboCensus · social card (1280×640)</title>
 <!--
-  Social card for GitHub (social preview), X and LinkedIn.
+  Social card for GitHub (social preview), X and LinkedIn. Look: direction A · Studio
+  (brand/directions/a-studio: canvas, glass, amber glow, film grain, gradient headline, Inter Display 600).
   Render: node brand/render.js (from ). render.js refills every [data-state] element from
   data/state.json before the screenshot, so the card never shows a number that is not in the data.
   Labels are copied from README.md; change them only together with the README.
+  Every layer stays inside 1280×640 (render.js fails on anything that overflows the card).
 -->
 <style>
   :root {
-    --ink: #0B1B2B; --amber: #F2A33A; --paper: #F6F4EF;
-    --soft: #C9D1DA; --dim: #93A3B4; --rule: rgba(246, 244, 239, .16);
-    --sans: "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ink-0: #06080B; --ink-1: #0B0E13; --ink-2: #11151C;
+    --t1: #F3F1EC; --t2: #A2A7B1; --t3: #656B76; --t2b: #C3C6CC;
+    --amber: #F5A63C; --amber-hi: #FFD38E; --amber-lo: #D97C22; --cool: #86A6FF;
+    --display: "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --text: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { background: #222; font: 16px/1.4 var(--text); -webkit-font-smoothing: antialiased; }
+  body { background: #000; font: 16px/1.4 var(--text); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
   .card {
     position: relative; width: 1280px; height: 640px; overflow: hidden;
-    background: var(--ink); color: var(--paper);
-    padding: 56px 80px 52px; display: flex; flex-direction: column;
+    background: var(--ink-0); color: var(--t1);
+    padding: 50px 72px 46px; display: flex; flex-direction: column;
   }
-  header { display: flex; align-items: center; justify-content: space-between; height: 48px; }
-  /* logo-wordmark-dark.svg carries clear space of half a mark on each side: 224 px tall for a 112 px mark */
-  .wordmark { height: 96px; margin: -24px 0 -24px -24px; display: block; }
-  .stamp { font: 500 17px/1 var(--mono); color: var(--dim); letter-spacing: .01em; }
+  /* atmosphere: every layer is inset 0, so nothing leaves the card */
+  .atmos, .hairgrid, .dotfield, .vignette, .grain { position: absolute; inset: 0; pointer-events: none; }
+  .atmos {
+    background:
+      radial-gradient(330px 330px at 1078px 224px, rgba(245,166,60,0.24), rgba(245,166,60,0.08) 48%, rgba(245,166,60,0) 100%),
+      radial-gradient(620px 420px at 120px 640px, rgba(134,166,255,0.10), rgba(134,166,255,0.03) 50%, rgba(134,166,255,0) 100%),
+      linear-gradient(180deg, #080A0E 0%, #06080B 100%);
+  }
+  .hairgrid {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 80px 80px;
+    -webkit-mask-image: radial-gradient(48% 75% at 84% 35%, #000 0%, transparent 75%);
+  }
+  .dotfield {
+    background-image: radial-gradient(circle at center, rgba(255,255,255,0.10) 1.1px, transparent 1.6px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(26% 42% at 84% 35%, rgba(0,0,0,0.9), transparent);
+  }
+  .vignette { background: radial-gradient(120% 95% at 45% 35%, transparent 55%, rgba(0,0,0,0.55) 100%); }
+  .grain { opacity: 0.075; mix-blend-mode: overlay; background-size: 256px 256px; }
+  header, .eyebrow, h1, .sub, .stats, footer { position: relative; }
+
+  header { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+  .lockup { display: inline-flex; align-items: center; gap: 13px; }
+  .lockup svg { display: block; }
+  .word { font: 600 25px/1 var(--display); letter-spacing: -0.03em; color: var(--t1); }
+  .pill {
+    font: 500 14px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t2);
+    padding: 10px 15px 10px 13px; border-radius: 999px; background: rgba(255,255,255,0.035);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.06);
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .pill .ring { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.4px var(--t1); }
+  .pill b { color: var(--t1); font-weight: 500; }
+
+  .eyebrow {
+    margin-top: 34px; font: 500 14px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--t2); display: inline-flex; align-items: center; gap: 12px;
+  }
+  .eyebrow .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 12px rgba(245,166,60,0.8); }
+  .eyebrow b { color: var(--t1); font-weight: 500; }
+  .eyebrow .sep { color: var(--t3); }
   h1 {
-    font: 700 58px/1.06 var(--sans); letter-spacing: -.022em;
-    margin: 42px 0 0; max-width: 900px;
+    font: 600 64px/0.98 var(--display); letter-spacing: -0.045em;
+    margin: 18px 0 0; max-width: 820px; padding-bottom: 6px;
   }
+  h1 span { display: block; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .grad-white { background-image: linear-gradient(180deg, #FFFFFF 0%, #EDEAE4 45%, #9EA3AD 100%); }
+  .grad-dim { background-image: linear-gradient(180deg, #9A9FA8 0%, #5E636C 100%); }
   .sub {
-    font: 400 25px/1.42 var(--text); color: var(--soft);
-    margin: 18px 0 0; max-width: 930px; letter-spacing: -.003em;
+    font: 400 19px/1.45 var(--text); color: var(--t2); letter-spacing: -0.01em;
+    margin: 12px 0 0; max-width: 780px;
   }
+
+  /* the field of 48 dots sits in a glass tile on the right */
+  .tile {
+    position: absolute; right: 100px; top: 104px; width: 204px; height: 240px; border-radius: 24px;
+    display: grid; place-items: center;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.018) 100%), rgba(17,21,28,0.55);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.14),
+      inset 0 0 0 1px rgba(255,255,255,0.06),
+      0 1px 2px rgba(0,0,0,0.4),
+      0 24px 60px -12px rgba(0,0,0,0.75),
+      0 0 70px rgba(245,166,60,0.10);
+  }
+  .field { display: block; }
+
   .stats {
-    margin: auto 0 0; display: grid; grid-template-columns: 0.82fr 1fr 1fr; column-gap: 48px;
-    border-top: 1px solid var(--rule); padding-top: 22px;
+    margin: auto 0 0; display: grid; grid-template-columns: 0.62fr 1fr 1.08fr; column-gap: 0;
+    border-radius: 18px; padding: 18px 0 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.016) 100%), rgba(11,14,19,0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.10),
+      inset 0 0 0 1px rgba(255,255,255,0.06),
+      0 1px 2px rgba(0,0,0,0.4),
+      0 24px 60px -12px rgba(0,0,0,0.65);
   }
-  .stats div { display: flex; flex-direction: column; }
-  .stats dd { order: 1; }
+  .stats div { display: flex; flex-direction: column; padding: 0 26px; }
+  .stats div + div { box-shadow: inset 1px 0 0 rgba(255,255,255,0.07); }
   .stats dd {
-    margin: 0; font: 700 46px/1 var(--mono); color: var(--amber);
-    letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+    order: 1; margin: 0; font: 600 42px/1.02 var(--display); letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+    -webkit-background-clip: text; background-clip: text; color: transparent; align-self: flex-start;
+    background-image: linear-gradient(180deg, #FFFFFF 0%, #EDEAE4 45%, #A5AAB3 100%);
   }
-  .stats dt { font: 400 19px/1.35 var(--text); color: var(--soft); margin-top: 10px; order: 2; }
-  .stats small { display: block; font: 500 15px/1 var(--mono); color: var(--dim); margin-top: 9px; }
+  .stats dd.amber { background-image: linear-gradient(100deg, var(--amber-hi) 0%, var(--amber) 45%, var(--amber-lo) 100%); }
+  .stats dt { order: 2; font: 400 16px/1.36 var(--text); color: var(--t2b); margin-top: 8px; }
+  .stats small { display: block; font: 500 13.5px/1 var(--mono); color: var(--t2); margin-top: 8px; letter-spacing: 0.01em; }
+
   footer {
-    margin-top: 30px; display: flex; align-items: baseline; justify-content: space-between;
-    font: 500 16px/1 var(--mono); color: var(--dim);
+    margin-top: 20px; display: flex; align-items: baseline; justify-content: space-between;
+    font: 500 14.5px/1 var(--mono); color: var(--t2); letter-spacing: 0.01em;
   }
-  .card > .field { position: absolute; right: 80px; top: 155px; display: block; }
+  footer b { color: var(--t1); font-weight: 500; }
 </style>
 </head>
 <body>
 <main class="card" aria-label="RoboCensus social card">
+  <div class="atmos"></div><div class="hairgrid"></div><div class="dotfield"></div><div class="vignette"></div>
+
   <header>
-    <img class="wordmark" src="logo-wordmark-dark.svg" alt="RoboCensus">
-    <span class="stamp">data as of <span data-state="generated_from.harvested_at" data-format="date">2026-12-20</span></span>
+    <span class="lockup" aria-label="RoboCensus">
+      <svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
+        <defs>
+          <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD592"/><stop offset="1" stop-color="#E58A2B"/></linearGradient>
+          <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#A9AEB8"/></linearGradient>
+        </defs>
+        <g fill="url(#ga)"><circle cx="5" cy="5" r="3.35"/><circle cx="15" cy="5" r="3.35"/><circle cx="5" cy="15" r="3.35"/><circle cx="25" cy="15" r="3.35"/><circle cx="15" cy="25" r="3.35"/><circle cx="25" cy="25" r="3.35"/></g>
+        <g fill="none" stroke="url(#gr)" stroke-width="1.15"><circle cx="25" cy="5" r="2.75"/><circle cx="15" cy="15" r="2.75"/><circle cx="5" cy="25" r="2.75"/></g>
+      </svg>
+      <span class="word">RoboCensus</span>
+    </span>
+    <span class="pill"><span class="ring"></span>data as of <b data-state="generated_from.harvested_at" data-format="date">2026-12-20</b></span>
   </header>
 
-  <!-- One dot per labeled dataset, census order (data/census.jsonl): amber = metadata loads and task usable, hollow = flagged.
-       Same rule as the site's hero grid; the first 48 records, drawn by the script below. -->
-  <svg class="field" aria-hidden="true" data-cols="6" data-pitch="25.9" data-r="6.2"
-       data-seq="111111111111111111111111111111010111100010011111"></svg>
-
-  <h1>Pre-flight checks for LeRobot</h1>
+  <div class="eyebrow"><span class="pip"></span><b>robocensus</b><span class="sep">/</span>diff<span class="sep">/</span>fix<span class="sep">/</span>fit</div>
+  <h1><span class="grad-white">Pre-flight checks</span><span class="grad-dim">for LeRobot</span></h1>
   <p class="sub">Before you merge datasets and before you fine-tune a checkpoint: which datasets merge with yours, how to fix near misses, which checkpoints fit. Metadata only.</p>
+
+  <!-- One dot per labeled dataset, census order (data/census.jsonl): amber = metadata loads and task usable, ring = flagged.
+       Same rule as the site's hero grid; the first 48 records, drawn by the script below. -->
+  <div class="tile" aria-hidden="true">
+    <svg class="field" data-cols="6" data-pitch="25" data-r="6"
+         data-seq="111111111111111111111111111111010111100010011111"></svg>
+  </div>
 
   <dl class="stats">
     <div>
@@ -79,7 +165,7 @@
     <div>
       <dt>of same-robot dataset pairs in the census use different camera keys
         <small><span data-state="camera_naming.same_robot_pairs_differ.k" data-format="int">580,043</span> of <span data-state="camera_naming.same_robot_pairs_differ.n" data-format="int">647,127</span> pairs</small></dt>
-      <dd data-state="camera_naming.same_robot_pairs_differ.pct" data-format="pct">89.6 %</dd>
+      <dd class="amber" data-state="camera_naming.same_robot_pairs_differ.pct" data-format="pct">89.6 %</dd>
     </div>
     <div>
       <dt>of census datasets with no merge partner differ from a group only in camera key names
@@ -90,24 +176,34 @@
 
   <footer>
     <span>Merge-checked against lerobot · Open and reproducible</span>
-    <span>github.com/izaguirre97/robocensus</span>
+    <span><b>github.com/izaguirre97/robocensus</b></span>
   </footer>
+  <div class="grain"></div>
 </main>
 <script>
   (function () {
+    // dot field: radial amber dots and fine light rings, as in the Studio mark
     var svg = document.querySelector('.field');
     var seq = svg.dataset.seq, cols = +svg.dataset.cols, p = +svg.dataset.pitch, r = +svg.dataset.r;
-    var rows = Math.ceil(seq.length / cols), sw = r * 2 * 0.24, ns = 'http://www.w3.org/2000/svg';
+    var rows = Math.ceil(seq.length / cols), sw = 1.7, ns = 'http://www.w3.org/2000/svg';
     svg.setAttribute('width', (cols - 1) * p + 2 * r);
     svg.setAttribute('height', (rows - 1) * p + 2 * r);
+    svg.innerHTML = '<defs><radialGradient id="fa" cx="0.38" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFD597"/>' +
+      '<stop offset="0.55" stop-color="#F5A63C"/><stop offset="1" stop-color="#CF6F1E"/></radialGradient>' +
+      '<linearGradient id="fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9DA3AE"/></linearGradient></defs>';
     for (var i = 0; i < seq.length; i++) {
       var c = document.createElementNS(ns, 'circle');
       c.setAttribute('cx', r + (i % cols) * p);
       c.setAttribute('cy', r + Math.floor(i / cols) * p);
-      if (seq[i] === '1') { c.setAttribute('r', r); c.setAttribute('fill', '#F2A33A'); }
-      else { c.setAttribute('r', r - sw / 2); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#F6F4EF'); c.setAttribute('stroke-width', sw); }
+      if (seq[i] === '1') { c.setAttribute('r', r); c.setAttribute('fill', 'url(#fa)'); }
+      else { c.setAttribute('r', r - 1.1); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'url(#fr)'); c.setAttribute('stroke-width', sw); }
       svg.appendChild(c);
     }
+    // film grain: SVG fractal noise with a fixed seed (identical on every render)
+    var n = "<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n' x='0' y='0'>" +
+      "<feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='7' stitchTiles='stitch'/>" +
+      "<feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(#n)'/></svg>";
+    document.querySelector('.grain').style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(n) + '")';
   })();
 </script>
 </body>

@@ -26,6 +26,10 @@ const SVG_JOBS = [
   ['brand/logo-wordmark.svg', 'brand/png/logo-wordmark.png', 800, null, 2, true],
   ['brand/logo-wordmark-dark.svg', 'brand/png/logo-wordmark-dark.png', 800, null, 2, false],
   ['docs/img/banner.svg', 'docs/img/banner.png', 1280, 320, 2, false],
+  // Studio direction (brand/directions/a-studio): the glass app-icon tile, corners transparent
+  ['brand/app-icon-studio.svg', 'brand/app-icon-studio.png', 1024, 1024, 1, true],
+  ['brand/app-icon-studio.svg', 'brand/app-icon-studio-512.png', 512, 512, 1, true],
+  ['brand/mark-studio.svg', 'brand/png/mark-studio-512.png', 512, 512, 1, true],
 ];
 
 // [output png, deviceScaleFactor]: 1280x640 CSS px is the GitHub / X / LinkedIn card size

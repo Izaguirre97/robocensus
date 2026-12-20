@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RoboCensus · video deck</title>
+<title>RoboCensus · video deck v4</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
-  Animated 2D deck for the RoboCensus video (1920x1080). Serve the repo root and open /video/deck.html:
+  Animated 2D deck for the RoboCensus video v4 (1920x1080, direction A · Studio). Serve the repo root and open
+  /video/deck.html:
     python3 -m http.server 8000      # from the repo root ( in the dev tree)
-    http://localhost:8000/video/deck.html            → / Space next, ← back, 1-9 jump, F full screen
+    http://localhost:8000/video/deck.html            → / Space next, ← back, 1-9 and 0 jump, F full screen
     http://localhost:8000/video/deck.html?autoplay=1 plays every scene with its timings
     http://localhost:8000/video/deck.html#scene-4    opens scene 4
   Every number is filled at runtime from a committed file: data-src (relative to data/, "#<repo_id>" picks a row
@@ -15,412 +16,293 @@
   that each binding resolves. A missing value shows "not measured". Elements marked data-literal hold fixed text
   copied from the README, the CLI output or a cited issue.
   Animation attributes: data-a / data-x = "step delay duration kind" (enter / leave), data-fly = "step delay
-  duration x0 y0 x1 y1 lift". data-auto = autoplay times of steps 1..n (seconds after the scene starts).
+  duration x0 y0 x1 y1 lift" (segments separated by ";"). data-auto = times of steps 1..n, in seconds after the
+  scene starts, timed to the narration of the plan. data-chapter = rail chapter (0: no rail); data-vstart = where
+  the scene starts in the final cut (seconds), for the progress bar; deck.js prefers the start times and the total
+  of video/real/edl.json (the edit list of the final cut) when it can read it.
+  Layout: nothing that matters below y = 930 (burned-in captions).
 -->
 <link rel="stylesheet" href="deck.css">
 </head>
 <body>
 <div id="viewport">
 <main id="stage" aria-label="RoboCensus video deck">
-<canvas id="grid" width="1920" height="1080" aria-hidden="true"></canvas>
+<div class="atmos" aria-hidden="true">
+  <div class="hairgrid"></div>
+  <div class="glow-cool" style="left:-380px; top:560px; width:1300px; height:900px"></div>
+  <div class="glow-cool" style="left:1500px; top:-420px; width:900px; height:700px; opacity:.6"></div>
+  <div class="glow-amber" style="left:1250px; top:260px; width:900px; height:900px; opacity:.35"></div>
+  <div class="vignette"></div>
+</div>
 
-<!-- ============================================================== 1 · title -->
-<section class="scene" id="scene-1" data-dur="9" data-auto="3.2 4.8" data-trans="fade" data-chrome="0" aria-label="Title">
-  <svg class="logo-layer" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
-  <h1 class="wordmark">RoboCensus</h1>
-  <p id="s1-tag" data-a="1 0 .8 up">Pre-flight checks for LeRobot</p>
-  <p id="s1-sub" data-a="2 0 .8 up">before you merge<i>·</i>before you fine-tune</p>
+<!-- ============================================================== D1 · title -->
+<section class="scene" id="scene-1" data-dur="6" data-auto="1.1 2.4" data-chapter="0" data-vstart="0" aria-label="Title">
+  <div class="glow-amber" style="left:1180px; top:110px; width:760px; height:760px" data-a="0 0 1.2 fade"></div>
+  <div class="lockup" data-a="0 .1 .7 fade"><span data-glyph="34"></span><span class="word">RoboCensus</span></div>
+  <div id="s1-stage" data-a="0 .15 1.0 scale">
+    <div id="s1-floor" data-a="0 .3 1.2 fade"></div>
+    <div id="s1-tile"><span data-icon="420"></span></div>
+  </div>
+  <div id="s1-copy">
+    <div class="eyebrow" data-a="0 .4 .7 fade"><span class="pip"></span><b>robocensus</b><span class="t3">/</span>diff<span class="t3">/</span>fix<span class="t3">/</span>fit</div>
+    <h1 id="s1-h" class="display" data-a="1 0 .9 up"><span class="grad-white">Pre-flight checks</span><span class="l2 grad-dim">for LeRobot</span></h1>
+    <p id="s1-sub" data-a="2 0 .8 up"><span>Before you merge datasets.</span><span>Before you fine-tune a checkpoint.</span></p>
+  </div>
 </section>
 
-<!-- ============================================================== 2 · problem: merging -->
-<section class="scene" id="scene-2" data-dur="22" data-auto="4.5 8.5 12.8 16.5" data-trans="wave" aria-label="Problem: merging">
-  <p class="kicker" data-a="0 .3 .6 fade">The problem · merging datasets</p>
-  <h2 class="title" data-a="0 .45 .7 up" data-x="4 0 .5 up">Same robot. Different camera names. No merge.</h2>
-  <h2 class="title" data-a="4 .35 .7 up">You find out after downloading both.</h2>
+<!-- ============================================================== D2 · merging fails (chapter 01) -->
+<section class="scene s" id="scene-2" data-dur="18" data-auto="4.6 6.6 9.6 11 12.4 14.6" data-chapter="1" data-vstart="6" aria-label="Merging fails after you download">
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">Merging fails</span> <span class="grad-dim">after you download</span></h2>
+  <p class="src" data-a="0 .6 .6 fade">data/hub/hub-facts.jsonl.gz · data/fix-proof.json</p>
+  <div class="badge" style="left:120px; top:212px" data-a="6 0 .7 scale" data-literal><span class="dot"></span><span class="gh">lerobot#2326</span> rename features: an open request</div>
 
-  <div class="card" id="s2-a" data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-a="0 .7 .9 left">
-    <div class="repo" data-path="repo_id" data-format="raw"></div>
-    <div class="file">meta/info.json · excerpt</div>
-<pre>{
-  "robot_type": "<span class="k" data-path="robot_type" data-format="raw"></span>",
-  "fps": <span class="k" data-path="fps" data-format="int"></span>,
-  "features": {
-    <span class="camk diff" data-a="1 .2 .7 hl">"observation.images.<span data-path="cameras.@keys.0" data-format="cam"></span>"</span>: {"shape": <span data-path="cameras.@values.0" data-format="shape"></span>},
-    <span class="camk">"observation.images.<span data-path="cameras.@keys.1" data-format="cam"></span>"</span>: {"shape": <span data-path="cameras.@values.1" data-format="shape"></span>},
-    "observation.state": {"shape": [<span data-path="state_dim" data-format="int"></span>]},
-    "action": {"shape": [<span data-path="action_dim" data-format="int"></span>]}
-  }
-}</pre>
+  <div class="dcard glass" data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-fly="1 0 .9 30 352 120 352 0; 4 0 1.1 120 352 204 352 0">
+    <div class="name" data-path="repo_id" data-format="name"></div>
+    <div class="owner">one owner · meta/info.json</div>
+    <div class="row"><span class="k">robot</span><span class="val" data-path="robot_type" data-format="raw"></span></div>
+    <div class="row"><span class="k">fps</span><span class="val" data-path="fps" data-format="int"></span></div>
+    <div class="row"><span class="k">cameras</span><span class="val"><span class="cam diff" data-a="2 .1 .7 hl" data-path="cameras.@keys.0" data-format="cam"></span><span class="cam" data-path="cameras.@keys.1" data-format="cam"></span></span></div>
   </div>
-
-  <div class="card" id="s2-b" data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-a="0 .85 .9 right">
-    <div class="repo" data-path="repo_id" data-format="raw"></div>
-    <div class="file">meta/info.json · excerpt</div>
-<pre>{
-  "robot_type": "<span class="k" data-path="robot_type" data-format="raw"></span>",
-  "fps": <span class="k" data-path="fps" data-format="int"></span>,
-  "features": {
-    <span class="camk diff" data-a="1 .35 .7 hl">"observation.images.<span data-path="cameras.@keys.0" data-format="cam"></span>"</span>: {"shape": <span data-path="cameras.@values.0" data-format="shape"></span>},
-    <span class="camk">"observation.images.<span data-path="cameras.@keys.1" data-format="cam"></span>"</span>: {"shape": <span data-path="cameras.@values.1" data-format="shape"></span>},
-    "observation.state": {"shape": [<span data-path="state_dim" data-format="int"></span>]},
-    "action": {"shape": [<span data-path="action_dim" data-format="int"></span>]}
-  }
-}</pre>
+  <div class="dcard glass" data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-fly="1 .15 .9 1110 352 1020 352 0; 4 0 1.1 1020 352 984 352 0">
+    <div class="name" data-path="repo_id" data-format="name"></div>
+    <div class="owner">another owner · meta/info.json</div>
+    <div class="row"><span class="k">robot</span><span class="val" data-path="robot_type" data-format="raw"></span></div>
+    <div class="row"><span class="k">fps</span><span class="val" data-path="fps" data-format="int"></span></div>
+    <div class="row"><span class="k">cameras</span><span class="val"><span class="cam diff" data-a="2 .25 .7 hl" data-path="cameras.@keys.0" data-format="cam"></span><span class="cam" data-path="cameras.@keys.1" data-format="cam"></span></span></div>
   </div>
+  <div class="vs" style="left:900px; top:462px" data-a="1 .9 .5 fade" data-x="4 0 .4 fade">=</div>
+  <div class="vs" style="left:900px; top:520px" data-a="1 1 .5 fade" data-x="4 0 .4 fade">=</div>
+  <div class="vs ne" style="left:900px; top:578px" data-a="2 .3 .5 pop" data-x="4 0 .4 fade">≠</div>
 
-  <div class="cmp eq" style="top:375px" data-a="1 0 .4 pop">=</div>
-  <div class="cmp eq" style="top:409px" data-a="1 .08 .4 pop">=</div>
-  <div class="cmp ne" style="top:474px" data-a="1 .4 .5 pop">≠</div>
-  <div class="cmp eq" style="top:511px" data-a="1 .16 .4 pop">=</div>
-  <div class="cmp eq" style="top:545px" data-a="1 .24 .4 pop">=</div>
-  <div class="cmp eq" style="top:579px" data-a="1 .32 .4 pop">=</div>
+  <div class="dl" style="left:120px; top:690px" data-a="3 0 .5 up" data-x="4 0 .4 fade"><span class="ps">$</span> hf download --repo-type dataset<span class="ok" data-a="3 1 .3 fade">✓</span><span class="bar" data-a="3 .2 .8 grow"></span></div>
+  <div class="dl" style="left:1020px; top:690px" data-a="3 .2 .5 up" data-x="4 0 .4 fade"><span class="ps">$</span> hf download --repo-type dataset<span class="ok" data-a="3 1.2 .3 fade">✓</span><span class="bar" data-a="3 .4 .8 grow"></span></div>
+  <div class="dl" id="s2-merge" data-a="4 .3 .5 up" data-x="5 0 .4 fade"><span class="ps">$</span> lerobot-edit-dataset --operation.type=merge …</div>
 
-  <div class="term" id="s2-term" data-a="2 0 .6 up">
-    <div class="bar">terminal</div>
-    <span class="ln" data-a="2 .5 .9 type"><span class="ps">$ </span><span class="cmd">hf download <span class="ell" data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="repo_id" data-format="raw"></span> --repo-type dataset</span></span>
-    <span class="ln" data-a="2 1.5 .9 type"><span class="ps">$ </span><span class="cmd">hf download <span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="repo_id" data-format="raw"></span> --repo-type dataset</span></span>
-    <span class="ln" data-a="2 2.5 1.1 type"><span class="ps">$ </span><span class="cmd">lerobot-edit-dataset --operation.type=merge --operation.repo_ids="[…, …]" …</span></span>
-    <span class="ln err" data-a="3 0 .9 type" data-src="fix-proof.json" data-path="cases.1.attempts.3.error" data-format="errhead"></span>
-    <span class="ln dimc" data-a="3 .7 .6 fade">  <span data-src="fix-proof.json" data-path="cases.1.attempts.3.error" data-format="errwhere"></span></span>
+  <div class="errp" data-src="fix-proof.json" data-a="5 0 .6 scale">
+    <div class="eh"><span>✗ merge rejected</span><span class="t3">·</span><span class="t3">lerobot <span data-path="lerobot_version" data-format="raw"></span></span></div>
+    <div class="e1" data-a="5 .2 .9 type" data-path="cases.1.attempts.3.error" data-format="errhead"></div>
+    <div class="e2" data-a="5 1 .5 fade" data-path="cases.1.attempts.3.error" data-format="errwhere"></div>
   </div>
-
-  <div id="s2-badge" class="badge" data-a="4 .6 .6 scale" data-literal><span class="dot"></span><span class="gh">lerobot#2326</span> rename features: open request</div>
-  <p class="source" data-a="0 1 .6 fade">cards: <b>data/hub/hub-facts.jsonl.gz</b> (Hub scan rows) · error text: lerobot <span data-src="fix-proof.json" data-path="lerobot_version" data-format="raw"></span>, recorded in <b>data/fix-proof.json</b></p>
 </section>
 
-<!-- ============================================================== 3 · problem: fine-tuning -->
-<section class="scene" id="scene-3" data-dur="21" data-auto="4.5 7.8 11.8 15.5" data-trans="slide" aria-label="Problem: fine-tuning" data-literal>
-  <p class="kicker" data-a="0 .3 .6 fade">The problem · fine-tuning a checkpoint</p>
-  <h2 class="title" data-a="0 .45 .7 up">A checkpoint reads cameras in fixed slots.</h2>
+<!-- ============================================================== D3 · fine-tuning misroutes (chapter 01) -->
+<section class="scene s" id="scene-3" data-dur="16" data-auto="1.6 5 7.6 10" data-chapter="1" data-vstart="24" aria-label="Fine-tuning can misroute cameras silently" data-literal>
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">Fine-tuning can misroute</span> <span class="grad-dim">cameras silently</span></h2>
+  <p class="subline" data-a="0 .5 .7 up">SmolVLA, PI0 and PI05 fill their camera slots in order.</p>
+  <p class="src" data-a="0 .6 .6 fade">illustration of lerobot#5118 · not a measurement</p>
 
-  <div class="panel-lbl" style="left:140px; top:226px" data-a="0 .7 .6 fade">your dataset</div>
-  <div class="tile" style="left:140px; top:262px" data-a="0 .8 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>front</div></div>
-  <div class="tile missing" style="left:140px; top:384px" data-a="0 .9 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>side<small>missing</small></div></div>
-  <div class="tile" style="left:140px; top:506px" data-a="0 1 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>wrist</div></div>
-  <div class="tile" style="left:140px; top:628px" data-a="4 0 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>top<small>extra camera</small></div></div>
+  <div class="lbl" style="left:120px; top:372px" data-a="1 0 .5 fade">your dataset</div>
+  <div class="camc glass" style="left:120px; top:420px" data-a="1 .1 .6 left" data-x="2 0 .5 fade"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>front</div></div>
+  <div class="camc miss" style="left:120px; top:420px" data-a="2 0 .5 fade"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>front<small>missing</small></div></div>
+  <div class="camc glass" style="left:120px; top:540px" data-a="1 .2 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>side</div></div>
+  <div class="camc glass" style="left:120px; top:660px" data-a="1 .3 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>wrist</div></div>
 
-  <div class="policy-box" style="left:1040px; top:216px; width:800px; height:440px" data-a="0 .8 .7 right"></div>
-  <div class="panel-lbl" style="left:1080px; top:226px" data-a="0 1 .6 fade">SmolVLA · PI0 · PI05 · input slots</div>
-  <div class="slot" style="left:1080px; top:262px" data-a="0 1.05 .6 right"><div>camera1<small>meant for front</small></div></div>
-  <div class="slot" style="left:1080px; top:384px" data-a="0 1.15 .6 right"><div>camera2<small>meant for side</small></div></div>
-  <div class="slot" style="left:1080px; top:506px" data-a="0 1.25 .6 right"><div>camera3<small>meant for wrist</small></div></div>
-  <div class="slot-frame" style="left:1080px; top:262px; width:560px; height:104px; border-color:var(--ok)" data-a="1 1 .4 fade"></div>
-  <div class="slot-frame" style="left:1080px; top:384px; width:560px; height:104px; border-color:var(--bad)" data-a="2 1.05 .4 fade"></div>
-  <div class="flag ok" style="left:1662px; top:294px" data-a="1 1.05 .4 pop">✓ ok</div>
-  <div class="flag bad" style="left:1662px; top:416px" data-a="2 1.1 .4 pop">✗ shifted</div>
-  <div class="flag amb" style="left:1662px; top:538px" data-a="2 1.3 .4 pop">empty</div>
+  <div class="lbl" style="left:1150px; top:372px" data-a="1 .2 .5 fade">checkpoint slots, in order</div>
+  <div class="slot" style="left:1150px; top:420px" data-a="1 .3 .6 right"><span class="n">slot 1</span><span class="meant">for front</span></div>
+  <div class="slot" style="left:1150px; top:540px" data-a="1 .4 .6 right"><span class="n">slot 2</span><span class="meant">for side</span></div>
+  <div class="slot" style="left:1150px; top:660px" data-a="1 .5 .6 right"><span class="n">slot 3</span><span class="meant">for wrist</span></div>
+  <div class="slot bad" style="left:1150px; top:420px" data-a="3 1 .5 fade"><span class="n">slot 1</span><span class="meant">for front</span></div>
+  <div class="slot bad" style="left:1150px; top:540px" data-a="3 1.25 .5 fade"><span class="n">slot 2</span><span class="meant">for side</span></div>
+  <div class="flag dim" style="left:1170px; top:686px" data-a="3 1.5 .5 fade">empty</div>
+  <div class="flag bad" style="left:1728px; top:446px" data-a="3 1.1 .4 pop">✗</div>
+  <div class="flag bad" style="left:1728px; top:566px" data-a="3 1.35 .4 pop">✗</div>
 
-  <div class="chip" data-fly="1 0 1.1 260 279 1400 279 -120"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>front</div>
-  <div class="chip" data-fly="2 0 1.1 260 523 1400 401 -40"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>wrist</div>
-  <div class="chip ghost" data-fly="4 .4 1.0 260 645 900 645 -30" data-x="4 1.15 .5 fade"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>top</div>
-  <div class="flag amb" style="left:800px; top:660px" data-a="4 1.2 .5 fade">ignored</div>
+  <svg class="intent" style="left:0; top:0; width:1920px; height:1080px" viewBox="0 0 1920 1080" aria-hidden="true" data-x="3 .2 .6 dim">
+    <defs><marker id="s3-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#A2A7B1"/></marker></defs>
+    <path d="M470,590 L1130,590" stroke="#A2A7B1" stroke-width="3" stroke-dasharray="10 10" fill="none" marker-end="url(#s3-arrow)" data-a="2 .4 .8 draw"/>
+    <path d="M470,710 L1130,710" stroke="#A2A7B1" stroke-width="3" stroke-dasharray="10 10" fill="none" marker-end="url(#s3-arrow)" data-a="2 .6 .8 draw"/>
+  </svg>
+  <div class="lbl" style="left:640px; top:540px" data-a="2 .9 .5 fade" data-x="3 .2 .6 dim">what you meant</div>
 
-  <div class="quote" style="left:140px; top:780px" data-a="3 0 .8 up"><q>nothing warns about it</q></div>
-  <div class="badge" style="left:980px; top:796px" data-a="3 .5 .6 scale"><span class="dot"></span><span class="gh">lerobot#5118</span> open</div>
-  <div style="left:140px; top:900px; width:1720px; font:400 25px/1.4 var(--sans); color:var(--soft)" data-a="4 1.4 .6 up">A fine-tune keeps the checkpoint's input features: a camera it does not read is ignored without a warning. <span class="mono amber">lerobot#4517</span></div>
-  <p class="source" data-a="0 1.2 .6 fade">illustration of the cases described in <b>lerobot#5118</b> and <b>lerobot#4517</b>, as cited in the README</p>
+  <div class="chipc" data-fly="3 0 1.1 150 554 1164 434 -40"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>side</div>
+  <div class="chipc" data-fly="3 .25 1.1 150 674 1164 554 -40"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>wrist</div>
+
+  <div class="quote grad-white" style="left:120px; top:808px" data-a="4 0 .8 up">“nothing warns about it”</div>
+  <div class="badge" style="left:900px; top:812px" data-a="4 .5 .6 scale"><span class="dot"></span><span class="gh">lerobot#5118</span> open issue</div>
 </section>
 
-<!-- ============================================================== 4 · scale -->
-<section class="scene" id="scene-4" data-dur="27" data-auto="4.2 8.2 12.6 18.2 21.2" data-trans="fade" aria-label="Scale of the Hub scan" data-src="hub/hub.json">
+<!-- ============================================================== D4 · every dataset scanned (chapter 02) -->
+<section class="scene s" id="scene-4" data-dur="12" data-auto="5.4" data-chapter="2" data-vstart="46" aria-label="Every LeRobot dataset, scanned" data-src="hub/hub.json">
   <canvas id="s4-canvas" width="1920" height="1080" aria-hidden="true"></canvas>
-  <p class="kicker" data-a="0 .3 .6 fade">The Hub, scanned · metadata only</p>
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">Every LeRobot dataset,</span> <span class="grad-dim">scanned</span></h2>
+  <p class="src" data-a="0 .6 .6 fade">data/hub/hub.json · generated <span data-path="generated_at" data-format="date"></span></p>
 
-  <div class="s4-block" data-a="0 .5 .7 up" data-x="1 0 .5 up">
-    <div class="stat-num" data-path="scope.listed" data-format="int" data-a="0 .5 1.6 count"></div>
-    <div class="stat-lbl">LeRobot datasets listed on Hugging Face</div>
+  <div style="left:120px; top:380px" data-a="0 .4 .7 up" data-x="1 0 .5 up">
+    <div class="display bignum grad-white tnum" data-path="scope.listed" data-format="int" data-a="0 .5 2.2 count"></div>
+    <div class="biglbl" style="margin-top:34px">LeRobot datasets on the Hugging Face Hub</div>
+    <div class="bignote" style="margin-top:14px">metadata only: no video, no weights</div>
   </div>
-  <div class="s4-block" data-a="1 .25 .7 up" data-x="2 0 .5 up">
-    <div class="stat-num" data-path="totals.info_read.n" data-format="int"></div>
-    <div class="stat-lbl">with a readable <span class="mono">meta/info.json</span></div>
-    <div class="stat-note"><span data-path="totals.info_read.pct" data-format="pct"></span> of the listed datasets</div>
-  </div>
-  <div class="s4-block" data-a="2 .25 .7 up" data-x="3 0 .5 up">
-    <div class="stat-num" data-path="totals.fragmentation.0.datasets" data-format="int"></div>
-    <div class="stat-lbl"><span class="mono amber" data-path="totals.fragmentation.0.robot_type" data-format="raw"></span> datasets: one robot type, <span data-literal>SO-100</span> and <span data-literal>SO-101</span> arms</div>
-    <div class="stat-note"><span data-path="totals.fragmentation.0.owners" data-format="int"></span> owners</div>
-  </div>
-  <div class="s4-block" data-a="3 .5 .7 up" data-x="4 0 .5 up">
-    <div class="stat-num" data-path="totals.fragmentation.0.merge_groups" data-format="int" data-a="3 .5 1.6 count"></div>
-    <div class="stat-lbl">feature layouts for that one robot type</div>
-    <div class="stat-note">largest layout: <span data-path="totals.fragmentation.0.largest_group" data-format="int"></span> datasets, <span data-path="totals.fragmentation.0.largest_group_pct" data-format="pct"></span> of them</div>
-  </div>
-  <div class="s4-block" data-a="4 .25 .7 up" data-x="5 0 .5 up">
-    <div class="stat-num" data-path="totals.lerobot_071_readable.n" data-format="int"></div>
-    <div class="stat-lbl">datasets lerobot <span data-literal>0.7.1</span> can read</div>
-    <div class="stat-note" data-literal>codebase v3.x</div>
-  </div>
-  <div class="s4-block" data-a="5 .3 .7 up">
-    <div class="stat-num" data-path="totals.merge_now.with_partner_other_owner.pct" data-format="pct" data-a="5 .3 1.4 count"></div>
-    <div class="stat-lbl">of the datasets lerobot can read have a merge partner from another owner</div>
-    <div class="stat-note"><span data-path="totals.merge_now.with_partner.pct" data-format="pct"></span> if the same owner's uploads count</div>
+  <div style="left:120px; top:380px" data-a="1 .55 .7 up">
+    <div class="display bignum grad-amber tnum" data-path="totals.merge_now.with_partner_other_owner.pct" data-format="pct" data-a="1 .65 1.6 count"></div>
+    <div class="biglbl" style="margin-top:34px">have a merge partner from another owner</div>
+    <div class="bignote" style="margin-top:14px">of the <span data-path="totals.merge_now.datasets" data-format="int"></span> datasets that lerobot can read</div>
   </div>
 
-  <div class="s4-tag" id="s4-tag-largest" data-a="3 1.6 .6 fade" data-x="4 0 .4 fade">largest layout · <span data-path="totals.fragmentation.0.largest_group_pct" data-format="pct"></span></div>
-  <div id="s4-legend" class="s4-leg" data-a="0 1 .6 fade" data-literal><span><i class="d"></i>1 dot = 100 datasets</span></div>
-  <div class="s4-leg s4-leg2" data-a="3 1.2 .5 fade" data-x="4 0 .4 fade" data-literal><span><i class="sp"></i>1 speck = 1 feature layout</span></div>
-  <div class="s4-leg s4-leg2" data-a="5 2.6 .6 fade">
-    <span><i class="d"></i>partner from another owner</span>
-    <span><i class="d half"></i>same owner only</span>
-    <span><i class="ring"></i>no partner</span>
-  </div>
-  <p class="source" data-a="0 1.2 .6 fade"><b>data/hub/hub.json</b> · meta/info.json of every listed LeRobot dataset, public Hub, no token · generated <span data-path="generated_at" data-format="date"></span></p>
+  <div class="legend" style="left:1000px; top:850px" data-a="0 1 .6 fade" data-x="1 0 .4 fade" data-literal><span><i class="w"></i>1 dot = 100 datasets</span></div>
+  <div class="legend" style="left:1000px; top:850px" data-a="1 1.6 .6 fade"><span><i class="a"></i>partner from another owner</span><span><i class="f"></i>lerobot cannot read it</span></div>
 
   <i class="v" data-key="listed" data-path="scope.listed" data-format="int"></i>
-  <i class="v" data-key="info_read" data-path="totals.info_read.n" data-format="int"></i>
-  <i class="v" data-key="so_datasets" data-path="totals.fragmentation.0.datasets" data-format="int"></i>
-  <i class="v" data-key="so_layouts" data-path="totals.fragmentation.0.merge_groups" data-format="int"></i>
-  <i class="v" data-key="so_largest" data-path="totals.fragmentation.0.largest_group" data-format="int"></i>
   <i class="v" data-key="readable" data-path="totals.merge_now.datasets" data-format="int"></i>
   <i class="v" data-key="partner_other" data-path="totals.merge_now.with_partner_other_owner.n" data-format="int"></i>
-  <i class="v" data-key="partner_any" data-path="totals.merge_now.with_partner.n" data-format="int"></i>
 </section>
 
-<!-- ============================================================== 5 · how it works -->
-<section class="scene" id="scene-5" data-dur="26" data-auto="4 8.2 13 19" data-trans="wave" aria-label="How it works">
-  <p class="kicker" data-a="0 .3 .6 fade">How it works</p>
-  <h2 class="title" data-a="0 .45 .7 up">Code reads facts. An agent labels. Code checks.</h2>
-  <svg id="s5-svg" viewBox="0 0 1920 1080" aria-hidden="true" data-bus="1505">
-    <path class="edge" data-edge="s5-hub s5-facts" data-a="1 0 .7 draw"/>
-    <path class="edge" data-edge="s5-facts s5-key" data-a="2 0 .7 draw"/>
-    <path class="edge" data-edge="s5-facts s5-agent" data-a="3 0 .7 draw"/>
-    <path class="edge" data-edge="s5-agent s5-check" data-a="3 1.2 .6 draw"/>
-    <path class="edge" data-edge="s5-key bus" data-a="4 0 .5 draw"/>
-    <path class="edge" data-edge="s5-check bus" data-a="4 0 .5 draw"/>
-    <path class="edge" data-edge="bus" data-a="4 .4 .5 draw"/>
-    <path class="edge" data-edge="bus s5-o1" data-a="4 .75 .3 draw"/>
-    <path class="edge" data-edge="bus s5-o2" data-a="4 .85 .3 draw"/>
-    <path class="edge" data-edge="bus s5-o3" data-a="4 .95 .3 draw"/>
-    <path class="edge" data-edge="bus s5-o4" data-a="4 1.05 .3 draw"/>
+<!-- ============================================================== D5 · how it's built (chapter 02) -->
+<section class="scene s" id="scene-5" data-dur="14" data-auto="2.2 6.4 10.8" data-chapter="2" data-vstart="58" aria-label="Code reads facts. An agent reads meaning.">
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">Code reads facts.</span> <span class="grad-dim">An agent reads meaning.</span></h2>
+  <p class="src" data-a="0 .6 .6 fade">data/merge_key_parity.json · lerobot <span data-src="merge_key_parity.json" data-path="lerobot_version" data-format="raw"></span></p>
+  <svg id="s5-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs><marker id="s5-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F5A63C"/></marker></defs>
+    <path class="flow" d="M632,600 L700,600" stroke="#F5A63C" stroke-width="4" fill="none" marker-end="url(#s5-arrow)" data-a="2 0 .5 draw"/>
+    <path class="flow" d="M1222,600 L1290,600" stroke="#F5A63C" stroke-width="4" fill="none" marker-end="url(#s5-arrow)" data-a="3 0 .5 draw"/>
   </svg>
 
-  <div class="node" id="s5-hub" style="left:80px; top:440px" data-a="0 .8 .7 up">
-    <div class="who code">public API · no token</div>
-    <h3>Hugging Face Hub</h3>
-    <div class="n"><span data-src="hub/hub.json" data-path="scope.listed" data-format="int"></span> datasets<br><span data-src="hub/models.json" data-path="totals.config_read.n" data-format="int"></span> checkpoint configs</div>
-  </div>
-  <div class="node" id="s5-facts" style="left:420px; top:440px" data-a="1 .4 .7 up">
-    <div class="who code">code</div>
+  <div class="step3 glass" style="left:120px" data-a="0 .4 .7 up">
+    <div class="eyebrow"><span class="pip"></span>Code</div>
     <h3>Reads the facts</h3>
-    <p>meta/info.json, stats, tasks. No video, no weights.</p>
+    <p>meta/info.json of every dataset: robot, fps, cameras</p>
+    <div class="stat" data-src="merge_key_parity.json" data-a="1 0 .6 up">
+      <div class="sk">merge rule = lerobot's</div>
+      <div class="sv tnum"><span class="grad-amber" data-path="pairs_agree" data-format="int" data-a="1 .2 1.4 count"></span> <small>of <span data-path="pairs_checked" data-format="int"></span> pairs</small></div>
+    </div>
   </div>
-  <div class="node" id="s5-key" style="left:780px; top:236px" data-a="2 .4 .7 up">
-    <div class="who code">code</div>
-    <h3>Merge key</h3>
-    <p>mirrors lerobot's own merge check</p>
-    <div class="n"><span data-src="merge_key_parity.json" data-path="pairs_agree" data-format="int"></span> of <span data-src="merge_key_parity.json" data-path="pairs_checked" data-format="int"></span> pairs agree</div>
-  </div>
-  <div class="node nexus" id="s5-agent" style="left:780px; top:600px" data-a="3 .4 .7 up">
-    <div class="who llm">Fireworks Nexus agent</div>
+  <div class="step3 glass nexus" style="left:710px" data-a="2 .3 .7 right">
+    <div class="eyebrow nexus"><span class="pip"></span>Fireworks Nexus agent</div>
     <h3>Labels the meaning</h3>
-    <p>task, skill, camera roles, from the dataset text</p>
+    <p>task, skill and camera roles, read from the dataset text</p>
+    <div class="stat"><div class="sk">runs in</div><div class="sv mono" style="font-size:40px; color:var(--amber-hi)">nexus claude</div></div>
   </div>
-  <div class="node" id="s5-check" style="left:1140px; top:600px; width:300px" data-a="3 1.5 .7 up">
-    <div class="who code">code</div>
+  <div class="step3 glass" style="left:1300px" data-a="3 .3 .7 right">
+    <div class="eyebrow"><span class="pip"></span>Code</div>
+    <h3>Validates every answer</h3>
+    <p>rejects any label that contradicts the facts</p>
+  </div>
+</section>
+
+<!-- ============================================================== D6 · validator + Auto router (chapter 02) -->
+<section class="scene s" id="scene-6" data-dur="14" data-auto="2 4.4 9.8" data-chapter="2" data-vstart="92" aria-label="No model pinned: the Auto router chose" data-src="labeling_runs.json">
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">No model pinned:</span> <span class="grad-dim">the Auto router chose</span></h2>
+  <p class="src" data-a="0 .6 .6 fade">data/index_stats.json · data/labeling_runs.json · calls only</p>
+
+  <div id="s6-val" class="glass" data-src="index_stats.json" data-a="0 .4 .7 up">
+    <div class="eyebrow"><span class="pip"></span>Code · validator</div>
     <h3>Checks every answer</h3>
-    <p>rejects what contradicts the facts</p>
-    <div class="n"><span data-src="index_stats.json" data-path="normalized" data-format="int"></span> labeled<br><span data-src="index_stats.json" data-path="validation.abstentions" data-format="int"></span> abstained<br><span data-src="index_stats.json" data-path="validation.records_with_rejections" data-format="int"></span> rejected a field</div>
+    <div class="vrow"><b class="tnum" data-path="normalized" data-format="int" data-a="0 .6 1.4 count"></b> labels checked</div>
+    <div class="vrow"><b class="tnum" data-path="validation.records_with_rejections" data-format="int"></b> had a field rejected</div>
   </div>
-  <div class="out" id="s5-o1" style="left:1560px; top:314px" data-a="4 .85 .6 right"><b>CLI</b><span>diff · fix · fit</span></div>
-  <div class="out" id="s5-o2" style="left:1560px; top:434px" data-a="4 .95 .6 right"><b>MCP server</b><span>for coding agents</span></div>
-  <div class="out" id="s5-o3" style="left:1560px; top:554px" data-a="4 1.05 .6 right"><b>Static explorer</b><span>site/</span></div>
-  <div class="out" id="s5-o4" style="left:1560px; top:674px" data-a="4 1.15 .6 right"><b>Hugging Face dataset</b><span>export: census.parquet</span></div>
-  <p class="source" data-a="0 1.2 .6 fade"><b>data/hub/hub.json</b> · <b>data/hub/models.json</b> · <b>data/merge_key_parity.json</b> (lerobot <span data-src="merge_key_parity.json" data-path="lerobot_version" data-format="raw"></span>) · <b>data/index_stats.json</b></p>
+
+  <div id="s6-router" class="glass" data-a="1 0 .7 right">
+    <div class="eyebrow nexus"><span class="pip"></span>Fireworks Nexus · Auto router · share of calls</div>
+    <div class="runrow">
+      <div class="rl">Run <span data-path="runs.0.id" data-format="raw"></span> · <span data-src="index_stats.json" data-path="labeling_runs.0.records" data-format="int"></span> datasets<small><span data-path="runs.0.calls" data-format="int"></span> calls</small></div>
+      <div class="sbar" data-a="2 0 1 wipe"><div class="seg a" data-path="runs.0.served_models.@values.0" data-format="share"></div><div class="seg b" data-path="runs.0.served_models.@values.1" data-format="share"></div></div>
+    </div>
+    <div class="runrow">
+      <div class="rl">Run <span data-path="runs.1.id" data-format="raw"></span> · <span data-src="index_stats.json" data-path="labeling_runs.1.records" data-format="int"></span> datasets<small><span data-path="runs.1.calls" data-format="int"></span> calls</small></div>
+      <div class="sbar" data-a="2 .5 1 wipe"><div class="seg a" data-path="runs.1.served_models.@values.0" data-format="share"></div><div class="seg b" data-path="runs.1.served_models.@values.1" data-format="share"></div></div>
+    </div>
+    <div class="mkey" data-a="2 1.2 .6 fade">
+      <span><i class="a"></i><span data-path="runs.0.served_models.@keys.0" data-format="raw"></span></span>
+      <span><i class="b"></i><span data-path="runs.0.served_models.@keys.1" data-format="raw"></span></span>
+    </div>
+  </div>
+  <div class="badge" style="left:120px; top:212px" data-a="1 .5 .6 scale"><span class="dot"></span>no model pinned</div>
+  <p id="s6-note" data-a="3 0 .7 up"><b>The checks themselves use no model.</b> Code decides what is kept.</p>
 </section>
 
-<!-- ============================================================== 6 · before you merge -->
-<section class="scene" id="scene-6" data-dur="26" data-auto="3.6 7.2 11.4 14.4 18.6" data-trans="slide" aria-label="Before you merge">
-  <p class="kicker" data-a="0 .3 .6 fade">Before you merge</p>
-  <h2 class="title" data-a="0 .45 .7 up">Know before you download. Fix it on a local copy.</h2>
+<!-- ============================================================== D7 · tested with lerobot (chapter 03) -->
+<section class="scene s" id="scene-7" data-dur="14" data-auto="2.2 5.3 8.4" data-chapter="3" data-vstart="140" aria-label="Tested with lerobot itself" data-src="fix-proof.json">
+  <h2 class="display headline" data-a="0 .1 .8 up"><span class="grad-white">Tested with</span> <span class="grad-amber">lerobot</span> <span class="grad-white">itself</span></h2>
+  <p class="subline" data-a="0 .5 .7 up"><span data-path="totals.cases" data-format="int"></span> real dataset pairs, merged with <b>lerobot-edit-dataset</b></p>
+  <p class="src" data-a="0 .6 .6 fade">data/fix-proof.json · lerobot <span data-path="lerobot_version" data-format="raw"></span> · <span data-path="date" data-format="date"></span></p>
+  <svg id="s7-dots" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
 
-  <div class="term" id="s6-term" data-a="0 .6 .6 up" data-x="4 0 .6 up">
-    <div class="bar">terminal</div>
-    <span class="ln" data-a="0 1.1 1.2 type"><span class="ps">$ </span><span class="cmd">robocensus diff <span class="ell" data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="repo_id" data-format="raw"></span> <span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="repo_id" data-format="raw"></span></span></span>
-    <span class="ln" data-a="1 0 .5 fade"><span class="amber">FIXABLE</span>: not mergeable as they are; a metadata fix closes the gap.</span>
-    <span class="ln" data-a="1 .3 .5 fade">  features: camera key names differ</span>
-    <span class="ln" data-a="1 .6 .5 fade">    <span class="hlk" data-a="1 .9 .7 hl">observation.images.<span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span> -&gt; observation.images.<span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span>
-    <span class="ln" data-a="2 0 1.2 type"><span class="ps">$ </span><span class="cmd">robocensus fix apply --root ./<span class="ell" data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="repo_id" data-format="name"></span> --out ./…-fixed \</span></span>
-    <span class="ln" data-a="2 1.1 1.0 type"><span class="cmd">    --rename observation.images.<span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span>=observation.images.<span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span>
-    <span class="ln" data-a="3 0 .8 type"><span class="ps">$ </span><span class="cmd">lerobot-edit-dataset --operation.type=merge \</span></span>
-    <span class="ln" data-a="3 .8 .7 type"><span class="cmd">    --operation.repo_ids="[…-fixed, …]" …</span></span>
-    <span class="ln dimc" data-a="3 1.7 .5 fade">  Does a rename like this merge? Tested with lerobot itself:</span>
-  </div>
-
-  <div id="s6-places" data-a="2 .2 .6 right" data-x="4 0 .6 up">
-    <div class="panel-lbl" style="position:static; margin-bottom:14px">renamed everywhere, locally</div>
-    <div class="place"><span class="where">meta/info.json</span><span class="key"><span data-x="2 .6 .4 up"><span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span></span><span class="new" data-a="2 .75 .45 pop"><span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span></div>
-    <div class="place"><span class="where">stats</span><span class="key"><span data-x="2 .85 .4 up"><span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span></span><span class="new" data-a="2 1 .45 pop"><span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span></div>
-    <div class="place"><span class="where">episode parquet files</span><span class="key"><span data-x="2 1.1 .4 up"><span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span></span><span class="new" data-a="2 1.25 .45 pop"><span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span></div>
-    <div class="place"><span class="where">data parquet files</span><span class="key"><span data-x="2 1.35 .4 up"><span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span></span><span class="new" data-a="2 1.5 .45 pop"><span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span></div>
-    <div class="place"><span class="where">video folders</span><span class="key"><span data-x="2 1.6 .4 up"><span data-src="hub/hub-facts.jsonl.gz#Whyynnot/stack_block_tower_3_sft_20261213_215139" data-path="cameras.@keys.0" data-format="cam"></span></span><span class="new" data-a="2 1.75 .45 pop"><span data-src="hub/hub-facts.jsonl.gz#cagataydev/so101-tic-tac-toe" data-path="cameras.@keys.0" data-format="cam"></span></span></span></div>
-  </div>
-
-  <div id="s6-proof" data-src="fix-proof.json">
-    <div class="proof-row" style="top:30px" data-a="4 .5 .6 up">
-      <div class="lbl">lerobot merge, before the fix<small>the same command on the unfixed copy</small></div>
-      <svg id="s6-row1" viewBox="0 0 760 120"></svg>
-      <div class="res"><div class="big badc" data-path="totals.merge_rejected_before_fix" data-format="int"></div><div class="of">of <span data-path="totals.cases" data-format="int"></span> rejected</div></div>
-    </div>
-    <div class="proof-row" style="top:210px" data-a="5 0 .6 up">
-      <div class="lbl">after <span class="mono amber">robocensus fix apply</span><small>merged, then reopened with LeRobotDataset</small></div>
-      <svg id="s6-row2" viewBox="0 0 760 120"></svg>
-      <div class="res"><div class="big okc" data-path="totals.merged_and_reopened" data-format="int"></div><div class="of">of <span data-path="totals.cases" data-format="int"></span> merged and reopened</div></div>
-    </div>
-    <div id="s6-fail" data-a="5 1.9 .6 up"><b><span data-path="totals.failed_after_fix" data-format="int"></span> failed after the fix:</b> a dtype mismatch in the datasets' parquet files (<span data-literal>float64 vs float32</span>), not in the renamed places.</div>
-    <i class="v" data-key="cases" data-path="cases" data-format="any"></i>
-  </div>
-  <p class="source" data-a="0 1.2 .6 fade" data-src="fix-proof.json">diff: real output on <b>data/hub/hub-facts.jsonl.gz</b> rows · proof: <b>data/fix-proof.json</b>, real datasets, lerobot <span data-path="lerobot_version" data-format="raw"></span>, <span data-path="date" data-format="date"></span>, nothing pushed · training on the merged data: not measured</p>
+  <div class="prow" style="top:640px" data-a="1 .3 .6 up"><b class="badc" data-path="totals.merge_rejected_before_fix" data-format="int"></b><span>of <span data-path="totals.cases" data-format="int"></span> <span class="what">rejected before the fix</span></span></div>
+  <div class="prow" style="top:720px" data-a="2 .5 .6 up"><b class="amber" data-path="totals.merged_and_reopened" data-format="int"></b><span><span class="what">merged and reopened</span> after <span class="mono amber">robocensus fix apply</span></span></div>
+  <div class="prow" style="top:800px" data-a="3 .3 .6 up"><b data-path="totals.failed_after_fix" data-format="int"></b><span><span class="what">failed:</span> a parquet dtype mismatch (<span data-literal>float64 vs float32</span>), not the rename</span></div>
+  <div class="badge" style="left:1290px; top:808px" data-a="3 1.4 .6 scale"><span class="dot"></span>training utility: not measured</div>
+  <i class="v" data-key="cases" data-path="cases" data-format="any"></i>
 </section>
 
-<!-- ============================================================== 7 · before you fine-tune -->
-<section class="scene" id="scene-7" data-dur="26" data-auto="2.8 6.4 10.4 14 19" data-trans="slide" aria-label="Before you fine-tune" data-src="examples/fit-smolvla-svla_so101_pickplace.json">
-  <p class="kicker" data-a="0 .3 .6 fade">Before you fine-tune</p>
-  <h2 class="title" data-a="0 .45 .7 up">Fill the slots in order. Get the exact flags.</h2>
+<!-- ============================================================== D8 · the fix: first slots (chapter 03) -->
+<section class="scene s" id="scene-8" data-dur="6" data-auto="0.9 2.8" data-chapter="3" data-vstart="182" aria-label="Fix: cameras into the first slots" data-literal>
+  <h2 class="display headline" data-a="0 .05 .7 up"><span class="grad-white">Fix: cameras into</span> <span class="grad-amber">the first slots</span></h2>
+  <p class="src" data-a="0 .3 .6 fade">hint printed by robocensus fit · illustration</p>
 
-  <div class="term" id="s7-term" data-a="0 .6 .6 up">
-    <div class="bar">terminal</div>
-    <span class="ln" data-a="0 1.0 1.1 type"><span class="ps">$ </span><span class="cmd">robocensus fit --policy <span data-path="model.policy_type" data-format="raw"></span> <span data-path="target.repo_id" data-format="raw"></span></span></span>
-    <span class="ln" data-a="1 0 .5 fade">Verdict: <span class="amber" data-path="verdict" data-format="raw"></span>: <span data-path="headline" data-format="raw"></span>.</span>
+  <div class="lbl" style="left:120px; top:372px" data-a="0 .1 .4 fade">your dataset</div>
+  <div class="camc absent" style="left:120px; top:420px" data-a="0 .15 .4 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>front<small>no camera</small></div></div>
+  <div class="camc glass" style="left:120px; top:540px" data-a="0 .2 .4 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>side</div></div>
+  <div class="camc glass" style="left:120px; top:660px" data-a="0 .25 .4 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div>wrist</div></div>
+
+  <div class="lbl" style="left:1150px; top:372px" data-a="0 .15 .4 fade">checkpoint slots, in order</div>
+  <div class="slot" style="left:1150px; top:420px" data-a="0 .2 .4 right"><span class="n">slot 1</span></div>
+  <div class="slot" style="left:1150px; top:540px" data-a="0 .25 .4 right"><span class="n">slot 2</span></div>
+  <div class="slot" style="left:1150px; top:660px" data-a="0 .3 .4 right"><span class="n">slot 3</span></div>
+  <div class="slot good" style="left:1150px; top:420px" data-a="1 .9 .4 fade"><span class="n">slot 1</span></div>
+  <div class="slot good" style="left:1150px; top:540px" data-a="1 1.1 .4 fade"><span class="n">slot 2</span></div>
+  <div class="flag dim" style="left:1170px; top:686px" data-a="1 1.2 .4 fade">empty · last</div>
+  <div class="flag ok" style="left:1728px; top:446px" data-a="1 1 .3 pop">✓</div>
+  <div class="flag ok" style="left:1728px; top:566px" data-a="1 1.2 .3 pop">✓</div>
+  <div class="flag ok" style="left:1728px; top:686px" data-a="1 1.4 .3 pop">✓</div>
+
+  <div class="lbl" style="left:620px; top:366px; text-transform:none; letter-spacing:0; font-size:30px; color:var(--amber-hi)" data-a="1 0 .4 fade">--rename_map →</div>
+  <div class="chipc" data-fly="1 0 .9 150 554 1164 434 -40"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>side</div>
+  <div class="chipc" data-fly="1 .15 .9 150 674 1164 554 -40"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>wrist</div>
+
+  <div class="hint glass" style="left:120px; top:782px" data-a="2 0 .6 up">
+    <div class="hk">robocensus fit · fix</div>
+    <div class="hv">map your cameras to the <em>first slots</em> so that only the <em>last slots</em> are empty</div>
   </div>
-
-  <div class="panel-lbl" style="left:140px; top:390px" data-a="1 .3 .6 fade">your dataset</div>
-  <div class="tile" style="left:140px; top:426px" data-a="1 .4 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div data-path="target.cameras.@keys.0" data-format="cam"></div></div>
-  <div class="tile" style="left:140px; top:548px" data-a="1 .5 .6 left"><svg viewBox="0 0 48 48"><use href="#i-cam"/></svg><div data-path="target.cameras.@keys.1" data-format="cam"></div></div>
-
-  <div class="policy-box" style="left:1040px; top:378px; width:800px; height:408px" data-a="1 .4 .7 right"></div>
-  <div class="panel-lbl" style="left:1080px; top:390px" data-a="1 .6 .6 fade"><span data-path="model.repo_id" data-format="raw"></span> · input slots</div>
-  <div class="slot s7-slot" style="left:1080px; top:426px" data-a="1 .6 .6 right"><span data-path="model.cameras.@keys.0" data-format="cam"></span></div>
-  <div class="slot s7-slot" style="left:1080px; top:548px" data-a="1 .7 .6 right"><span data-path="model.cameras.@keys.1" data-format="cam"></span></div>
-  <div class="slot s7-slot" style="left:1080px; top:670px" data-a="1 .8 .6 right"><span data-path="model.cameras.@keys.2" data-format="cam"></span></div>
-
-  <div class="chip s7-chip" data-cam="0" data-fly="2 0 1.1 260 443 1400 443 -60"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg><span data-path="target.cameras.@keys.0" data-format="cam"></span></div>
-  <div class="chip s7-chip" data-cam="1" data-fly="2 .35 1.1 260 565 1400 565 -60"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg><span data-path="target.cameras.@keys.1" data-format="cam"></span></div>
-  <div class="flag ok s7-ok" data-cam="0" style="left:1662px; top:458px" data-a="2 1.1 .4 pop">renamed</div>
-  <div class="flag ok s7-ok" data-cam="1" style="left:1662px; top:580px" data-a="2 1.45 .4 pop">renamed</div>
-  <div class="flag amb s7-empty" style="left:1330px; top:702px" data-a="3 .1 .5 pop">empty · masked</div>
-  <div class="flag amb s7-emptyflag" style="left:520px; top:702px" data-a="3 .5 .5 left">--policy.empty_cameras=<span data-path="empty_cameras" data-format="int"></span></div>
-  <div class="mono dimc" style="left:520px; top:470px; font-size:21px" data-a="2 1.6 .5 fade">--rename_map, in slot order</div>
-
-  <div class="term" id="s7-train" data-a="4 0 .6 up" data-x="5 0 .5 up">
-    <div class="bar">printed by robocensus fit · every flag read in the lerobot <span data-path="lerobot_version" data-format="raw"></span> source</div>
-    <span class="ln" data-a="4 .4 1.6 type"><span class="ps">$ </span><span class="cmd" data-path="commands.0" data-format="cmdhl"></span></span>
-  </div>
-
-  <div id="s7-warn" data-a="5 .3 .6 up" data-literal>
-    <div class="panel-lbl" style="position:absolute; left:0; top:0">and when an empty slot comes first</div>
-    <div class="slot" style="left:0; top:44px; width:300px; height:84px"><span>slot 1</span></div>
-    <div class="slot" style="left:320px; top:44px; width:300px; height:84px"><span>slot 2</span></div>
-    <div class="slot" style="left:640px; top:44px; width:300px; height:84px"><span>slot 3</span></div>
-    <div class="chip" style="width:150px; height:60px; font-size:21px" data-fly="5 .5 .01 462 56 462 56 0; 5 2.6 .8 462 56 142 56 -50"><svg viewBox="0 0 48 48"><use href="#i-img"/></svg>wrist</div>
-    <div class="flag amb" style="left:990px; top:64px" data-a="5 1.2 .4 pop" data-x="5 2.6 .3 fade">[WARN] camera_slot_shift</div>
-    <div class="flag ok" style="left:990px; top:64px" data-a="5 3.3 .4 pop">only the last slots are empty</div>
-    <div style="left:0; top:150px; width:1760px; font:400 25px/1.4 var(--sans); color:var(--soft)" data-a="5 1.5 .5 fade">PI0, PI05, SmolVLA: an empty slot before a filled one is the silent shift of <span class="mono amber">lerobot#5118</span>. fit warns, and says how to map the cameras.</div>
-  </div>
-  <p class="source" data-a="0 1.2 .6 fade"><b data-literal>data/examples/fit-smolvla-svla_so101_pickplace.json</b> · checked <span data-path="checked_at" data-format="date"></span> · interface compatibility only; policy performance: not measured</p>
-  <i class="v" data-key="s7_rename" data-path="rename_map" data-format="any"></i>
-  <i class="v" data-key="s7_target_cams" data-path="target.cameras" data-format="any"></i>
-  <i class="v" data-key="s7_model_cams" data-path="model.cameras" data-format="any"></i>
 </section>
 
-<!-- ============================================================== 8 · built with Fireworks Nexus -->
-<section class="scene" id="scene-8" data-dur="34" data-auto="3.4 7 11.2 14.6 18.4 24" data-trans="wave" aria-label="Built with Fireworks Nexus" data-src="labeling_runs.json">
-  <p class="kicker" data-a="0 .3 .6 fade" data-x="6 0 .5 fade">Built with Fireworks Nexus</p>
-  <h2 class="title" data-a="0 .45 .7 up" data-x="6 0 .5 up">A coding agent labels. Code checks every answer.</h2>
-  <svg id="s8-svg" class="logo-layer" viewBox="0 0 1920 1080" aria-hidden="true" data-x="6 0 .5 fade"></svg>
-
-  <div class="stack" style="left:80px; top:250px" data-a="0 .7 .6 up" data-x="6 0 .5 fade">
-    <div class="fcard" style="left:28px; top:0"></div>
-    <div class="fcard" style="left:14px; top:14px"></div>
-    <div class="fcard" style="left:0; top:28px">batch-<span data-path="runs.0.first_batch" data-format="pad3"></span>.json<div class="lines"><i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i><i style="width:55%"></i></div></div>
+<!-- ============================================================== D9 · favorite feature (chapter 04) -->
+<section class="scene s" id="scene-9" data-dur="22" data-auto="4.2 11.6 16.4" data-chapter="4" data-vstart="208" aria-label="My favorite feature about Fireworks Nexus">
+  <div class="glow-amber" style="left:300px; top:80px; width:1300px; height:700px; opacity:.4" data-a="0 0 1.5 fade"></div>
+  <div id="s9-card" class="glass" data-a="0 .1 .9 scale">
+    <div class="eyebrow nexus"><span class="pip"></span>Fireworks Nexus</div>
+    <div class="display fav"><span class="grad-white">My favorite feature about</span><br><span class="grad-amber">Fireworks Nexus is…</span><span class="caret" id="s9-caret"></span></div>
   </div>
-  <div class="mono dimc" style="left:80px; top:500px; font-size:21px" data-a="0 .9 .6 fade" data-x="6 0 .5 fade">data/batches/ · <span data-path="runs.0.first_batch" data-format="pad3"></span>…<span data-path="runs.1.last_batch" data-format="pad3"></span></div>
-
-  <div class="term" id="s8-term" data-a="1 0 .6 up" data-x="6 0 .5 fade">
-    <div class="bar">nexus claude · Auto router</div>
-    <span class="ln amber" data-a="1 .5 1.1 type">&gt; Follow batches/INSTRUCTIONS.md</span>
-    <span class="ln" data-a="2 0 .4 fade"><span class="dimc">reads </span> batches/batch-<span class="s8-n">…</span>.json</span>
-    <span class="ln" data-a="2 .2 .4 fade"><span class="dimc">writes</span> answers/batch-<span class="s8-n">…</span>.json</span>
+  <div id="s9-facts">
+    <div class="fact" data-a="1 0 .6 up"><span class="m">nexus claude</span> · a full coding agent</div>
+    <div class="fact" data-a="2 0 .6 up" data-src="index_stats.json"><b data-path="normalized" data-format="int"></b> datasets labeled</div>
+    <div class="fact" data-a="3 0 .6 up"><b>Auto router</b> · no model pinned</div>
   </div>
-
-  <div class="stack" style="left:1150px; top:250px" data-a="2 .3 .6 up" data-x="6 0 .5 fade">
-    <div class="fcard ans" style="left:28px; top:0"></div>
-    <div class="fcard ans" style="left:14px; top:14px"></div>
-    <div class="fcard ans" style="left:0; top:28px">batch-<span class="s8-n">…</span>.json<div class="lines"><i style="width:80%"></i><i style="width:60%"></i><i style="width:85%"></i><i style="width:50%"></i></div></div>
-  </div>
-  <div class="mono dimc" style="left:1150px; top:500px; font-size:21px" data-a="2 .5 .6 fade" data-x="6 0 .5 fade">data/answers/</div>
-
-  <div class="gate" style="left:1510px; top:236px" data-a="3 .2 .6 right" data-x="6 0 .5 fade" data-src="index_stats.json">
-    <div class="who">code</div>
-    <h3>Validator</h3>
-    <p>rejects what contradicts the facts, and counts it</p>
-    <div class="n"><span data-path="normalized" data-format="int"></span> labeled<br><span data-path="validation.records_with_rejections" data-format="int"></span> had a field rejected</div>
-  </div>
-
-  <div class="abst" style="left:80px; top:620px" data-a="4 .1 .6 up" data-x="6 0 .5 fade" data-src="index_stats.json">
-    <div data-src="census.jsonl#kimyg119/ffw_bg2_rev4_test_v2">
-      <div class="dimc" style="font-size:19px; line-height:1.4; margin-bottom:6px" data-path="repo_id" data-format="raw"></div>
-      <div><span class="k">task text</span><span class="v2">"<span data-path="tasks.0" data-format="raw"></span>"</span></div>
-      <div><span class="k">task_status</span><span class="amber">"<span data-path="task_status" data-format="raw"></span>"</span></div>
-    </div>
-    <div class="dimc" style="margin-top:10px; font-size:21px">it may abstain; it may not guess · <span data-path="validation.abstentions" data-format="int"></span> of <span data-path="normalized" data-format="int"></span> abstained (<span data-path="validation.abstention_rate" data-format="frac"></span>)</div>
-  </div>
-
-  <div class="router" style="left:940px; top:612px" data-a="5 .1 .6 up" data-x="6 0 .5 fade">
-    <h4>Auto router: the model is picked per call <span>share of calls</span></h4>
-    <div class="run">
-      <div class="rl"><span data-path="runs.0.id" data-format="raw"></span> · <span data-src="index_stats.json" data-path="labeling_runs.0.records" data-format="int"></span><small><span data-path="runs.0.calls" data-format="int"></span> calls</small></div>
-      <div class="bar" data-a="5 .6 1.0 wipe"><div class="seg a" id="s8-r1a" data-path="runs.0.served_models.@values.0" data-format="share"></div><div class="seg b" id="s8-r1b" data-path="runs.0.served_models.@values.1" data-format="share"></div></div>
-    </div>
-    <div class="run">
-      <div class="rl"><span data-path="runs.1.id" data-format="raw"></span> · <span data-src="index_stats.json" data-path="labeling_runs.1.records" data-format="int"></span><small><span data-path="runs.1.calls" data-format="int"></span> calls</small></div>
-      <div class="bar" data-a="5 .8 1.0 wipe"><div class="seg a" id="s8-r2a" data-path="runs.1.served_models.@values.0" data-format="share"></div><div class="seg b" id="s8-r2b" data-path="runs.1.served_models.@values.1" data-format="share"></div></div>
-    </div>
-    <div class="mono" style="font-size:19px; color:var(--soft); display:flex; gap:30px">
-      <span><i style="display:inline-block; width:14px; height:14px; border-radius:3px; background:var(--amber); margin-right:10px"></i><span data-path="runs.0.served_models.@keys.0" data-format="raw"></span></span>
-      <span><i style="display:inline-block; width:14px; height:14px; border-radius:3px; background:#3C5A78; margin-right:10px"></i><span data-path="runs.0.served_models.@keys.1" data-format="raw"></span></span>
-      <span class="dimc">datasets labeled per run</span>
-    </div>
-  </div>
-
-  <div id="s8-fav" data-a="6 .5 .9 scale">
-    <div class="k2">Built with Fireworks Nexus</div>
-    <div class="fav">My favorite feature about Fireworks Nexus is…<span class="caret" id="s8-caret"></span></div>
-  </div>
-  <p class="source" data-a="0 1.2 .6 fade" data-x="6 0 .5 fade"><b>data/labeling_runs.json</b> (calls counted from each session's own logs) · <b>data/index_stats.json</b> · example record: <b>data/census.jsonl</b></p>
-  <i class="v" data-key="first_batch" data-path="runs.0.first_batch" data-format="int"></i>
-  <i class="v" data-key="last_batch" data-path="runs.1.last_batch" data-format="int"></i>
 </section>
 
-<!-- ============================================================== 9 · outro -->
-<section class="scene" id="scene-9" data-dur="18" data-auto="2.8 4.4 10 11.4" data-trans="fade" data-chrome="0" aria-label="Credits and outro">
-  <svg class="logo-layer" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
-  <h1 class="wordmark">RoboCensus</h1>
-  <div id="s9-credits">
-    <div class="credit" data-a="1 0 .7 up" data-src="index_stats.json">
+<!-- ============================================================== D10 · credits and outro (chapter 04) -->
+<section class="scene" id="scene-10" data-dur="18" data-auto="0.5 5.6 9.8 12.4" data-chapter="4" data-vstart="230" aria-label="Credits and outro">
+  <div id="s10-brand" data-a="0 .1 .8 scale"><span data-icon="96"></span><span class="word grad-white">RoboCensus</span></div>
+  <div id="s10-credits">
+    <div class="credit glass" data-a="1 0 .7 up" data-src="index_stats.json">
       <div class="ck">Built with</div>
-      <div class="cn">Fireworks Nexus</div>
-      <div class="cd">nexus claude labeled <span data-path="normalized" data-format="int"></span> datasets<br>Auto router · no model pinned</div>
+      <div class="cn grad-amber">Fireworks Nexus</div>
+      <div class="cd"><b>nexus claude</b> labeled <b data-path="normalized" data-format="int"></b> datasets · Auto router</div>
     </div>
-    <div class="credit" data-a="1 .25 .7 up" data-src="hub/hub.json">
-      <div class="ck">Data from</div>
-      <div class="cn">Hugging Face Hub</div>
-      <div class="cd"><span data-path="scope.listed" data-format="int"></span> LeRobot datasets<br>read from the public Hub API</div>
+    <div class="credit glass" data-a="1 .25 .7 up" data-src="hub/hub.json">
+      <div class="ck">Data from the</div>
+      <div class="cn grad-white">Hugging Face Hub</div>
+      <div class="cd"><b data-path="scope.listed" data-format="int"></b> LeRobot datasets, read from the public Hub API</div>
     </div>
-    <div class="credit" data-a="1 .5 .7 up">
+    <div class="credit glass" data-a="1 .5 .7 up">
       <div class="ck">Works with</div>
-      <div class="cn">LeRobot</div>
-      <div class="cd">merge rule and training flags<br>read from its source code</div>
+      <div class="cn grad-white">LeRobot</div>
+      <div class="cd">merge rule and training flags read from its source code</div>
     </div>
   </div>
-  <p id="s9-indep" data-a="2 0 .8 fade">Independent open-source project · not affiliated with or endorsed by Fireworks AI or Hugging Face</p>
-  <p id="s9-line" data-a="3 0 .8 up">Check before you merge, and before you fine-tune.</p>
-  <p id="s9-url" data-a="4 0 .8 up" data-literal>github.com/izaguirre97/robocensus</p>
+  <p id="s10-indep" data-a="2 0 .8 fade">Independent open-source project · not affiliated with or endorsed by Fireworks AI or Hugging Face</p>
+  <div id="s10-line" class="display grad-white" data-a="3 0 .8 up">Check before you merge, and before you fine-tune.</div>
+  <p id="s10-url" data-a="4 0 .8 up" data-literal>github.com/izaguirre97/robocensus</p>
 </section>
 
-<footer id="chrome" aria-hidden="true">
-  <div class="brand"><svg viewBox="0 0 16 16"><g fill="#F2A33A"><circle cx="3.6" cy="3.6" r="1.5"/><circle cx="8" cy="3.6" r="1.5"/><circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/><circle cx="8" cy="12.4" r="1.5"/><circle cx="12.4" cy="12.4" r="1.5"/></g><g fill="none" stroke="#F6F4EF" stroke-width="0.7"><circle cx="12.4" cy="3.6" r="1.15"/><circle cx="8" cy="8" r="1.15"/><circle cx="3.6" cy="12.4" r="1.15"/></g></svg>RoboCensus</div>
-  <svg id="progress" viewBox="0 0 190 12"></svg>
-</footer>
+<div id="chrome" aria-hidden="true">
+  <div id="progress"><div class="fill"></div></div>
+  <nav id="rail" data-literal>
+    <span class="ch"><b>01</b>Problem</span><i class="dot"></i>
+    <span class="ch"><b>02</b>How it's built</span><i class="dot"></i>
+    <span class="ch"><b>03</b>Demo</span><i class="dot"></i>
+    <span class="ch"><b>04</b>Fireworks Nexus</span>
+  </nav>
+</div>
+<div class="grain" aria-hidden="true"></div>
 </main>
 </div>
 

@@ -2,56 +2,254 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RoboCensus · terminal replay</title>
-<!-- Replays bytes captured by `script` (video/out/real/raw/) in xterm.js. Driven frame by frame by record_terminal.js. -->
+<title>RoboCensus · terminal replay · Studio</title>
+<!-- Replays bytes captured by `script` (video/out/real/raw/) in xterm.js inside a Studio window. Driven frame by frame
+     by record_terminal.js: feed(bytes) for the real output, then focus(spec) once and seek(t) per frame. The focus layer
+     only moves a camera over the terminal, dims rows, outlines substrings and adds labels: the text is never changed. -->
 <link rel="stylesheet" href="../out/.deps/node_modules/@xterm/xterm/css/xterm.css">
+<link rel="stylesheet" href="studio.css">
 <style>
-  /* brand values copied from video/deck.css */
-  :root { --ink: #0B1B2B; --ink-3: #07131F; --amber: #F2A33A; --paper: #F6F4EF; --soft: #C9D1DA; --dim: #93A3B4;
-          --rule: rgba(246, 244, 239, .14); }
-  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
-  #win { position: absolute; left: 50%; top: 40px; transform: translateX(-50%);
-         background: var(--ink-3); border: 1.5px solid var(--rule); border-radius: 18px; padding: 52px 34px 22px; }
-  #win::before { content: ""; position: absolute; left: 26px; top: 20px; width: 12px; height: 12px; border-radius: 50%;
-                 background: rgba(246, 244, 239, .18);
-                 box-shadow: 22px 0 rgba(246, 244, 239, .18), 44px 0 rgba(246, 244, 239, .18); }
-  #title { position: absolute; left: 0; right: 0; top: 11px; text-align: center;
-           font: 500 17px/1.6 "JetBrains Mono", monospace; color: var(--dim); }
-  #caption { position: absolute; left: 80px; bottom: 26px; font: 500 20px/1.3 Inter, sans-serif; color: var(--dim);
-             letter-spacing: .01em; }
-  #caption b { font-weight: 600; color: var(--amber); }
-  .xterm-viewport { overflow: hidden !important; background: var(--ink-3) !important; }
+  #term { position: relative; z-index: 1; padding: 26px 34px; }
+  .xterm .xterm-viewport { overflow: hidden !important; background: transparent !important; }
+  .xterm .xterm-screen { background: transparent; }
+  #hl, #dim, #marks { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  #hl { z-index: 0; } #dim { z-index: 2; } #marks { z-index: 3; }
+  .band { position: absolute; left: -4000px; width: 12000px; }
+  #dim .band { background: rgba(9, 11, 15, .86); opacity: 0; }
+  #hl .band { background: linear-gradient(90deg, rgba(245,166,60,.16), rgba(245,166,60,.07)); opacity: 0; }
+  .mark { position: absolute; border-radius: 6px; opacity: 0;
+    box-shadow: 0 0 0 1.5px rgba(255, 196, 110, .95), 0 0 22px rgba(245, 166, 60, .45); }
+  .badge { position: absolute; z-index: 31; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 19px/1 "JetBrains Mono", monospace; color: #1A1206;
+    background: linear-gradient(180deg, var(--amber-hi), var(--amber)); box-shadow: 0 0 18px rgba(245,166,60,.55); }
+  .gutter { opacity: 0; transform: translate(-50%, -50%); }
+  #fade { position: absolute; left: 0; top: 0; bottom: 0; width: 84px; z-index: 4; opacity: 0;
+    background: linear-gradient(90deg, #0F1218 0%, #0F1218 62%, rgba(15,18,24,0) 100%); }
+  .callout { display: flex; align-items: center; gap: 18px; padding: 20px 28px 20px 20px; min-width: 0; }
+  .callout .badge { position: static; flex: 0 0 auto; }
+  .callout .t { margin-top: 0; }
 </style>
 </head>
 <body>
-<div id="win"><div id="title"></div><div id="term"></div></div>
-<div id="caption"></div>
+<div class="win" id="win">
+  <div class="win-bar"><div class="lights"><i></i><i></i><i></i></div><div class="title" id="title"></div></div>
+  <div class="view" id="view"><div class="cam" id="cam"><div id="hl"></div><div id="term"></div><div id="dim"></div><div id="marks"></div></div><div id="fade"></div></div>
+</div>
 <script src="../out/.deps/node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="shell.js"></script>
 <script>
   'use strict';
-  let term;
-  window.setup = async ({ cols, rows, fontSize, title, caption }) => {
+  const GUTTER = 84;          // px from the view's left edge to column 0 when focused (badges live in it)
+  const CARD_GAP = 28, CARD_BOTTOM = 24;
+  let term, geo, plan = null;
+
+  window.setup = async ({ shell, cols, rows, fontSize, title }) => {
+    await Shell.setup(shell);
     await document.fonts.load(`${fontSize}px "JetBrains Mono"`);
-    await document.fonts.load('500 20px Inter');
     document.getElementById('title').textContent = title;
-    document.getElementById('caption').innerHTML = caption;
     term = new Terminal({
-      cols, rows, fontSize, fontFamily: '"JetBrains Mono", monospace', lineHeight: 1.0,
-      cursorBlink: false, cursorStyle: 'block', cursorInactiveStyle: 'block', scrollback: 2000, allowProposedApi: false,
-      theme: { background: '#07131F', foreground: '#C9D1DA', cursor: '#F2A33A', cursorAccent: '#07131F' },
+      cols, rows, fontSize, fontFamily: '"JetBrains Mono", monospace', lineHeight: 1.0, allowTransparency: true,
+      cursorBlink: false, cursorStyle: 'block', cursorInactiveStyle: 'block', scrollback: 2000,
+      theme: { background: 'rgba(0,0,0,0)', foreground: '#CDD0D6', cursor: '#F5A63C', cursorAccent: '#0B0E13' },
     });
     term.open(document.getElementById('term'));
     term.focus();
-    const box = document.getElementById('win').getBoundingClientRect();
-    return { width: Math.round(box.width), height: Math.round(box.height), top: Math.round(box.top) };
+    const v = document.getElementById('view').getBoundingClientRect();
+    const t = document.getElementById('term').getBoundingClientRect();
+    return { viewW: v.width, viewH: v.height, termW: t.width, termH: t.height };
   };
-  // bytes as base64; xterm.js decodes UTF-8 across chunk boundaries itself
+
   window.feed = (b64) => new Promise((resolve) => {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     term.write(bytes, () => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+
+  // Geometry of the visible rows, in camera (untransformed) coordinates.
+  function measure() {
+    const cam = document.getElementById('cam');
+    const saved = cam.style.transform;
+    cam.style.transform = 'none';
+    const c = cam.getBoundingClientRect();
+    const screen = document.querySelector('.xterm-screen').getBoundingClientRect();
+    const rowEls = [...document.querySelectorAll('.xterm-rows > div')];
+    const r0 = rowEls[0].getBoundingClientRect();
+    cam.style.transform = saved;
+    return { x0: screen.left - c.left, y0: r0.top - c.top, cw: screen.width / term.cols, ch: r0.height,
+             w: document.getElementById('term').offsetWidth, h: document.getElementById('term').offsetHeight };
+  }
+
+  // Logical lines (wrapped rows joined) of the visible screen: text plus the screen row where each starts.
+  function logicalLines() {
+    const buf = term.buffer.active, out = [];
+    for (let r = 0; r < term.rows; r++) {
+      const line = buf.getLine(buf.viewportY + r);
+      if (!line) break;
+      const text = line.translateToString(false);
+      if (line.isWrapped && out.length) out[out.length - 1].text += text;
+      else out.push({ row: r, text });
+    }
+    out.forEach((l) => { l.rows = Math.max(1, Math.ceil(l.text.replace(/\s+$/, '').length / term.cols)); });
+    return out;
+  }
+
+  function findLine(lines, match) {
+    const hits = lines.filter((l) => l.text.includes(match));
+    if (hits.length !== 1) throw new Error(`"${match}": ${hits.length} lines match, expected 1`);
+    return hits[0];
+  }
+
+  // Screen cells covered by a substring of a logical line: [{row, c0, c1}] (c1 exclusive), one per screen row.
+  function cells(line, sub) {
+    const i = line.text.indexOf(sub);
+    if (i < 0) throw new Error(`"${sub}" not in "${line.text.slice(0, 60)}…"`);
+    const segs = [];
+    for (let o = i; o < i + sub.length;) {
+      const row = line.row + Math.floor(o / term.cols), c0 = o % term.cols;
+      const c1 = Math.min(term.cols, c0 + (i + sub.length - o));
+      segs.push({ row, c0, c1 });
+      o += c1 - c0;
+    }
+    return segs;
+  }
+
+  const rect = (seg) => ({ x: geo.x0 + seg.c0 * geo.cw, y: geo.y0 + seg.row * geo.ch, w: (seg.c1 - seg.c0) * geo.cw, h: geo.ch });
+
+  function bbox(rs) {
+    const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
+    const x1 = Math.max(...rs.map((r) => r.x + r.w)), y1 = Math.max(...rs.map((r) => r.y + r.h));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  // Camera: content point (cx, cy) shown at view point (px, py), scale s.
+  function camFor(region, view, maxS, place) {
+    const s = Math.min(maxS, (view.w - GUTTER - 36) / region.w, place.maxH / region.h);
+    return { s, cx: region.x, cy: region.y + region.h / 2, px: GUTTER, py: place.y(region.h * s) };
+  }
+  function lerpCam(a, b, u) {
+    const k = (x, y) => x + (y - x) * u;
+    return { s: Math.exp(k(Math.log(a.s), Math.log(b.s))), cx: k(a.cx, b.cx), cy: k(a.cy, b.cy), px: k(a.px, b.px), py: k(a.py, b.py) };
+  }
+
+  // spec: { tOut, cmdRows, cmdCols, maxFont, keys: [{ line: [match...], marks: [[lineMatch, sub]...], card }],
+  //         stages: [{ at, keys: [i...], focus: [[lineMatch, sub]...], cols: [c0, c1]? }], move }
+  window.focus = (spec) => {
+    geo = measure();
+    const view = { w: document.getElementById('view').clientWidth, h: document.getElementById('view').clientHeight };
+    const lines = logicalLines();
+    const vr = document.getElementById('view').getBoundingClientRect();
+    const maxS = spec.maxFont / spec.fontSize;
+    // cards: one row at the bottom of the view, left to right in key order
+    const cards = spec.keys.map((k, i) => {
+      const el = Shell.el('div', { className: 'callout' });
+      Shell.el('span', { className: 'badge', textContent: String(i + 1) }, el);
+      Shell.el('span', { className: 't', textContent: k.card }, el);
+      return el;
+    });
+    let x = vr.left + GUTTER;
+    const cardH = cards[0].offsetHeight, cardTop = vr.bottom - CARD_BOTTOM - cardH;
+    cards.forEach((el) => { el.style.left = x + 'px'; el.style.top = cardTop + 'px'; x += el.offsetWidth + CARD_GAP; });
+    if (x - CARD_GAP > vr.right - 24) throw new Error('callouts do not fit in one row');
+    const place = { maxH: cardTop - vr.top - 64, y: () => (cardTop - vr.top) / 2 };
+    // key rows: highlight bands, marks, gutter badges
+    const keys = spec.keys.map((k, i) => {
+      const ls = k.line.map((m) => findLine(lines, m));
+      const rowsOn = new Set();
+      ls.forEach((l) => { for (let r = l.row; r < l.row + l.rows; r++) rowsOn.add(r); });
+      const hl = [...rowsOn].map((r) => Shell.el('div', { className: 'band' }, document.getElementById('hl')));
+      [...rowsOn].forEach((r, j) => { hl[j].style.top = (geo.y0 + r * geo.ch) + 'px'; hl[j].style.height = geo.ch + 'px'; });
+      const markRects = k.marks.flatMap(([lm, sub]) => cells(findLine(lines, lm), sub).map(rect));
+      const marks = markRects.map((r) => {
+        const m = Shell.el('div', { className: 'mark' }, document.getElementById('marks'));
+        Object.assign(m.style, { left: (r.x - 3) + 'px', top: (r.y - 2) + 'px', width: (r.w + 6) + 'px', height: (r.h + 4) + 'px' });
+        return m;
+      });
+      const badge = Shell.el('div', { className: 'badge gutter', textContent: String(i + 1) });
+      return { rowsOn, hl, marks, badge, anchor: markRects[0], card: cards[i], stage: -1 };
+    });
+    // dim bands: every screen row, plus the space above and below
+    const dimRows = [];
+    for (let r = -1; r <= term.rows; r++) {
+      const b = Shell.el('div', { className: 'band' }, document.getElementById('dim'));
+      const top = r < 0 ? -4000 : geo.y0 + r * geo.ch;
+      const h = r < 0 ? 4000 + geo.y0 : r === term.rows ? 4000 : geo.ch;
+      Object.assign(b.style, { top: top + 'px', height: h + 'px' });
+      dimRows.push({ r, el: b });
+    }
+    // camera states
+    const cmdRegion = { x: geo.x0, y: geo.y0, w: spec.cmdCols * geo.cw, h: spec.cmdRows * geo.ch };
+    const cmdS = Math.min(maxS, (view.w - GUTTER - 36) / cmdRegion.w);
+    const cmdCam = { s: cmdS, cx: cmdRegion.x, cy: cmdRegion.y, px: GUTTER, py: 34 };
+    const stages = spec.stages.map((st, si) => {
+      let region = bbox(st.focus.flatMap(([lm, sub]) => cells(findLine(lines, lm), sub).map(rect)));
+      if (st.cols) region = { ...region, x: geo.x0 + st.cols[0] * geo.cw, w: (st.cols[1] - st.cols[0]) * geo.cw };
+      st.keys.forEach((k) => { keys[k].stage = si; });
+      return { at: st.at, keys: st.keys, cam: camFor(region, view, maxS, place) };
+    });
+    plan = { spec, keys, dimRows, cmdCam, stages, move: spec.move, cards };
+    return { font: stages.map((s) => +(s.cam.s * spec.fontSize).toFixed(1)), cmdFont: +(cmdS * spec.fontSize).toFixed(1) };
+  };
+
+  function camAt(t) {
+    const { cmdCam, stages, move } = plan;
+    let cam = cmdCam;
+    for (const st of stages) {
+      if (t < st.at) break;
+      cam = lerpCam(cam, st.cam, Shell.ramp(t, st.at, move));
+    }
+    return cam;
+  }
+
+  // Which stage is active, and how far its focus has faded in (0..1).
+  function stageAlpha(t, si) {
+    const st = plan.stages[si], next = plan.stages[si + 1];
+    const on = Shell.ramp(t, st.at + plan.move * 0.35, 0.6);
+    const off = next ? 1 - Shell.ramp(t, next.at, 0.5) : 1;
+    return Math.min(on, off);
+  }
+
+  window.seek = (t) => {
+    Shell.progress(t);
+    if (plan) {
+      const cam = camAt(t);
+      document.getElementById('cam').style.transform =
+        `translate(${(cam.px - cam.cx * cam.s).toFixed(2)}px, ${(cam.py - cam.cy * cam.s).toFixed(2)}px) scale(${cam.s.toFixed(5)})`;
+      const D = Shell.ramp(t, plan.stages[0].at, plan.move * 0.8);
+      const lit = new Map();
+      plan.keys.forEach((k) => {
+        const a = stageAlpha(t, k.stage);
+        k.rowsOn.forEach((r) => lit.set(r, Math.max(lit.get(r) || 0, a)));
+        k.hl.forEach((el) => { el.style.opacity = a; });
+        k.marks.forEach((el) => { el.style.opacity = a; });
+        // gutter badge follows its row through the camera; it shows once the camera has arrived
+        const vr = document.getElementById('view').getBoundingClientRect();
+        const y = vr.top + cam.py + (k.anchor.y + k.anchor.h / 2 - cam.cy) * cam.s;
+        Object.assign(k.badge.style, { left: (vr.left + GUTTER / 2 + 2) + 'px', top: y + 'px',
+          opacity: Math.min(a, y > vr.top + 18 && y < vr.bottom - 18 ? 1 : 0) });
+        // its card: in at the stage start, stays (dimmer) once a later stage takes over
+        const st = plan.stages[k.stage];
+        const cin = Shell.ramp(t, st.at + plan.move * 0.5 + (k.delay || 0), 0.45);
+        const later = plan.stages[k.stage + 1] ? Shell.ramp(t, plan.stages[k.stage + 1].at, 0.5) : 0;
+        k.card.style.opacity = (cin * (1 - 0.55 * later)).toFixed(3);
+        k.card.style.transform = `translateY(${(10 * (1 - cin)).toFixed(2)}px)`;
+      });
+      document.getElementById('fade').style.opacity = D.toFixed(3);
+      plan.dimRows.forEach(({ r, el }) => { el.style.opacity = (D * (1 - (lit.get(r) || 0))).toFixed(3); });
+    } else {
+      document.getElementById('cam').style.transform = window.__cmdTransform || '';
+    }
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  };
+
+  // Before the output exists: the camera frames the command line (same framing as focus() computes).
+  window.frameCommand = ({ cmdRows, cmdCols, maxFont, fontSize }) => {
+    const g = measure(), view = document.getElementById('view');
+    const s = Math.min(maxFont / fontSize, (view.clientWidth - GUTTER - 36) / (cmdCols * g.cw));
+    window.__cmdTransform = `translate(${(GUTTER - g.x0 * s).toFixed(2)}px, ${(34 - g.y0 * s).toFixed(2)}px) scale(${s.toFixed(5)})`;
+    document.getElementById('cam').style.transform = window.__cmdTransform;
+  };
+  window.setDelays = (delays) => { delays.forEach((d, i) => { if (plan.keys[i]) plan.keys[i].delay = d; }); };
 </script>
 </body>
 </html>

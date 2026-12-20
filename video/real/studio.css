@@ -1,0 +1,95 @@
+/* RoboCensus video v4 · real footage in direction A · Studio.
+   Tokens follow brand/directions/a-studio/studio.css (copied here so the build does not depend on a draft folder).
+   Layout at 1920x1080: rail + progress (top), headline, stage (the real footage), and the bottom 150 px left free
+   for the burned-in captions. */
+:root {
+  --ink-0: #06080B; --ink-1: #0B0E13; --ink-2: #11151C;
+  --t1: #F3F1EC; --t2: #A2A7B1; --t3: #656B76;
+  --amber: #F5A63C; --amber-hi: #FFD38E; --amber-lo: #D97C22; --cool: #86A6FF;
+  --display: "Inter Display", "Inter", system-ui, sans-serif;
+  --text: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --stage-x: 96px; --stage-y: 222px; --stage-w: 1728px; --stage-h: 690px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink-0); }
+body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; color: var(--t1); font-family: var(--text); }
+
+/* atmosphere */
+.atmos { position: absolute; inset: 0; pointer-events: none; }
+.glow-amber { position: absolute; border-radius: 50%; filter: blur(20px);
+  background: radial-gradient(closest-side, rgba(245,166,60,.30), rgba(245,166,60,.10) 45%, rgba(245,166,60,0) 100%); }
+.glow-cool { position: absolute; border-radius: 50%; filter: blur(30px);
+  background: radial-gradient(closest-side, rgba(134,166,255,.13), rgba(134,166,255,.04) 50%, rgba(134,166,255,0) 100%); }
+.hairgrid { position: absolute; inset: 0;
+  background-image: linear-gradient(to right, rgba(255,255,255,.035) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 120px 120px; -webkit-mask-image: radial-gradient(70% 60% at 50% 70%, #000 0%, transparent 80%); }
+.vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.grain { position: absolute; inset: -10px; opacity: .075; mix-blend-mode: overlay; pointer-events: none; z-index: 50; }
+
+/* chapter rail, progress, source caption */
+#rail { position: absolute; left: 96px; top: 40px; display: flex; align-items: center; gap: 22px; z-index: 20;
+  font: 500 17px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t3); white-space: nowrap; }
+#rail .ch { display: inline-flex; gap: 10px; align-items: center; }
+#rail .ch b { font-weight: 500; }
+#rail .ch.on { color: var(--t1); }
+#rail .ch.on b { color: var(--amber); }
+#rail .ch.on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--amber);
+  box-shadow: 0 0 12px rgba(245,166,60,.8); }
+#rail .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--t3); opacity: .7; }
+#progress { position: absolute; left: 96px; right: 96px; top: 76px; height: 2px; border-radius: 2px; z-index: 20;
+  background: rgba(255,255,255,.08); overflow: hidden; }
+#progress i { position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+  background: linear-gradient(90deg, var(--amber-lo), var(--amber), var(--amber-hi)); box-shadow: 0 0 10px rgba(245,166,60,.6); }
+#source { position: absolute; right: 96px; top: 40px; z-index: 20; font: 500 17px/1 var(--mono); letter-spacing: .04em;
+  color: var(--t3); white-space: nowrap; }
+#source b { color: var(--amber); font-weight: 500; }
+
+/* headline */
+#headline { position: absolute; left: 92px; right: 96px; top: 100px; margin: 0; z-index: 20; white-space: nowrap;
+  font-family: var(--display); font-weight: 600; font-size: 84px; line-height: 1.12; letter-spacing: -.042em;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EDEAE4 50%, #A7ACB5 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; }
+#headline .amber { background: linear-gradient(100deg, var(--amber-hi) 0%, var(--amber) 45%, var(--amber-lo) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* stage: a glass window holding the real footage */
+.win { position: absolute; left: var(--stage-x); top: var(--stage-y); width: var(--stage-w); height: var(--stage-h);
+  border-radius: 16px; overflow: hidden; z-index: 5;
+  background: linear-gradient(180deg, rgba(20,24,31,.94) 0%, rgba(11,14,19,.97) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(255,255,255,.07), 0 2px 4px rgba(0,0,0,.5),
+              0 40px 80px -20px rgba(0,0,0,.85), 0 90px 180px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.6); }
+.win-bar { position: absolute; left: 0; right: 0; top: 0; height: 46px; z-index: 6; display: flex; align-items: center; padding: 0 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border-bottom: 1px solid rgba(255,255,255,.06); }
+.win-bar .lights { display: flex; gap: 8px; }
+.win-bar .lights i { width: 12px; height: 12px; border-radius: 50%; background: #2A2F38; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.win-bar .title { position: absolute; left: 120px; right: 120px; text-align: center; white-space: nowrap; overflow: hidden;
+  font: 400 16px/1 var(--mono); color: var(--t3); letter-spacing: .02em; }
+.win-bar .url { position: absolute; left: 110px; right: 110px; top: 8px; height: 30px; border-radius: 15px; padding: 0 18px;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  font: 400 16px/30px var(--mono); color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-bar .url b { color: var(--t1); font-weight: 400; }
+.view { position: absolute; left: 0; right: 0; top: 47px; bottom: 0; overflow: hidden; }
+.cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+/* callouts */
+.callout { position: absolute; z-index: 30; padding: 18px 26px 20px; border-radius: 16px; min-width: 360px; max-width: 1200px;
+  background: linear-gradient(180deg, rgba(30,35,44,.90) 0%, rgba(17,21,28,.92) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -12px rgba(0,0,0,.75),
+              0 0 0 1px rgba(0,0,0,.5);
+  opacity: 0; transform: translateY(10px); }
+.callout .n { font: 500 15px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.callout .t { margin-top: 12px; font-family: var(--display); font-weight: 600; font-size: 44px; line-height: 1.05;
+  letter-spacing: -.03em; color: var(--t1); white-space: nowrap; }
+#wires { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: visible; z-index: 29; }
+
+/* slates */
+.slate { position: absolute; left: 50%; top: 560px; transform: translate(-50%, -50%); width: 1240px; padding: 54px 64px 58px;
+  border-radius: 22px; text-align: left; z-index: 10;
+  background: linear-gradient(180deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(255,255,255,.06), 0 24px 60px -12px rgba(0,0,0,.65); }
+.slate .k { font: 500 20px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.slate .l { margin-top: 26px; font: 400 34px/1.4 var(--text); color: var(--t2); letter-spacing: -.01em; }
+.slate .l code { font: 500 31px/1 var(--mono); color: var(--t1); }
+.slate .f { margin-top: 34px; font: 500 17px/1 var(--mono); color: var(--t3); letter-spacing: .04em; }

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · nexus claude session · Studio</title>
+<!-- A real `nexus claude` transcript (parsed by session.py: prompt, tool calls, trimmed results, answer) in a Studio
+     window. record_session.js calls setup(o) once, then seek(t) per frame. Text is shown as parsed, never reworded. -->
+<link rel="stylesheet" href="studio.css">
+<style>
+  .win-bar .title { left: 110px; right: 110px; color: var(--t2); }
+  .win-bar .title b { color: var(--t1); font-weight: 500; }
+  .served { position: absolute; right: 18px; top: 9px; height: 28px; padding: 0 14px; border-radius: 14px;
+    font: 500 14px/28px "JetBrains Mono", monospace; letter-spacing: .04em; color: var(--t2);
+    background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .served b { color: var(--amber); font-weight: 500; }
+  #log { position: absolute; left: 72px; right: 72px; top: 0; font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+  #log * { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+  .ev { opacity: 0; margin-top: 22px; }
+  .prompt { display: flex; gap: 18px; font: 500 30px/1.35 var(--text); color: var(--t1); letter-spacing: -.01em;
+    padding: 18px 24px; border-radius: 14px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .prompt i { font-style: normal; color: var(--amber); font-family: var(--mono); }
+  .text { font: 400 27px/1.4 var(--text); color: var(--t2); }
+  .tool { display: inline-flex; align-items: center; gap: 14px; padding: 10px 18px; border-radius: 999px;
+    font: 500 25px/1.2 var(--mono); color: var(--t1); background: rgba(245,166,60,.08);
+    box-shadow: inset 0 0 0 1.5px rgba(245,166,60,.55), 0 0 22px rgba(245,166,60,.12); }
+  .tool .k { font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+  .tool .a { color: var(--t2); }
+  .tool .x { color: var(--amber); }
+  .tool.denied { opacity: .5; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  .tool.denied .k { color: var(--t3); }
+  .tool .no { font-size: 17px; color: var(--t3); letter-spacing: .04em; }
+  .ev.tool, .ev.result { margin-top: 14px; }
+  .ev.tool { display: flex; width: fit-content; }
+  .prompt .from { display: block; margin-top: 6px; font: 500 14px/1 var(--mono); letter-spacing: .08em; color: var(--t3); }
+  .answer mark { background: none; color: var(--amber-hi); }
+  .result { font: 400 24px/1.45 var(--mono); color: #CDD0D6; padding: 12px 22px; border-left: 2px solid rgba(255,255,255,.12);
+    margin-left: 18px; white-space: pre; overflow: hidden; }
+  .result .gap { color: var(--t3); }
+  .result mark { background: rgba(245,166,60,.16); color: var(--amber-hi); border-radius: 5px; padding: 0 4px;
+    box-shadow: 0 0 0 1.5px rgba(255,196,110,.9); }
+  .answer { font: 500 31px/1.42 var(--text); color: var(--t1); letter-spacing: -.01em; padding: 20px 26px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(245,166,60,.10), rgba(245,166,60,.04)); box-shadow: inset 0 0 0 1px rgba(245,166,60,.25);
+    white-space: pre-wrap; }
+  .answer .who { display: block; font: 500 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px; }
+  .caret { display: inline-block; width: 12px; height: 30px; vertical-align: -5px; background: var(--amber); margin-left: 3px;
+    box-shadow: 0 0 10px rgba(245,166,60,.7); }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="win-bar"><div class="lights"><i></i><i></i><i></i></div><div class="title" id="title"></div></div>
+  <div class="view" id="view"><div id="log"></div></div>
+</div>
+<script src="shell.js"></script>
+<script>
+  'use strict';
+  let evs = [], answer = null, typeFrom = 0, typeTo = 0;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function markup(line) {
+    let html = esc(line.text);
+    for (const h of line.hl || []) html = html.split(esc(h)).join(`<mark>${esc(h)}</mark>`);
+    return line.gap ? `<span class="gap">${html}</span>` : html;
+  }
+
+  // o: { shell, requested, served: [...], events, len } (models as read from the transcript)
+  window.setup = async (o) => {
+    await Shell.setup(o.shell);
+    await document.fonts.load('400 24px "JetBrains Mono"');
+    const title = document.getElementById('title');
+    title.style.textAlign = 'left';
+    title.style.left = '110px';
+    Shell.el('b', { textContent: 'Claude Code' }, title);
+    title.append(document.createTextNode(' · via Fireworks Nexus'));
+    if (o.requested || o.served.length) {
+      const s = Shell.el('div', { className: 'served' }, document.querySelector('.win-bar'));
+      s.append(document.createTextNode(`model: ${o.requested || '?'}`));
+      if (o.served.length) { s.append(document.createTextNode(' → served ')); Shell.el('b', { textContent: o.served.join(', ') }, s); }
+    }
+    const log = document.getElementById('log');
+    evs = o.events.map((e) => {
+      const el = Shell.el('div', { className: `ev ${e.kind}` }, log);
+      if (e.kind === 'prompt') el.innerHTML = `<i>›</i><span>${esc(e.text)}${e.from ? `<span class="from">prompt as given in ${esc(e.from)}</span>` : ''}</span>`;
+      else if (e.kind === 'text') el.textContent = e.text;
+      else if (e.kind === 'tool') {
+        if (e.denied) el.classList.add('denied');
+        el.innerHTML = `<span class="k">tool</span><span>${esc(e.name)}(<span class="a">${esc(e.args)}</span>)`
+          + `${e.count ? `<span class="x"> ×${e.count}</span>` : ''}</span>${e.denied ? '<span class="no">denied by --allowedTools</span>' : ''}`;
+      }
+      else if (e.kind === 'result') el.innerHTML = e.lines.map(markup).join('\n');
+      else if (e.kind === 'answer') { el.innerHTML = '<span class="who">answer · excerpt</span><span class="txt"></span><span class="caret"></span>'; }
+      return { ...e, el };
+    });
+    // pacing: the answer types over the last part; the other events share the time before it
+    const weight = { prompt: 1.6, text: 1, tool: 0.7, result: 1.8 };
+    answer = evs.find((e) => e.kind === 'answer') || null;
+    const endHold = 1.2, start = 0.2;
+    const typeDur = answer ? Math.min(o.len * 0.3, Math.max(2.0, answer.text.length / 60)) : 0;
+    typeTo = o.len - endHold;
+    typeFrom = typeTo - typeDur;
+    const rest = evs.filter((e) => e.kind !== 'answer');
+    const total = rest.reduce((a, e) => a + (e.denied ? 0.4 : weight[e.kind] || 1), 0);
+    let at = start;
+    rest.forEach((e) => { e.at = at; at += (typeFrom - 0.3 - start) * (e.denied ? 0.4 : weight[e.kind] || 1) / total; });
+    if (answer) answer.at = typeFrom - 0.3;
+    return { events: evs.length, typeFrom };
+  };
+
+  window.seek = (t) => {
+    Shell.progress(t);
+    const view = document.getElementById('view');
+    let bottom = 0;
+    evs.forEach((e) => {
+      const a = Shell.ramp(t, e.at, 0.35);
+      e.el.style.opacity = a.toFixed(3);
+      e.el.style.transform = `translateY(${(12 * (1 - a)).toFixed(2)}px)`;
+      if (e.kind === 'answer') {
+        const u = Math.max(0, Math.min(1, (t - typeFrom) / (typeTo - typeFrom)));
+        const shown = esc(e.text.slice(0, Math.round(u * e.text.length)));
+        e.el.querySelector('.txt').innerHTML = (e.hl || []).reduce((h, m) => h.split(esc(m)).join(`<mark>${esc(m)}</mark>`), shown);
+        e.el.querySelector('.caret').style.opacity = t < typeTo + 0.6 ? 1 : 0;
+      }
+      if (a > 0) bottom = e.el.offsetTop + e.el.offsetHeight;
+    });
+    // keep the newest event in view: the log scrolls up smoothly as it grows
+    const want = Math.max(0, bottom + 36 - view.clientHeight);
+    const log = document.getElementById('log');
+    const cur = Number(log.dataset.y || 0);
+    const y = cur + (want - cur) * 0.18;
+    log.dataset.y = y;
+    log.style.transform = `translateY(${(-y).toFixed(2)}px)`;
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  };
+</script>
+</body>
+</html>

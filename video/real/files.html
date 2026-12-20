@@ -2,79 +2,88 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RoboCensus · real files</title>
-<!-- Code-viewer frame for real file excerpts. record_files.js passes the lines (read from the files) and seeks. -->
+<title>RoboCensus · real files · Studio</title>
+<!-- Studio code viewer for real file excerpts. record_files.js passes the lines (read from the files, never retyped)
+     and seeks per frame. Key lines are lit, the others dimmed; one numbered callout per panel names the key line. -->
+<link rel="stylesheet" href="studio.css">
 <style>
-  /* brand values copied from video/deck.css */
-  :root { --ink: #0B1B2B; --ink-2: #0F2235; --ink-3: #07131F; --amber: #F2A33A; --paper: #F6F4EF; --soft: #C9D1DA;
-          --dim: #93A3B4; --rule: rgba(246, 244, 239, .14); --amber-tint: rgba(242, 163, 58, .16); }
-  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
   .panel { position: absolute; inset: 0; opacity: 0; }
-  .win { position: absolute; left: 80px; top: 36px; width: 1760px; height: 968px; border-radius: 16px; overflow: hidden;
-         background: var(--ink-3); border: 1.5px solid var(--rule); }
-  .bar { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: var(--ink-2); border-bottom: 1.5px solid var(--rule); }
-  .bar::before { content: ""; position: absolute; left: 24px; top: 22px; width: 12px; height: 12px; border-radius: 50%;
-                 background: rgba(246, 244, 239, .22);
-                 box-shadow: 22px 0 rgba(246, 244, 239, .22), 44px 0 rgba(246, 244, 239, .22); }
-  .path { position: absolute; left: 120px; top: 0; line-height: 56px; font: 500 21px/56px "JetBrains Mono", monospace; color: var(--paper); }
-  .path span { color: var(--dim); }
-  .code { position: absolute; left: 0; right: 0; top: 76px; font: 400 22px/1.5 "JetBrains Mono", monospace; color: var(--soft); }
-  .ln { display: flex; padding: 0 36px 0 0; position: relative; }
-  .ln .n { flex: 0 0 96px; text-align: right; padding-right: 26px; color: rgba(147, 163, 180, .55); }
+  .panel .win-bar .path { position: absolute; left: 110px; font: 500 17px/46px var(--mono); color: var(--t1); }
+  .panel .win-bar .path span { color: var(--t3); }
+  .code { position: absolute; left: 0; right: 0; top: 30px; font: 400 26px/1.5 var(--mono); color: #CDD0D6;
+    transform-origin: 0 0; font-variant-ligatures: none; }
+  .ln { display: flex; position: relative; padding-right: 40px; }
+  .ln .n { flex: 0 0 92px; text-align: right; padding-right: 26px; color: var(--t3); }
   .ln .t { flex: 1 1 auto; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
   .ln.wrap .t { white-space: pre-wrap; word-break: break-all; }
-  .ln.gap .t { color: var(--dim); }
-  .ln .hl { position: absolute; left: 84px; right: 18px; top: 0; bottom: 0; border-left: 4px solid var(--amber);
-            background: var(--amber-tint); opacity: 0; }
-  mark { background: none; color: var(--amber); font-weight: 700; }
-  .caption { position: absolute; left: 80px; bottom: 26px; font: 500 20px/1.3 Inter, sans-serif; color: var(--dim); letter-spacing: .01em; }
-  .caption b { font-weight: 600; color: var(--amber); }
+  .ln.gap .t { color: var(--t3); }
+  .ln .dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(13,16,21,.78); opacity: 0; }
+  .ln .hl { position: absolute; left: 78px; right: 18px; top: 0; bottom: 0; border-left: 3px solid var(--amber);
+    background: linear-gradient(90deg, rgba(245,166,60,.16), rgba(245,166,60,.05)); opacity: 0; }
+  mark { background: none; color: inherit; border-radius: 5px; transition: none; }
+  mark.on { color: var(--amber-hi); box-shadow: 0 0 0 1.5px rgba(255,196,110,.9), 0 0 18px rgba(245,166,60,.35); }
+  .callout { display: flex; align-items: center; gap: 18px; padding: 20px 28px 20px 20px; min-width: 0; }
+  .badge { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+    font: 700 19px/1 var(--mono); color: #1A1206; background: linear-gradient(180deg, var(--amber-hi), var(--amber));
+    box-shadow: 0 0 18px rgba(245,166,60,.55); }
+  .callout { max-width: 1200px; }
+  .callout .t { margin-top: 0; }
 </style>
 </head>
 <body>
 <div id="root"></div>
+<script src="shell.js"></script>
 <script>
   'use strict';
   let panels = [];
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  // panels: [{ path, dir, caption, from, to, lines: [{ n, text, gap, wrap, hl, mark }] }]
+  const FADE = 0.4;
+
+  // spec: { shell, panels: [{ dir, name, from, to, hlAt, card, lines: [{ n, text, gap, wrap, hl, mark }] }] }
   window.setup = async (spec) => {
-    await document.fonts.load('400 22px "JetBrains Mono"');
-    await document.fonts.load('500 20px Inter');
+    await Shell.setup(spec.shell);
+    await document.fonts.load('400 26px "JetBrains Mono"');
     const root = document.getElementById('root');
-    panels = spec.map((p) => {
-      const el = document.createElement('div');
-      el.className = 'panel';
+    panels = spec.panels.map((p, i) => {
+      const el = Shell.el('div', { className: 'panel' }, root);
       const rows = p.lines.map((l) => {
         let t = esc(l.text);
         if (l.mark) t = t.split(esc(l.mark)).join(`<mark>${esc(l.mark)}</mark>`);
-        return `<div class="ln${l.gap ? ' gap' : ''}${l.wrap ? ' wrap' : ''}">${l.hl ? '<i class="hl"></i>' : ''}` +
-               `<span class="n">${l.n ?? ''}</span><span class="t">${t}</span></div>`;
+        return `<div class="ln${l.gap ? ' gap' : ''}${l.wrap ? ' wrap' : ''}${l.hl ? ' key' : ''}">${l.hl ? '<i class="hl"></i>' : ''}` +
+               `<span class="n">${l.n ?? ''}</span><span class="t">${t}</span>${l.hl ? '' : '<i class="dim"></i>'}</div>`;
       }).join('');
-      el.innerHTML = `<div class="win"><div class="bar"><div class="path"><span>${esc(p.dir)}</span>${esc(p.name)}</div></div>` +
-                     `<div class="code">${rows}</div></div><div class="caption">${p.caption}</div>`;
-      root.append(el);
-      return { el, from: p.from, to: p.to, hlAt: p.hlAt };
+      el.innerHTML = `<div class="win"><div class="win-bar"><div class="lights"><i></i><i></i><i></i></div>` +
+        `<div class="path"><span>${esc(p.dir)}</span>${esc(p.name)}</div></div><div class="view"><div class="code" style="font-size:${p.size || 26}px">${rows}</div></div></div>`;
+      const card = Shell.el('div', { className: 'callout' }, el);
+      Shell.el('span', { className: 'badge', textContent: String(i + 1) }, card);
+      Shell.el('span', { className: 't', textContent: p.card }, card);
+      return { el, card, from: p.from, to: p.to, hlAt: p.hlAt, last: i === spec.panels.length - 1 };
     });
-    const tooTall = panels.some((p) => p.el.querySelector('.code').getBoundingClientRect().bottom > 36 + 968 - 16);
+    const view = panels[0].el.querySelector('.view').getBoundingClientRect();
+    const cardTop = view.bottom - 24 - panels[0].card.offsetHeight;
+    panels.forEach((p) => Object.assign(p.card.style, { left: (view.left + 56) + 'px', top: cardTop + 'px' }));
+    const tooTall = panels.some((p) => p.el.querySelector('.code').getBoundingClientRect().bottom > cardTop - 12);
     return { tooTall };
   };
-  const FADE = 0.4;
+
   const clamp = (x) => Math.max(0, Math.min(1, x));
   window.seek = (t) => {
-    const key = [];
+    Shell.progress(t);
     panels.forEach((p) => {
-      const a = clamp((t - p.from) / FADE) * clamp((p.to - t) / FADE + (p.last ? 1 : 0));
-      const o = Math.round(a * 100) / 100;
-      p.el.style.opacity = o;
-      const h = p.hlAt == null ? 0 : Math.round(clamp((t - p.hlAt) / 0.5) * 100) / 100;
+      const a = clamp((t - p.from) / FADE) * (p.last ? 1 : clamp((p.to - t) / FADE));
+      p.el.style.opacity = a.toFixed(3);
+      const h = Shell.ramp(t, p.hlAt, 0.5);
       p.el.querySelectorAll('.hl').forEach((x) => { x.style.opacity = h; });
-      p.el.querySelectorAll('mark').forEach((x) => { x.style.color = h > 0 ? '' : 'inherit'; x.style.fontWeight = h > 0 ? '' : 'inherit'; });
-      key.push(o, h);
+      p.el.querySelectorAll('.dim').forEach((x) => { x.style.opacity = h; });
+      p.el.querySelectorAll('mark').forEach((x) => x.classList.toggle('on', h > 0.5));
+      const z = 1 + 0.035 * Shell.ramp(t, p.from, Math.max(1, p.to - p.from));   // a slow push-in
+      p.el.querySelector('.code').style.transform = `translate(${(56 * (1 - 1 / z)).toFixed(2)}px, 0) scale(${z.toFixed(4)})`;
+      const c = Shell.ramp(t, p.hlAt + 0.3, 0.45);
+      p.card.style.opacity = c.toFixed(3);
+      p.card.style.transform = `translateY(${(10 * (1 - c)).toFixed(2)}px)`;
     });
-    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(key.join(',')))));
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   };
-  window.markLast = () => { panels[panels.length - 1].last = true; };
 </script>
 </body>
 </html>

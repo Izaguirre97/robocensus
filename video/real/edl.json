@@ -1,26 +1,267 @@
 {
- "note": "Silent rough cut, 4:00. t = start on the cut; in/out = seconds in src. If out passes the end of src, its last frame is held. If `user` exists (video/in/, your own recording), it replaces src from its 0 s. Cross-fades of 8 frames are centred on each cut, so every t below is exact. Say cues are the first words of docs/video-script.md.",
- "fps": 30,
- "crossfade_frames": 8,
- "shots": [
-  {"t": "0:00", "src": "video/out/scene-01.mp4", "in": 0, "out": 6, "say_cue": "This is RoboCensus: pre-flight checks for LeRobot."},
-  {"t": "0:06", "src": "video/out/scene-02.mp4", "in": 0, "out": 19, "say_cue": "If you train robot policies with LeRobot, two steps fail late."},
-  {"t": "0:25", "src": "video/out/scene-03.mp4", "in": 0, "out": 20, "say_cue": "Second, fine-tuning. SmolVLA and PI0 expect fixed camera slots."},
-  {"t": "0:45", "src": "video/out/real/hub-search.mp4", "in": 0, "out": 5, "say_cue": "It all starts on the Hugging Face Hub."},
-  {"t": "0:50", "src": "video/out/scene-04.mp4", "in": 12, "out": 24, "say_cue": "I scanned all 90,884 LeRobot datasets there."},
-  {"t": "1:02", "src": "video/out/scene-05.mp4", "in": 10, "out": 24, "say_cue": "Code reads the facts. Its merge key mirrors lerobot's own merge check."},
-  {"t": "1:16", "src": "video/out/real/slate-nexus-claude.mp4", "user": "video/in/nexus-claude.mp4", "in": 0, "out": 12, "say_cue": "For that I used Fireworks Nexus. In nexus claude, its coding agent, I say: follow the instructions file."},
-  {"t": "1:28", "src": "video/out/real/nexus-files.mp4", "in": 6, "out": 16, "say_cue": "Here the task says 'test', so it answers uninformative."},
-  {"t": "1:38", "src": "video/out/scene-08.mp4", "in": 9.8, "out": 23.8, "say_cue": "Model choice: I pinned none. The Nexus Auto router picked per call."},
-  {"t": "1:52", "src": "video/out/real/hub-whyynnot-live.mp4", "in": 1, "out": 5, "say_cue": "Real input: a dataset uploaded this week."},
-  {"t": "1:56", "src": "video/out/real/term-diff.mp4", "user": "video/in/terminal-diff.mp4", "in": 0, "out": 17, "say_cue": "Before you merge: check it against a popular SO-101 dataset."},
-  {"t": "2:13", "src": "video/out/real/term-fix-plan.mp4", "user": "video/in/terminal-fix-plan.mp4", "in": 0, "out": 16, "say_cue": "It already merges with the datasets on screen, and one rename joins a group of over two thousand."},
-  {"t": "2:29", "src": "video/out/scene-06.mp4", "in": 11, "out": 25, "say_cue": "Tested with lerobot itself: before the fix it rejected all 6."},
-  {"t": "2:43", "src": "video/out/real/term-fit-smolvla.mp4", "user": "video/in/terminal-fit-smolvla.mp4", "in": 0, "out": 16, "say_cue": "Before you fine-tune: SmolVLA on this dataset."},
-  {"t": "2:59", "src": "video/out/real/term-fit-pi05.mp4", "user": "video/in/terminal-fit-pi05.mp4", "in": 0, "out": 10, "say_cue": "And the silent failure from the start: a wrist-only dataset on PI05."},
-  {"t": "3:09", "src": "video/out/scene-07.mp4", "in": 22, "out": 26, "say_cue": "(continues) RoboCensus warns that an empty slot comes first."},
-  {"t": "3:13", "src": "video/out/real/site-robot.mp4", "in": 0, "out": 6, "say_cue": "The explorer runs the same checks. Policy performance is not measured."},
-  {"t": "3:19", "src": "video/out/scene-08.mp4", "user": "video/in/favorite.mp4", "in": 25, "out": 48, "say_cue": "My favorite feature about Fireworks Nexus is…"},
-  {"t": "3:42", "src": "video/out/scene-09.mp4", "in": 0, "out": "end", "end_nominal": 18, "say_cue": "Thanks to Fireworks for Nexus, and to Hugging Face and the LeRobot team."}
- ]
+  "note": "Video v4, 4:08, 20 shots (plan v4: shots 1-17, 17b, 18, 19). t = start on the cut, len = seconds. Deck shots use video/out/scene-NN.mp4 from 0 to its end; its length must match len within 0.1 s. Real shots use the clips of video/real/ (exactly len long). Shots 7 and 17b use the clip rendered from a real nexus claude transcript (`session`) when that file exists, else their `fallback` clip and headline. The cuts are silent; video/real/mux_voice.py lays the user's recorded voice under v4-captioned.mp4. say = narration = captions; {name} is filled from `values` (committed data files, or the real fix plan output). 8-frame cross-fades are centred on each cut.",
+  "fps": 30,
+  "crossfade_frames": 8,
+  "chapters": {
+    "01": "Problem",
+    "02": "How it's built",
+    "03": "Demo",
+    "04": "Fireworks Nexus"
+  },
+  "values": {
+    "listed": {
+      "file": "data/hub/hub.json",
+      "path": "scope.listed"
+    },
+    "pct": {
+      "file": "data/hub/hub.json",
+      "path": "totals.merge_now.with_partner_other_owner.pct"
+    },
+    "agree": {
+      "file": "data/merge_key_parity.json",
+      "path": "pairs_agree"
+    },
+    "checked": {
+      "file": "data/merge_key_parity.json",
+      "path": "pairs_checked"
+    },
+    "rej": {
+      "file": "data/fix-proof.json",
+      "path": "totals.merge_rejected_before_fix"
+    },
+    "ok": {
+      "file": "data/fix-proof.json",
+      "path": "totals.merged_and_reopened"
+    },
+    "fail": {
+      "file": "data/fix-proof.json",
+      "path": "totals.failed_after_fix"
+    },
+    "labeled": {
+      "file": "data/index_stats.json",
+      "path": "normalized"
+    },
+    "exact": {
+      "log": "video/out/real/raw/fix-plan-1.log",
+      "regex": "(\\d[\\d,]*) exact partners"
+    },
+    "group": {
+      "log": "video/out/real/raw/fix-plan-1.log",
+      "regex": "larger group of (\\d[\\d,]*) datasets"
+    }
+  },
+  "shots": [
+    {
+      "n": "1",
+      "t": "0:00",
+      "len": 6,
+      "src": "video/out/scene-01.mp4",
+      "deck": "D1",
+      "chapter": null,
+      "headline": "Pre-flight checks for LeRobot",
+      "say": "This is RoboCensus: pre-flight checks for LeRobot."
+    },
+    {
+      "n": "2",
+      "t": "0:06",
+      "len": 18,
+      "src": "video/out/scene-02.mp4",
+      "deck": "D2",
+      "chapter": "01",
+      "headline": "Merging fails after you download",
+      "say": "If you train robots with LeRobot, two steps fail late. First, merging. Two SO-101 datasets: one camera is called head, the other top. You download both, run the merge, and it fails."
+    },
+    {
+      "n": "3",
+      "t": "0:24",
+      "len": 16,
+      "src": "video/out/scene-03.mp4",
+      "deck": "D3",
+      "chapter": "01",
+      "headline": "Fine-tuning can misroute cameras silently",
+      "say": "Second, fine-tuning. SmolVLA and PI0 fill camera slots in order. If an earlier camera is missing, the others land in the wrong slots, and nothing warns you."
+    },
+    {
+      "n": "4",
+      "t": "0:40",
+      "len": 6,
+      "src": "video/out/real/hub-search.mp4",
+      "chapter": "02",
+      "headline": "It starts on the Hugging Face Hub",
+      "amber": "Hugging Face Hub",
+      "say": "RoboCensus catches both before you start. It starts on the Hugging Face Hub."
+    },
+    {
+      "n": "5",
+      "t": "0:46",
+      "len": 12,
+      "src": "video/out/scene-04.mp4",
+      "deck": "D4",
+      "chapter": "02",
+      "headline": "Every LeRobot dataset, scanned",
+      "say": "I scanned all {listed} LeRobot datasets there, metadata only. Only {pct} percent have a merge partner from another owner."
+    },
+    {
+      "n": "6",
+      "t": "0:58",
+      "len": 14,
+      "src": "video/out/scene-05.mp4",
+      "deck": "D5",
+      "chapter": "02",
+      "headline": "Code reads facts. An agent reads meaning.",
+      "say": "Code reads the facts, and its merge rule matches lerobot's on {agree} of {checked} pairs. For the meaning, like the task, I used a Fireworks Nexus agent."
+    },
+    {
+      "n": "7",
+      "t": "1:12",
+      "len": 12,
+      "src": "video/out/real/nexus-label-session.mp4",
+      "session": "video/real/sessions/nexus-label.jsonl",
+      "fallback": {
+        "src": "video/out/real/nexus-files-intro.mp4",
+        "headline": "Fireworks Nexus · nexus claude",
+        "amber": "nexus claude"
+      },
+      "chapter": "02",
+      "headline": "Claude Code on Fireworks Nexus labels batches",
+      "amber": "Fireworks Nexus",
+      "say": "Claude Code runs on Fireworks Nexus. I give it one instructions file; it labels each batch and writes an answer file."
+    },
+    {
+      "n": "8",
+      "t": "1:24",
+      "len": 8,
+      "src": "video/out/real/nexus-files.mp4",
+      "chapter": "02",
+      "headline": "It may abstain. It may not guess.",
+      "amber": "It may not guess.",
+      "say": "Here the task just says 'test', so it answers uninformative. It may abstain, never guess."
+    },
+    {
+      "n": "9",
+      "t": "1:32",
+      "len": 14,
+      "src": "video/out/scene-06.mp4",
+      "deck": "D6",
+      "chapter": "02",
+      "headline": "No model pinned: the Auto router chose",
+      "say": "Code checks every answer. Model choice: I pinned none. The Auto router split the calls between Claude Opus and DeepSeek V4.1 Flash."
+    },
+    {
+      "n": "10",
+      "t": "1:46",
+      "len": 4,
+      "src": "video/out/real/hub-whyynnot-live.mp4",
+      "chapter": "03",
+      "headline": "Real input: uploaded this week",
+      "amber": "uploaded this week",
+      "say": "Now a real dataset, uploaded this week."
+    },
+    {
+      "n": "11",
+      "t": "1:50",
+      "len": 16,
+      "src": "video/out/real/term-diff.mp4",
+      "chapter": "03",
+      "headline": "Will it merge? FIXABLE.",
+      "amber": "FIXABLE.",
+      "say": "Will it merge with a popular SO-101 dataset? FIXABLE: only one camera name differs. Nothing was downloaded."
+    },
+    {
+      "n": "12",
+      "t": "2:06",
+      "len": 14,
+      "src": "video/out/real/term-fix-plan.mp4",
+      "chapter": "03",
+      "headline": "One rename joins {group} datasets",
+      "amber": "{group}",
+      "say": "It already has {exact} exact partners, and one rename joins a group of {group}. fix apply does the rename on a local copy."
+    },
+    {
+      "n": "13",
+      "t": "2:20",
+      "len": 14,
+      "src": "video/out/scene-07.mp4",
+      "deck": "D7",
+      "chapter": "03",
+      "headline": "Tested with lerobot itself",
+      "say": "Tested with lerobot itself: before the fix it rejected all {rej} cases; after it, {ok} merged and reopened. {fail} failed on a data type mismatch, and the report says so."
+    },
+    {
+      "n": "14",
+      "t": "2:34",
+      "len": 16,
+      "src": "video/out/real/term-fit-smolvla.mp4",
+      "chapter": "03",
+      "headline": "Does the checkpoint fit? The exact command.",
+      "amber": "The exact command.",
+      "say": "Will SmolVLA fit this dataset? Two renames, one empty slot, and the exact training command, every flag checked in lerobot's source."
+    },
+    {
+      "n": "15",
+      "t": "2:50",
+      "len": 12,
+      "src": "video/out/real/term-fit-pi05.mp4",
+      "chapter": "03",
+      "headline": "The silent failure, caught",
+      "amber": "caught",
+      "say": "And the silent failure from the start: a wrist-only dataset on PI05. RoboCensus warns you before you spend a training run."
+    },
+    {
+      "n": "16",
+      "t": "3:02",
+      "len": 6,
+      "src": "video/out/scene-08.mp4",
+      "deck": "D8",
+      "chapter": "03",
+      "headline": "Fix: cameras into the first slots",
+      "say": "The fix: map your cameras to the first slots."
+    },
+    {
+      "n": "17",
+      "t": "3:08",
+      "len": 8,
+      "src": "video/out/real/site-partners.mp4",
+      "chapter": "03",
+      "headline": "Same checks: explorer and MCP",
+      "amber": "explorer and MCP",
+      "say": "Same checks in the explorer and over MCP. Policy performance is not measured."
+    },
+    {
+      "n": "17b",
+      "t": "3:16",
+      "len": 12,
+      "src": "video/out/real/nexus-mcp-session.mp4",
+      "session": "video/real/sessions/nexus-mcp.jsonl",
+      "fallback": {
+        "src": "video/out/real/mcp-card.mp4",
+        "headline": "Coding agents get the same checks over MCP",
+        "amber": "over MCP"
+      },
+      "chapter": "04",
+      "headline": "Claude Code on Nexus calls RoboCensus over MCP",
+      "amber": "over MCP",
+      "say": "Coding agents can use it too: Claude Code on Fireworks Nexus calls the RoboCensus tools over MCP to answer the same question."
+    },
+    {
+      "n": "18",
+      "t": "3:28",
+      "len": 22,
+      "src": "video/out/scene-09.mp4",
+      "deck": "D9",
+      "chapter": "04",
+      "headline": "My favorite feature about Fireworks Nexus is...",
+      "say": "My favorite feature about Fireworks Nexus is… that nexus claude puts a full coding agent on Nexus, not just an API. I gave it batch files and one instruction file; it labeled {labeled} datasets, and abstained when the text said nothing. And the Auto router picked the model for me."
+    },
+    {
+      "n": "19",
+      "t": "3:50",
+      "len": 18,
+      "src": "video/out/scene-10.mp4",
+      "deck": "D10",
+      "chapter": "04",
+      "headline": "Built with Fireworks Nexus · Data from the Hugging Face Hub · Works with LeRobot",
+      "say": "Thanks to Fireworks for Nexus, and to Hugging Face and the LeRobot team for the open data and code this is built on. RoboCensus. Check before you merge, and before you fine-tune."
+    }
+  ]
 }

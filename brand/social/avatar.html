@@ -3,17 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>RoboCensus · avatar (400×400)</title>
-<!-- Profile picture. The mark from logo-dark.svg (grid already reduced to 80 % so it survives a circle crop).
+<!-- Profile picture, Studio look: the mark (brand/mark-studio.svg, drawn inline by social.js) on the canvas with a
+     soft amber light. The grid spans 51 % of the side, so it survives a circle crop.
      Render: node brand/social/render.js avatar avatar-800 -->
 <link rel="stylesheet" href="social.css">
 <style>
-  .frame { width: 400px; height: 400px; }
-  .mark { width: 400px; height: 400px; }
+  .frame { width: 400px; height: 400px; align-items: center; justify-content: center;
+           background:
+             radial-gradient(50% 50% at 50% 54%, rgba(245, 166, 60, .22), rgba(245, 166, 60, .06) 55%, rgba(245, 166, 60, 0) 100%),
+             radial-gradient(70% 60% at 50% 0%, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 70%),
+             linear-gradient(180deg, #0D1016 0%, var(--ink) 100%); }
+  .frame::before { -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 0%, transparent 80%); }
+  .mark { width: 204px; height: 204px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)) drop-shadow(0 0 22px rgba(245, 166, 60, .18)); }
 </style>
 </head>
 <body>
 <main class="frame" aria-label="RoboCensus avatar">
-  <img class="mark" src="../logo-dark.svg" alt="RoboCensus">
+  <span class="mark" role="img" aria-label="RoboCensus" data-glyph></span>
 </main>
 <script src="social.js"></script>
 </body>

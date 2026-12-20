@@ -1,28 +1,78 @@
-/* RoboCensus social kit. Colors and fonts from site/brand.json and BRAND.md; same language as brand/social-card.html. */
+/* RoboCensus social kit. Look: direction A · Studio (brand/directions/a-studio): near-black canvas, glass panels
+   with a 1 px inner highlight, a restrained amber glow, a faint cool glow and film grain (fixed seed, so every render is
+   the same). Fonts: Inter Display 600, Inter, JetBrains Mono. Variable names are kept from the first look so the pages
+   did not change; only their values did. */
 :root {
-  --ink: #0B1B2B; --amber: #F2A33A; --paper: #F6F4EF;
-  --soft: #C9D1DA; --dim: #93A3B4; --panel: #10263A; --edge: rgba(246, 244, 239, .12);
-  --rule: rgba(246, 244, 239, .16); --dim-amber: #7A5A2E;
+  --ink: #06080B;            /* canvas; also text on amber */
+  --ink-1: #0B0E13;          /* raised */
+  --ink-2: #11151C;          /* panel */
+  --amber: #F5A63C; --amber-hi: #FFD38E; --amber-lo: #D97C22; --cool: #86A6FF;
+  --paper: #F3F1EC;          /* primary text, warm white */
+  --soft: #A2A7B1;           /* secondary text (8.3:1 on the canvas) */
+  --dim: #7D838E;            /* sources and labels (5.1:1 on the canvas; Studio's #656B76 is kept for hairline ornaments) */
+  --t3: #656B76;
+  --panel: linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .018) 100%), rgba(11, 14, 19, .55);
+  --edge: rgba(255, 255, 255, .075);
+  --rule: rgba(255, 255, 255, .09); --dim-amber: #85561F;
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 2px rgba(0, 0, 0, .4), 0 24px 60px -12px rgba(0, 0, 0, .65);
+  --grad-white: linear-gradient(180deg, #FFFFFF 0%, #EDEAE4 45%, #9EA3AD 100%);
+  --grad-amber: linear-gradient(100deg, var(--amber-hi) 0%, var(--amber) 45%, var(--amber-lo) 100%);
+  --grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27256%27%20height%3D%27256%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.85%27%20numOctaves%3D%273%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27256%27%20height%3D%27256%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
   --display: "Inter Display", Inter, system-ui, sans-serif;
   --text: Inter, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #222; }
-body { -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; background: #000; }
+body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
 .frame {
-  position: relative; overflow: hidden; background: var(--ink); color: var(--paper);
+  position: relative; overflow: hidden; isolation: isolate; color: var(--paper);
   font: 400 28px/1.4 var(--text); display: flex; flex-direction: column;
+  background:
+    radial-gradient(125% 95% at 50% 40%, transparent 58%, rgba(0, 0, 0, .45) 100%),
+    radial-gradient(42% 60% at 90% 8%, rgba(245, 166, 60, .15), rgba(245, 166, 60, .05) 45%, rgba(245, 166, 60, 0) 75%),
+    radial-gradient(55% 55% at 0% 100%, rgba(134, 166, 255, .09), rgba(134, 166, 255, .03) 50%, rgba(134, 166, 255, 0) 80%),
+    linear-gradient(180deg, #080A0E 0%, var(--ink) 100%);
+}
+/* atmosphere: hairline grid and dot field near the glow (behind the content), then vignette and grain (over it) */
+.frame::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(circle at center, rgba(255, 255, 255, .09) 1.1px, transparent 1.6px),
+    linear-gradient(to right, rgba(255, 255, 255, .03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .03) 1px, transparent 1px);
+  background-size: 24px 24px, 96px 96px, 96px 96px;
+  -webkit-mask-image: radial-gradient(45% 60% at 88% 18%, #000 0%, transparent 78%);
+}
+.frame::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--grain); background-size: 256px 256px;
+  opacity: .075; mix-blend-mode: overlay;
 }
 
-/* logo-wordmark-dark.svg carries clear space of half a mark on each side: 25 % of its height */
-.wm { display: block; }
+/* lockup: the Studio glyph (drawn by social.js into [data-glyph]) and the name in Inter Display 600 */
+.wm {
+  display: inline-flex; align-items: center; gap: .46em; align-self: flex-start;
+  font: 600 34px/1 var(--display); letter-spacing: -.03em; color: var(--paper); white-space: nowrap;
+}
+.wm .glyph { display: block; width: 1.16em; height: 1.16em; flex: none; }
+.wm .glyph svg, .mark svg { display: block; width: 100%; height: 100%; }
 .mark { display: block; }
 
 .kicker {
-  font: 600 22px/1.2 var(--mono); color: var(--amber); letter-spacing: .08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 14px; align-self: flex-start;
+  font: 500 22px/1.2 var(--mono); color: var(--soft); letter-spacing: .16em; text-transform: uppercase;
 }
-h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 700; letter-spacing: -.022em; }
+.kicker::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--amber); box-shadow: 0 0 14px rgba(245, 166, 60, .8);
+}
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: -.03em; }
+/* headline: white-to-grey gradient type, as in the Studio frames; the padding keeps descenders inside the paint box */
+h1 {
+  letter-spacing: -.042em; padding-bottom: .1em; margin-bottom: -.1em;
+  background-image: var(--grad-white); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 p { margin: 0; }
 .soft { color: var(--soft); }
 .dim { color: var(--dim); }
@@ -31,47 +81,64 @@ code, .mono { font-family: var(--mono); font-weight: 500; }
 code { color: var(--paper); white-space: nowrap; }
 .nw { white-space: nowrap; }
 
+/* glass: the panels of the Studio look */
+.case, .col, .slot, .term { box-shadow: var(--glass-shadow); }
+
 /* terminal: each .l is one line of real output; long lines wrap with a hanging indent */
 .term {
-  background: var(--panel); border: 1px solid var(--edge); border-radius: 16px;
-  padding: 18px 24px 20px; font: 500 24px/1.42 var(--mono); color: var(--soft);
+  background: linear-gradient(180deg, rgba(20, 24, 31, .92) 0%, rgba(11, 14, 19, .96) 100%);
+  border: 1px solid var(--edge); border-radius: 16px;
+  padding: 18px 24px 22px; font: 500 24px/1.42 var(--mono); color: #C9CCD2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 4px rgba(0, 0, 0, .5), 0 40px 80px -20px rgba(0, 0, 0, .85);
 }
-.term .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(246, 244, 239, .22); }
+.term .bar {
+  display: flex; gap: 8px; align-items: center; height: 40px; margin: -18px -24px 14px; padding: 0 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .015));
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #2A2F38; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .term .l { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
 .term .gap { height: 14px; }
 .term .cmd { color: var(--paper); }
-.term .hl { color: var(--amber); font-weight: 700; }
-.term .prompt::before { content: "$ "; color: var(--dim); }
+.term .hl {
+  color: var(--amber-hi); font-weight: 700;
+  background: linear-gradient(90deg, rgba(245, 166, 60, .22), rgba(245, 166, 60, .07)); border-radius: 4px;
+}
+.term .prompt::before { content: "$ "; color: var(--amber); }
 
 .src { font: 500 18px/1.4 var(--mono); color: var(--dim); }
 .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 
-/* stat: big amber number over its label */
+/* stat: big number in amber gradient type over its label */
 .stat .n {
-  display: block; font: 700 64px/1 var(--mono); color: var(--amber);
-  letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  display: block; font: 600 64px/1.04 var(--display); letter-spacing: -.035em; align-self: flex-start;
+  font-variant-numeric: tabular-nums; padding-bottom: .06em;
+  background-image: var(--grad-amber); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.stat .t { display: block; font: 400 26px/1.32 var(--text); color: var(--soft); margin-top: 12px; }
+.stat .t { display: block; font: 400 26px/1.32 var(--text); color: var(--soft); margin-top: 10px; }
 .stat .s { display: block; font: 500 20px/1.35 var(--mono); color: var(--dim); margin-top: 8px; }
 
 /* legend of the merge-partner field */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 18px/1.3 var(--mono); color: var(--dim); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .legend .unit { display: block; flex-basis: 100%; white-space: nowrap; }
-.legend b { color: var(--soft); font-weight: 700; }
+.legend b { color: var(--paper); font-weight: 600; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
-.key.other { background: var(--amber); }
+.key.other { background: radial-gradient(circle at 38% 30%, #FFD597, var(--amber) 55%, #CF6F1E); }
 .key.same { background: var(--dim-amber); }
-.key.none { border: 2.5px solid var(--paper); }
+.key.none { border: 2px solid var(--paper); }
 
 .credits { font: 500 18px/1.45 var(--mono); color: var(--dim); }
 
 /* carousel slide chrome */
 .slide { width: 1080px; height: 1350px; padding: 64px 76px 60px; }
 .slide > header { display: flex; align-items: center; justify-content: space-between; height: 56px; flex: none; }
-.slide > header .wm { height: 112px; margin: -28px 0 -28px -28px; }
-.slide .count { font: 500 22px/1 var(--mono); color: var(--dim); }
+.slide > header .wm { font-size: 36px; }
+.slide .count {
+  font: 500 22px/1 var(--mono); color: var(--soft); letter-spacing: .1em;
+  padding: 11px 18px; border-radius: 999px; background: rgba(255, 255, 255, .035);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
 .slide > footer {
   margin-top: auto; padding-top: 24px; border-top: 1px solid var(--rule);
   display: flex; justify-content: space-between; align-items: baseline; gap: 32px;
@@ -85,7 +152,7 @@ code { color: var(--paper); white-space: nowrap; }
   margin-top: auto; display: flex; justify-content: space-between; align-items: center;
   font: 500 20px/1.3 var(--mono); color: var(--dim);
 }
-.post > footer .wm { height: 76px; margin: -19px 0 -19px -19px; }
+.post > footer .wm { font-size: 28px; }
 
 /* JetBrains Mono draws -> and -- as ligatures: keep every character as typed (the font shorthand above
    would reset a weaker rule) */

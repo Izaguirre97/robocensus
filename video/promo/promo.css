@@ -1,0 +1,387 @@
+/* RoboCensus · 60 s promo, one timeline in three aspect ratios (?ar=16x9 | 1x1 | 9x16).
+
+   ONE stylesheet. Every color, font, gradient, shadow and effect of the promo is a custom property in the
+   "look" block below; promo.html, promo.js and shots.js name none (the dot grid and the logo read these
+   properties). To restyle the promo, change the look block. The values today are direction A · Studio
+   (brand/directions/a-studio); the deck (../deck.css) keeps the first look. This file is the only place to edit.
+
+   Then: sizes per ratio, the stage, and every shot laid out in flow (flex) inside a safe frame, so each ratio
+   gets its own layout, not a crop. Motion is driven by promo.js from one clock: no CSS transitions or animations. */
+
+/* ================================================================== look: swap these to restyle */
+/* Look today: direction A · Studio (brand/directions/a-studio): near-black canvas with a restrained amber glow and a
+   faint cool glow, glass panels with a 1 px inner highlight, gradient headline type, film grain with a fixed seed. */
+:root {
+  /* colors */
+  --bg: #000000;                            /* dot-grid canvas fill; #grid is screen-blended, so black lets --stage show */
+  --stage:                                  /* the stage behind the dot grid: vignette, amber glow, cool glow, canvas */
+    radial-gradient(120% 95% at 50% 42%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .5) 100%),
+    radial-gradient(48% 62% at 86% 10%, rgba(245, 166, 60, .16), rgba(245, 166, 60, .05) 45%, rgba(245, 166, 60, 0) 75%),
+    radial-gradient(55% 60% at 4% 100%, rgba(134, 166, 255, .10), rgba(134, 166, 255, .03) 50%, rgba(134, 166, 255, 0) 80%),
+    linear-gradient(180deg, #090B0F 0%, #06080B 100%);
+  --bg-page: #020304;                       /* around the stage (preview only) */
+  --surface:                                /* tiles, pills: glass */
+    linear-gradient(180deg, rgba(255, 255, 255, .065) 0%, rgba(255, 255, 255, .02) 100%), #0D1016;
+  --surface-sunk: linear-gradient(180deg, rgba(20, 24, 31, .96) 0%, rgba(11, 14, 19, .98) 100%);   /* command pill */
+  --surface-term: linear-gradient(180deg, rgba(20, 24, 31, .94) 0%, rgba(11, 14, 19, .97) 100%);   /* terminal */
+  --term-fg: #C9CCD2;                       /* terminal output (keep it readable on --surface-term) */
+  --term-fg-strong: var(--text);            /* terminal commands */
+  --term-fg-dim: #80868F;                   /* terminal side notes */
+  --surface-cap:                            /* captions: glass */
+    linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, .018) 100%), rgba(11, 14, 19, .82);
+  --surface-slot: rgba(11, 14, 19, .6);     /* empty policy slots */
+  --surface-panel:                          /* policy panel: glass */
+    linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .018) 100%), rgba(17, 21, 28, .72);
+  --text: #F3F1EC;                          /* headlines, primary text (warm white) */
+  --text-2: #A2A7B1;                        /* secondary text */
+  --text-3: #80868F;                        /* labels, sources, disclaimer (Studio #656B76 lifted to 5:1 for video) */
+  --accent: #F5A63C;                        /* the one highlight color */
+  --on-accent: #1A1206;                     /* text and icons on the accent */
+  --accent-tint: rgba(245, 166, 60, .16);
+  --ok: #6CCB8E;
+  --on-ok: #06080B;
+  --ok-tint: rgba(108, 203, 142, .14);
+  --bad: #FF7B6B;
+  --bad-tint: rgba(255, 123, 107, .14);
+  --rule: rgba(255, 255, 255, .08);         /* hairlines */
+  --rule-2: rgba(255, 255, 255, .17);       /* borders, dashed slots */
+  --track: rgba(255, 255, 255, .08);        /* download bar track */
+  --term-dots: #2A2F38;                     /* terminal window dots */
+  --mark-dot: url(#mk-dot-fill);            /* the logo: six filled dots (gradient defined in promo.html, stops below) */
+  --mark-ring: url(#mk-ring-fill);          /* the logo: three rings */
+  --mark-dot-hi: #FFD597;
+  --mark-dot-mid: #F5A63C;
+  --mark-dot-lo: #CF6F1E;
+  --mark-ring-hi: #FFFFFF;
+  --mark-ring-lo: #A9AEB8;
+  --grid-dot: #FFFFFF;                      /* background dot grid, at rest */
+  --grid-glow: var(--accent);               /* background dot grid, lit by wipes and ripples */
+  --kick-fg: var(--text-2);                 /* kicker text; its pip is --accent */
+
+  /* fonts (render-promo.js checks that the first family of each is installed) */
+  --font-display: "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-text: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-num: var(--font-display);          /* the big numbers of the proof shot */
+  --hd-weight: 600;
+  --num-weight: 600;
+  --hd-tracking: -.042em;
+  --kick-tracking: .16em;
+
+  /* gradients, shadows, shapes, effects */
+  --hd-fill: linear-gradient(180deg, #FFFFFF 0%, #EDEAE4 45%, #9EA3AD 100%);     /* headline type */
+  --accent-fill: linear-gradient(100deg, #FFD38E 0%, #F5A63C 45%, #D97C22 100%); /* accent type and chips */
+  --hl-fill: rgba(245, 166, 60, .2);        /* the sweep behind highlighted terminal text */
+  --pip-glow: 0 0 14px rgba(245, 166, 60, .8);
+  --glass: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 2px rgba(0, 0, 0, .4), 0 24px 60px -12px rgba(0, 0, 0, .65);
+  --shadow-term: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 4px rgba(0, 0, 0, .5), 0 40px 80px -20px rgba(0, 0, 0, .85),
+    0 90px 180px -40px rgba(0, 0, 0, .9);
+  --shadow-chip: 0 10px 30px rgba(0, 0, 0, .45), 0 0 24px rgba(245, 166, 60, .35);
+  --grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27256%27%20height%3D%27256%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.85%27%20numOctaves%3D%273%27%20seed%3D%277%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27256%27%20height%3D%27256%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");  /* feTurbulence, seed 7 */
+  --grain-alpha: .07;
+  --radius-card: 16px;
+  --radius-term: 16px;
+  --radius-panel: 22px;
+  --radius-pill: 999px;
+  --line: 1.5px;                            /* border width */
+  --grid-r: 1.6;                            /* dot grid: dot radius and opacity at rest (px, 0-1) */
+  --grid-alpha: .075;
+  --grid-glow-r: 5.2;                       /* dot grid: extra radius and opacity at full glow */
+  --grid-glow-alpha: .8;
+}
+
+/* ================================================================== sizes per ratio */
+:root {
+  --W: 1920px; --H: 1080px; --pitch: 48;
+  --pad-x: 112px; --pad-top: 86px; --pad-bot: 92px;     /* the frame every shot lays out in */
+  --gap: 36px;
+  --hd-xl: 132px; --hd-l: 92px; --hd-m: 70px;
+  --kick: 28px; --cap: 33px; --term: 29px;
+  --word: 176px; --mark: 180px; --tag: 68px; --sub: 36px;
+  --num: 150px; --lbl: 38px; --pill: 32px;
+  --slot-w: 520px; --slot-h: 96px; --slot-f: 31px;
+  --cd: 84px;
+  --url: 66px; --cmd: 50px; --cred: 31px; --disc: 24px;
+}
+html[data-ar="1x1"] {
+  --W: 1080px; --H: 1080px; --pitch: 45;
+  --pad-x: 80px; --pad-top: 80px; --pad-bot: 80px;
+  --gap: 28px;
+  --hd-xl: 106px; --hd-l: 72px; --hd-m: 58px;
+  --kick: 25px; --cap: 31px; --term: 24px;
+  --word: 150px; --mark: 196px; --tag: 58px; --sub: 31px;
+  --num: 126px; --lbl: 32px; --pill: 28px;
+  --slot-w: 400px; --slot-h: 70px; --slot-f: 25px;
+  --cd: 66px;
+  --url: 44px; --cmd: 40px; --cred: 27px; --disc: 22px;
+}
+html[data-ar="9x16"] {
+  --W: 1080px; --H: 1920px; --pitch: 45;
+  --pad-x: 70px; --pad-top: 244px; --pad-bot: 404px;    /* platform UI: top 220 px, bottom 380 px */
+  --gap: 40px;
+  --hd-xl: 126px; --hd-l: 88px; --hd-m: 70px;
+  --kick: 32px; --cap: 39px; --term: 29px;
+  --word: 160px; --mark: 250px; --tag: 70px; --sub: 37px;
+  --num: 168px; --lbl: 42px; --pill: 35px;
+  --slot-w: 600px; --slot-h: 108px; --slot-f: 34px;
+  --cd: 86px;
+  --url: 46px; --cmd: 46px; --cred: 34px; --disc: 28px;
+}
+
+/* ================================================================== page and stage */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg-page); overflow: hidden; }
+body { font: 400 28px/1.35 var(--font-text); color: var(--text); -webkit-font-smoothing: antialiased; }
+#viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage {
+  position: absolute; left: 0; top: 0; width: var(--W); height: var(--H); overflow: hidden;
+  background: var(--stage); transform-origin: 0 0; isolation: isolate;
+}
+#grid { position: absolute; inset: 0; width: var(--W); height: var(--H); mix-blend-mode: screen; }
+#stage::after {                                     /* film grain over everything (fixed seed: same on every frame) */
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: var(--grain); background-size: 256px 256px; opacity: var(--grain-alpha); mix-blend-mode: overlay;
+}
+.shot { position: absolute; inset: 0; visibility: hidden; }
+.shot.on { visibility: visible; }
+.frame {
+  position: absolute; left: var(--pad-x); right: var(--pad-x); top: var(--pad-top); bottom: var(--pad-bot);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--gap);
+}
+.frame.center { align-items: center; text-align: center; }
+.swap { display: grid; width: 100%; }               /* children share one cell: one replaces the other */
+.swap > * { grid-area: 1 / 1; }
+.fly-layer { position: absolute; left: 0; top: 0; width: var(--W); height: var(--H); overflow: visible; }
+[data-a*=" count"] { display: inline-block; text-align: right; }
+.v { display: none; }                               /* raw values for shots.js */
+.nm { color: var(--text-3) !important; font-style: italic; }   /* "not measured" (the render refuses it) */
+.okc { color: var(--ok); }
+.badc { color: var(--bad); }
+.dimc { color: var(--text-3); }
+
+/* ================================================================== type */
+.hd {
+  margin: 0; font-family: var(--font-display); font-weight: var(--hd-weight); line-height: 1.04;
+  letter-spacing: var(--hd-tracking); color: var(--text); text-wrap: balance;
+}
+.hd.xl { font-size: var(--hd-xl); }
+.hd.l { font-size: var(--hd-l); line-height: 1.08; }
+.hd.m { font-size: var(--hd-m); line-height: 1.1; }
+.hd em { font-style: normal; color: var(--accent); }
+.hd em.bad { color: var(--bad); display: inline-block; }
+.hd code { font-family: var(--font-mono); font-weight: 700; font-size: .84em; letter-spacing: -.03em; color: var(--accent); }
+/* gradient type: per rising word (a parent clip would lose the transformed words); padding keeps descenders painted */
+#stage .hd .wi:not(:has(em, code)), #stage .hd em:not(.bad), #stage .hd code, #stage .wordmark-p, #stage .tagline,
+#stage .stat .num {
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding: 0 .06em .09em 0; margin: 0 -.06em -.09em 0;
+}
+#stage .hd .wi:not(:has(em, code)), #stage .wordmark-p, #stage .tagline { background-image: var(--hd-fill); }
+#stage .hd em:not(.bad), #stage .hd code, #stage .stat .num { background-image: var(--accent-fill); }
+#stage .wordmark-p, #stage .tagline { margin: 0; }                /* lockups: the padding is part of the box */
+.hd em:not(.bad), .hd code { display: inline-block; }
+.w { display: inline-block; clip-path: inset(-.25em -.3em -.3em -.3em); }   /* a word rises into this window */
+.wi { display: inline-block; }
+.kick {
+  margin: 0; font: 500 var(--kick)/1 var(--font-mono); letter-spacing: var(--kick-tracking); text-transform: uppercase;
+  color: var(--kick-fg);
+}
+.kick::before {                                     /* the amber pip of the Studio eyebrow */
+  content: ""; display: inline-block; width: .3em; height: .3em; margin-right: .6em; vertical-align: .14em; border-radius: 50%;
+  background: var(--accent); box-shadow: var(--pip-glow);
+}
+.cap {
+  margin: 0; max-width: 100%; padding: .38em .75em; border-radius: .55em; background: var(--surface-cap);
+  border: var(--line) solid var(--rule); font: 500 var(--cap)/1.3 var(--font-text); color: var(--text-2); text-wrap: balance;
+  box-shadow: var(--glass);
+}
+.cap b { color: var(--text); font-weight: 600; }
+.cap.src { font-family: var(--font-mono); font-size: calc(var(--cap) * .74); color: var(--text-3); background: none; border: 0; padding: 0; box-shadow: none; }
+
+/* ================================================================== terminal */
+.term {
+  position: relative; width: 100%; overflow: hidden; text-align: left;
+  padding: calc(var(--term) * 2) calc(var(--term) * 1.15) calc(var(--term) * .95);
+  border: var(--line) solid var(--rule); border-radius: var(--radius-term); background: var(--surface-term);
+  font: 400 var(--term)/1.5 var(--font-mono); color: var(--term-fg); box-shadow: var(--shadow-term);
+}
+.term::before {                                     /* window dots */
+  content: ""; position: absolute; left: 26px; top: 22px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--term-dots); box-shadow: 22px 0 var(--term-dots), 44px 0 var(--term-dots);
+}
+.term .ln { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term .ln + .ln { margin-top: .18em; }
+.term .ps { color: var(--accent); }
+.term .cmd { color: var(--term-fg-strong); }
+.term .dimc { color: var(--term-fg-dim); }
+.term .err { color: var(--bad); }
+.term .warn { color: var(--accent); }
+.term .hlk {
+  color: var(--accent); border-radius: 4px;
+  background: linear-gradient(90deg, var(--hl-fill) calc(var(--hl, 0) * 100%), transparent 0);
+}
+.term-err { max-width: 1360px; }
+.ln.caret::after {
+  content: ""; display: inline-block; width: .58em; height: 1.05em; margin-left: .08em; vertical-align: -.18em;
+  background: var(--accent);
+}
+.tag {
+  display: inline-block; padding: 0 .32em; border-radius: .22em; background: var(--accent-fill); color: var(--on-accent); font-weight: 700;
+}
+
+/* ================================================================== flags */
+.flag { font: 600 22px/1 var(--font-mono); padding: 10px 16px; border-radius: 10px; white-space: nowrap; }
+.flag.bad { color: var(--bad); background: var(--bad-tint); }
+.flag.ok { color: var(--ok); background: var(--ok-tint); }
+.flag.amb { color: var(--accent); background: var(--accent-tint); }
+
+/* ================================================================== hook: downloads */
+.dl { display: flex; flex-direction: column; gap: calc(var(--gap) * .55); width: min(100%, 1180px); }
+.dl-row { display: flex; align-items: center; gap: 24px; font: 500 calc(var(--cap) * 1.05)/1 var(--font-mono); color: var(--text-2); }
+.dl-name { flex: none; width: 7.4em; text-align: left; }
+.dl-bar { flex: 1; height: .5em; border-radius: var(--radius-pill); background: var(--track); overflow: hidden; }
+.dl-bar i { display: block; height: 100%; background: var(--text); border-radius: var(--radius-pill); transform-origin: 0 50%; }
+.dl-ok { flex: none; width: 7em; text-align: left; color: var(--ok); font-size: .86em; }
+.stamp { max-width: 100%; white-space: normal; text-wrap: balance; line-height: 1.3; font-size: calc(var(--cap) * 1.25); padding: .4em .7em; border-radius: .35em; border: 3px solid var(--bad); }
+
+/* ================================================================== hook: camera slots */
+.slotviz { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--gap) * .9); }
+.slotviz .lbl { font: 600 calc(var(--slot-f) * .72)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 14px; }
+.ds .tile {
+  display: flex; align-items: center; gap: .6em; height: var(--slot-h); padding: 0 .9em; border-radius: var(--radius-card);
+  background: var(--surface); border: var(--line) solid var(--rule-2); font: 600 var(--slot-f)/1 var(--font-mono); color: var(--text);
+  box-shadow: var(--glass);
+}
+.ds .tile svg, .pchip svg { width: 1.45em; height: 1.45em; flex: none; }
+.pol { padding: 22px 26px 26px; border: var(--line) solid var(--rule); border-radius: var(--radius-panel); background: var(--surface-panel); box-shadow: var(--glass); }
+.prow { display: flex; align-items: center; gap: 18px; }
+.prow + .prow { margin-top: 14px; }
+.pslot {
+  position: relative; width: var(--slot-w); height: var(--slot-h); display: flex; align-items: center; padding: 0 .8em;
+  border-radius: 14px; border: 2px dashed var(--rule-2); background: var(--surface-slot);
+  font: 600 var(--slot-f)/1 var(--font-mono); color: var(--text);
+}
+.pslot .ring { position: absolute; inset: -3px; border-radius: 15px; border: 4px solid var(--bad); }
+.pslot .ring.exp { border: 3px dashed var(--accent); }
+.prow .flag { font-size: calc(var(--slot-f) * .8); }
+.pchip {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; height: calc(var(--slot-h) * .7);
+  padding: 0 .7em; gap: .45em; border-radius: 12px; background: var(--accent-fill); color: var(--on-accent);
+  box-shadow: var(--shadow-chip); font: 700 calc(var(--slot-f) * .9)/1 var(--font-mono); will-change: transform;
+}
+
+/* ================================================================== logo, reveal and CTA lockups */
+.mk-dot { fill: var(--mark-dot); }                  /* the mark, in #i-mark and in the reveal's flying dots */
+.mk-ring { fill: none; stroke: var(--mark-ring); }
+.mk-s1 { stop-color: var(--mark-dot-hi); }
+.mk-s2 { stop-color: var(--mark-dot-mid); }
+.mk-s3 { stop-color: var(--mark-dot-lo); }
+.mk-r1 { stop-color: var(--mark-ring-hi); }
+.mk-r2 { stop-color: var(--mark-ring-lo); }
+.lockup { display: flex; align-items: center; gap: calc(var(--mark) * .34); }
+.mark-slot { flex: none; width: var(--mark); height: var(--mark); }
+.wordmark-p { margin: 0; font: 600 var(--word)/1.12 var(--font-display); letter-spacing: -.035em; color: var(--text); white-space: nowrap; }
+.tagline { margin: 0; font: 600 var(--tag)/1.1 var(--font-display); letter-spacing: -.03em; color: var(--text); }
+.subline { margin: 0; font: 500 var(--sub)/1.3 var(--font-mono); color: var(--text-2); }
+.subline i { font-style: normal; color: var(--accent); padding: 0 .4em; }
+.lockup-s { display: flex; align-items: center; gap: .5em; font: 600 calc(var(--hd-m) * .9)/1 var(--font-display); letter-spacing: -.03em; color: var(--text); }
+.lockup-s svg { width: 1.15em; height: 1.15em; }
+
+/* ================================================================== before you merge: places and proof */
+.places { width: min(100%, 1100px); }
+.places .head { font: 600 calc(var(--cap) * .7)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 10px; }
+.place {
+  display: flex; justify-content: space-between; align-items: center; height: calc(var(--term) * 2.7);
+  border-bottom: var(--line) solid var(--rule); font: 500 calc(var(--term) * 1.12)/1 var(--font-mono);
+}
+.place .where { color: var(--text-2); }
+.place .key { position: relative; display: inline-grid; justify-items: end; }
+.place .key > span { grid-area: 1 / 1; padding: .2em .45em; border-radius: .3em; }
+.place .old { color: var(--text); }
+.place .new { color: var(--on-accent); background: var(--accent-fill); font-weight: 700; }
+.proof { width: 100%; display: flex; flex-direction: column; gap: calc(var(--gap) * .8); }
+.prf { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "lbl lbl" "dots res"; align-items: center; column-gap: 32px; row-gap: 12px; }
+.prf .plbl { grid-area: lbl; font: 600 calc(var(--lbl) * .95)/1.2 var(--font-display); color: var(--text); }
+.prf .plbl code { font: 700 .9em var(--font-mono); color: var(--accent); }
+.prf .cases { grid-area: dots; display: flex; gap: calc(var(--cd) * .22); }
+.prf .pres { grid-area: res; justify-self: end; text-align: right; font: 500 calc(var(--lbl) * .78)/1.2 var(--font-mono); color: var(--text-2); }
+.prf .pres b { display: block; font: 700 calc(var(--cd) * 1.1)/1 var(--font-mono); letter-spacing: -.03em; }
+.prf .pres.badc b { color: var(--bad); }
+.prf .pres.okc b { color: var(--ok); }
+.pnote { margin: 0; font: 400 calc(var(--lbl) * .82)/1.4 var(--font-text); color: var(--text-2); }
+.pnote b { color: var(--accent); font-weight: 700; }
+.cd { width: var(--cd); height: var(--cd); border-radius: 50%; display: grid; place-items: center; flex: none; }
+.cd svg { width: 62%; height: 62%; overflow: visible; fill: none; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.cd.rej { border: 4px solid var(--bad); background: var(--bad-tint); stroke: var(--bad); }
+.cd.ok { background: var(--ok); stroke: var(--on-ok); }
+.cd.warn { border: 4px solid var(--accent); stroke: var(--accent); }
+.cd.warn circle { fill: var(--accent); stroke: none; }
+.cd.unk { border: 4px dashed var(--rule-2); }
+
+/* ================================================================== proof shot */
+.stats { display: flex; gap: 80px; width: 100%; justify-content: center; }
+.stat { flex: 1 1 0; max-width: 840px; }
+.stat .num { font: var(--num-weight) var(--num)/1 var(--font-num); letter-spacing: -.045em; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat .of { font-size: .42em; letter-spacing: -.02em; color: var(--text-2); }
+.stat .lbl { margin-top: .5em; font: 500 var(--lbl)/1.3 var(--font-text); color: var(--text-2); text-wrap: balance; }
+.stat .lbl em { font-style: normal; color: var(--text); font-weight: 600; }
+.pills { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.pill {
+  display: inline-block; padding: .45em .95em; border-radius: var(--radius-pill); border: var(--line) solid var(--rule-2);
+  background: var(--surface); font: 500 var(--pill)/1.1 var(--font-mono); color: var(--text); white-space: nowrap;
+  box-shadow: var(--glass);
+}
+.pill.amb { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+
+/* ================================================================== CTA */
+.cmdpill {
+  display: inline-flex; align-items: center; text-align: left; padding: .55em 1em; border-radius: .5em;
+  background: var(--surface-sunk); border: 2px solid var(--rule-2); font: 500 var(--cmd)/1.2 var(--font-mono); color: var(--text);
+  box-shadow: var(--shadow-term);
+}
+.cmdpill .ln { white-space: pre; }
+.cmdpill .ps { color: var(--accent); }
+.url { margin: 0; font: 700 var(--url)/1.15 var(--font-mono); letter-spacing: -.01em; color: var(--accent); overflow-wrap: anywhere; }
+.credits { margin: 0; font: 500 var(--cred)/1.45 var(--font-text); color: var(--text-2); text-wrap: balance; }
+.disc { margin: 0; max-width: 34em; font: 400 var(--disc)/1.45 var(--font-text); color: var(--text-3); text-wrap: balance; }
+
+/* ================================================================== chrome: small brand mark on the product shots */
+#brandmark {
+  position: absolute; right: var(--pad-x); top: 40px; display: flex; align-items: center; gap: 12px; opacity: 0;
+  font: 600 24px/1 var(--font-display); letter-spacing: -.02em; color: var(--text-2); pointer-events: none;
+}
+#brandmark svg { width: 28px; height: 28px; }
+html[data-ar="1x1"] #brandmark { top: 30px; font-size: 22px; }
+html[data-ar="9x16"] #brandmark { top: 228px; font-size: 28px; }
+html[data-ar="9x16"] #brandmark svg { width: 32px; height: 32px; }
+
+/* ================================================================== per-ratio layouts */
+/* 16x9: the slot hook is two columns, headline left and slots right */
+html[data-ar="16x9"] .frame.split {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hd viz" "cap cap";
+  align-content: center; align-items: center; column-gap: 80px; row-gap: var(--gap);
+}
+html[data-ar="16x9"] .frame.split > .swap { grid-area: hd; }
+html[data-ar="16x9"] .frame.split > .slotviz { grid-area: viz; }
+html[data-ar="16x9"] .frame.split > .cap { grid-area: cap; justify-self: start; }
+html[data-ar="16x9"] .frame.split .hd.xl { font-size: 112px; }
+html[data-ar="16x9"] .proof { max-width: 1400px; }
+/* proof rows: 16x9 has the result beside the dots; 1x1 and 9x16 put it beside the label */
+html[data-ar="1x1"] .prf, html[data-ar="9x16"] .prf { grid-template-columns: 1fr auto; grid-template-areas: "lbl res" "dots dots"; align-items: end; }
+html[data-ar="1x1"] .prf .pres b, html[data-ar="9x16"] .prf .pres b { font-size: calc(var(--cd) * .95); }
+html[data-ar="9x16"] .stats, html[data-ar="1x1"] .stats { flex-direction: column; align-items: center; gap: calc(var(--gap) * 1.1); }
+html[data-ar="9x16"] .stat, html[data-ar="1x1"] .stat { flex: none; max-width: 100%; }
+html[data-ar="9x16"] .lockup, html[data-ar="1x1"] .lockup { flex-direction: column; gap: calc(var(--mark) * .26); }
+html[data-ar="9x16"] .pills { flex-direction: column; align-items: center; }
+html[data-ar="16x9"] .hide-16x9, html[data-ar="1x1"] .hide-1x1, html[data-ar="9x16"] .hide-9x16 { display: none; }
+
+/* ================================================================== preview only: HUD and safe-area overlay */
+#hud { position: fixed; left: 0; right: 0; bottom: 0; height: 28px; font: 500 13px/28px var(--font-mono); color: var(--text-3); text-align: center; }
+html[data-mode="render"] #hud { display: none; }
+#safe { position: absolute; inset: 0; pointer-events: none; display: none; }
+html[data-safe="1"] #safe { display: block; }
+#safe .box { position: absolute; left: var(--pad-x); right: var(--pad-x); top: var(--pad-top); bottom: var(--pad-bot); outline: 2px dashed var(--ok); }
+#safe .band { position: absolute; left: 0; right: 0; background: var(--bad-tint); display: none; }
+html[data-ar="9x16"] #safe .band { display: block; }
+#safe .band.top { top: 0; height: 220px; }
+#safe .band.bot { bottom: 0; height: 380px; }

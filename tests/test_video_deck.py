@@ -1,7 +1,8 @@
-"""The video deck (video/deck.html) draws only committed data.
+"""The video deck v4 (video/deck.html) draws only committed data.
 
 Every data-src / data-path binding must resolve to a value in a file under data/, the same way deck.js
 resolves it at runtime. Digits shown on screen must come from a binding or from text marked data-literal.
+The ten scenes D1-D10 have the lengths of the shared shot plan (video/README.md).
 """
 from __future__ import annotations
 
@@ -23,6 +24,10 @@ DECK_JS = VIDEO / "deck.js"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 NOT_SHOWN = {"script", "style", "svg", "title", "head"}  # text inside these is not deck copy
 NUMERIC_FORMATS = {"int", "pct", "frac", "pad3"}
+# D1..D10: seconds per scene, from the v4 shot list (total 140 s of deck inside a 3:56 cut)
+SCENE_DURATIONS = [6, 18, 16, 12, 14, 14, 14, 6, 22, 18]
+VIDEO_TOTAL = 248  # fallback length of the final cut (edit list v4, 4:08); deck.js scales the progress bar with it
+EDL = VIDEO / "real" / "edl.json"  # the edit list of the final cut, owned by the real-footage side
 FORBIDDEN = [
     r"ultra-?fast", r"tokens? per second", r"\baudited\b", r"\bspend", r"\bsaving", r"\bdashboard",
     r"\bapi[ _-]?keys?\b", r"\btokens\b", r"\bcosts?\b", r"\bprices?\b",
@@ -181,7 +186,7 @@ def check_value(fmt: str, value: Any) -> str | None:
 
 
 def test_deck_has_bindings(bindings):
-    assert len(bindings) > 60
+    assert len(bindings) > 40
 
 
 def test_data_src_stays_inside_data(bindings):
@@ -235,7 +240,8 @@ def test_no_forbidden_words(name):
 
 def test_scene_timings_match_their_steps(deck):
     scenes = [n for n in deck.nodes if n.tag == "section" and n.has_class("scene")]
-    assert [s.attrs["id"] for s in scenes] == [f"scene-{i}" for i in range(1, 10)]
+    assert [s.attrs["id"] for s in scenes] == [f"scene-{i}" for i in range(1, 11)]
+    assert [float(s.attrs["data-dur"] or 0) for s in scenes] == SCENE_DURATIONS
     for scene in scenes:
         dur = float(scene.attrs["data-dur"] or 0)
         auto = [float(x) for x in (scene.attrs.get("data-auto") or "").split()]
@@ -251,8 +257,32 @@ def test_scene_timings_match_their_steps(deck):
         assert auto == sorted(auto) and all(0 < t < dur for t in auto), scene.attrs["id"]
 
 
+def test_scenes_sit_on_the_cut_timeline(deck):
+    """data-vstart (where a scene starts in the final cut) and data-chapter feed the progress bar and the rail."""
+    scenes = [n for n in deck.nodes if n.tag == "section" and n.has_class("scene")]
+    starts = [float(s.attrs.get("data-vstart") or -1) for s in scenes]
+    chapters = [int(s.attrs.get("data-chapter") or -1) for s in scenes]
+    assert starts == [0, 6, 24, 46, 58, 92, 140, 182, 208, 230]
+    assert all(s + d <= VIDEO_TOTAL for s, d in zip(starts, SCENE_DURATIONS))
+    assert starts[-1] + SCENE_DURATIONS[-1] == VIDEO_TOTAL
+    assert chapters == [0, 1, 1, 2, 2, 2, 3, 3, 4, 4]
+    js = DECK_JS.read_text(encoding="utf-8")
+    assert re.search(rf"const VIDEO_TOTAL = {VIDEO_TOTAL};", js)
+
+
+def test_edit_list_deck_shots_match_scene_lengths():
+    """The edit list cuts each deck clip from 0 to its end: its length must be the scene's length."""
+    if not EDL.is_file():
+        pytest.skip("no video/real/edl.json")
+    shots = json.loads(EDL.read_text(encoding="utf-8")).get("shots", [])
+    deck_shots = {s["deck"]: float(s["len"]) for s in shots if s.get("deck")}
+    for i, dur in enumerate(SCENE_DURATIONS, start=1):
+        if f"D{i}" in deck_shots:
+            assert abs(deck_shots[f"D{i}"] - dur) < 0.1, f"D{i}: edit list {deck_shots[f'D{i}']} s, deck {dur} s"
+
+
 def test_router_bars_use_one_model_order():
-    """Scene 8 colors both runs with the model names of the first run: the order must match."""
+    """Scene 6 colors both runs with the model names of the first run: the order must match."""
     runs = json.loads((DATA / "labeling_runs.json").read_text(encoding="utf-8"))["runs"]
     orders = [list(run["served_models"]) for run in runs[:2]]
     assert len(orders) == 2 and orders[0] == orders[1]

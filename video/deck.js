@@ -2,7 +2,8 @@
  *
  * One clock drives everything. The picture at time T is a pure function of the scene, the times its build
  * steps started and T, so the same code plays live (keys), autoplays (?autoplay=1) and renders frame by
- * frame (?render=1, driven by video/render.js through deck.seek(T)).
+ * frame (?render=1, driven by video/render.js through deck.seek(T)). Scenes do not blend into each other: each one is
+ * a self-contained shot for the final edit (plan v4), with the chapter rail and a progress bar for the whole cut.
  *
  * Numbers come from committed files only: [data-path] elements are filled from data/<data-src> before the
  * first frame (see the comment at the top of deck.html). Scene-specific drawing lives in scenes.js.
@@ -14,8 +15,8 @@
   const H = 1080;
   const params = new URLSearchParams(location.search);
   const MODE = params.has('render') ? 'render' : params.get('autoplay') === '1' ? 'autoplay' : 'live';
-  const TRANS = { fade: 0.8, slide: 0.95, wave: 1.3 };
-  const GRID_PITCH = 48;
+  const VIDEO_TOTAL = 248; // fallback length of the final cut in seconds (edit list v4: 4:08); see readCut()
+  const FADE_OUT = 0.4;     // seconds of content fade at the end of every scene but the last
   const NOT_MEASURED = 'not measured';
 
   // ------------------------------------------------------------------ small utilities
@@ -274,14 +275,14 @@
   }
 
   // ------------------------------------------------------------------ scenes and time
+  // Each scene is a self-contained shot: it starts on the bare Studio canvas, builds, and (except the last) fades its
+  // content out in its final FADE_OUT seconds, so a clip can be cut next to real footage in the final edit.
   const stage = document.getElementById('stage');
-  const gridCanvas = document.getElementById('grid');
-  const gctx = gridCanvas.getContext('2d');
   const FX = {};
   let scenes = [];
   let starts = [];
   let total = 0;
-  let state = null; // live state: { i, enter, steps: [abs times], prev }
+  let state = null; // live state: { i, enter, steps: [abs times] }
   let autoMode = MODE !== 'live';
   let clockBase = performance.now() / 1000;
   let autoOffset = 0;
@@ -306,74 +307,46 @@
     while (i < scenes.length - 1 && T >= starts[i + 1]) i++;
     const s = scenes[i];
     const steps = s.auto.map((a) => starts[i] + a).filter((x) => x <= T);
-    const prev = i > 0 ? { i: i - 1, enter: starts[i - 1], steps: scenes[i - 1].auto.map((a) => starts[i - 1] + a), leave: starts[i], kind: s.trans } : null;
-    return { i, enter: starts[i], steps, prev };
+    return { i, enter: starts[i], steps };
   }
 
-  function sceneStyle(el, kind, q, role) {
-    const e = ease.inOut(clamp01(q));
-    let op = '', tf = '', clip = '';
-    if (kind === 'fade') {
-      op = role === 'in' ? e : 1 - e;
-      if (role === 'in') tf = `scale(${(1.012 - 0.012 * e).toFixed(4)})`;
-    } else if (kind === 'slide') {
-      op = role === 'in' ? e : 1 - e;
-      tf = role === 'in' ? `translateX(${(220 * (1 - e)).toFixed(1)}px)` : `translateX(${(-220 * e).toFixed(1)}px)`;
-    } else if (kind === 'wave') {
-      const s = 260, X = lerp(-s - 60, W + s + 60, e);
-      clip = role === 'in'
-        ? `polygon(0 0, ${X + s}px 0, ${X - s}px ${H}px, 0 ${H}px)`
-        : `polygon(${X + s}px 0, ${W}px 0, ${W}px ${H}px, ${X - s}px ${H}px)`;
-    }
-    el.style.opacity = op === '' ? '' : String(op);
-    el.style.transform = tf;
-    el.style.clipPath = clip;
-  }
-
-  function drawGrid(T, trans) {
-    gctx.setTransform(gridCanvas.width / W, 0, 0, gridCanvas.height / H, 0, 0);
-    gctx.fillStyle = '#0B1B2B';
-    gctx.fillRect(0, 0, W, H);
-    let shift = 0, wave = null;
-    if (trans && trans.kind === 'slide') shift = -GRID_PITCH * ease.inOut(trans.q);
-    if (trans && trans.kind === 'wave') { const s = 260; wave = { X: lerp(-s - 60, W + s + 60, ease.inOut(trans.q)), s }; }
-    for (let y = GRID_PITCH / 2; y < H; y += GRID_PITCH) {
-      for (let x0 = GRID_PITCH / 2; x0 < W + GRID_PITCH; x0 += GRID_PITCH) {
-        const x = x0 + shift;
-        let r = 1.7, a = 0.085, amber = 0;
-        if (wave) {
-          const front = wave.X + wave.s - (2 * wave.s * y) / H;
-          const g = Math.exp(-Math.pow((x - front) / 120, 2));
-          r += 5.5 * g; a += 0.8 * g; amber = g;
-        }
-        gctx.fillStyle = amber > 0.05 ? `rgba(242,163,58,${a.toFixed(3)})` : `rgba(246,244,239,${a.toFixed(3)})`;
-        gctx.beginPath();
-        gctx.arc(x, y, r, 0, Math.PI * 2);
-        gctx.fill();
-      }
-    }
-  }
-
-  const progress = document.getElementById('progress');
+  // chrome: the chapter rail (top left) and a thin progress bar for the whole cut (VIDEO_TOTAL seconds).
+  const progressFill = document.querySelector('#progress .fill');
+  const railItems = [...document.querySelectorAll('#rail .ch')];
   const chrome = document.getElementById('chrome');
-  function drawChrome(S, trans) {
-    const n = scenes.length, at = trans && trans.q < 0.5 ? S.prev.i : S.i;
-    if (progress.childElementCount !== n) {
-      progress.textContent = '';
-      for (let k = 0; k < n; k++) {
-        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', String(6 + k * 22));
-        c.setAttribute('cy', '6');
-        progress.appendChild(c);
-      }
+  // Where each scene sits in the final cut: video/real/edl.json (shots with deck "D<n>") when it can be read,
+  // else data-vstart and VIDEO_TOTAL. Only the progress bar uses it; no number on screen comes from it.
+  let cutTotal = VIDEO_TOTAL;
+  async function readCut() {
+    const secs = (t) => String(t).split(':').reduce((a, x) => a * 60 + Number(x), 0);
+    try {
+      const res = await fetch(new URL('real/edl.json', location.href));
+      if (!res.ok) return;
+      const edl = await res.json();
+      const shots = Array.isArray(edl.shots) ? edl.shots : [];
+      if (!shots.length) return;
+      const last = shots[shots.length - 1];
+      const total = secs(last.t) + Number(last.len);
+      if (!(total > 0)) return;
+      cutTotal = total;
+      scenes.forEach((s, i) => {
+        const shot = shots.find((x) => x.deck === 'D' + (i + 1));
+        if (shot) s.vstart = secs(shot.t);
+      });
+    } catch (err) {
+      console.warn('deck: no edit list, progress bar uses data-vstart', err);
     }
-    [...progress.children].forEach((c, k) => {
-      c.setAttribute('r', k === at ? '5' : '3.2');
-      c.setAttribute('fill', k === at ? '#F2A33A' : k < at ? 'rgba(242,163,58,.45)' : 'rgba(246,244,239,.25)');
+  }
+
+  function drawChrome(s, t) {
+    const chapter = s.chapter;
+    chrome.style.opacity = chapter ? '' : '0';
+    railItems.forEach((el, k) => {
+      el.classList.toggle('on', k + 1 === chapter);
+      el.classList.toggle('done', k + 1 < chapter);
     });
-    const show = (k) => (scenes[k].chrome ? 1 : 0);
-    const o = trans ? lerp(show(S.prev.i), show(S.i), ease.inOut(trans.q)) : show(S.i);
-    chrome.style.opacity = o.toFixed(3);
+    const p = clamp01((s.vstart + Math.max(0, Math.min(t, s.dur))) / cutTotal);
+    progressFill.style.transform = `scaleX(${p.toFixed(5)})`;
   }
 
   function renderScene(k, steps, enter, T) {
@@ -381,47 +354,32 @@
     const ctx = makeCtx(steps, T, enter);
     applyAnims(s.anims, ctx);
     if (s.fx && s.fx.render) s.fx.render(ctx, s);
+    const out = autoMode && k < scenes.length - 1 ? ease.inOut(clamp01((ctx.t - (s.dur - FADE_OUT)) / FADE_OUT)) : 0;
+    s.el.style.opacity = out > 0 ? (1 - out).toFixed(4) : '';
+    drawChrome(s, ctx.t);
   }
 
   function frame(T) {
     const S = autoMode ? stateAt(T) : state;
-    let trans = null;
-    if (S.prev && T - S.prev.leave < TRANS[S.prev.kind]) trans = { kind: S.prev.kind, q: (T - S.prev.leave) / TRANS[S.prev.kind] };
     scenes.forEach((s, k) => {
-      const on = k === S.i || Boolean(trans && k === S.prev.i);
+      const on = k === S.i;
       if (s.on !== on) { s.el.classList.toggle('on', on); s.on = on; }
     });
-    if (trans) {
-      renderScene(S.prev.i, S.prev.steps, S.prev.enter, T);
-      sceneStyle(scenes[S.prev.i].el, trans.kind, trans.q, 'out');
-      sceneStyle(scenes[S.i].el, trans.kind, trans.q, 'in');
-    } else {
-      sceneStyle(scenes[S.i].el, null, 1, 'in');
-    }
     renderScene(S.i, S.steps, S.enter, T);
-    drawGrid(T, trans);
-    drawChrome(S, trans);
   }
 
   // ------------------------------------------------------------------ live control
   function liveNow() { return clock(); }
   function toLive() {
     if (!autoMode) return;
-    state = stateAt(liveNow() - autoOffset);
-    // shift the stored times onto the live clock
+    const S = stateAt(liveNow() - autoOffset);
     const d = autoOffset;
-    state = { ...state, enter: state.enter + d, steps: state.steps.map((x) => x + d), prev: state.prev && { ...state.prev, enter: state.prev.enter + d, steps: state.prev.steps.map((x) => x + d), leave: state.prev.leave + d } };
+    state = { i: S.i, enter: S.enter + d, steps: S.steps.map((x) => x + d) };
     autoMode = false;
   }
   function goScene(i, dir) {
     const T = liveNow();
-    const old = state;
-    const done = dir === 'back';
-    state = {
-      i, enter: T,
-      steps: done ? scenes[i].auto.map(() => -1e6) : [T],
-      prev: old ? { i: old.i, enter: old.enter, steps: old.steps, leave: T, kind: done ? 'fade' : scenes[i].trans } : null,
-    };
+    state = { i, enter: T, steps: dir === 'back' ? scenes[i].auto.map(() => -1e6) : [T] };
     if (MODE !== 'render') history.replaceState(null, '', '#scene-' + (i + 1));
   }
   function next() {
@@ -437,7 +395,7 @@
     const k = e.key;
     if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); toLive(); next(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); toLive(); back(); }
-    else if (/^[1-9]$/.test(k) && Number(k) <= scenes.length) { toLive(); goScene(Number(k) - 1, 'fwd'); }
+    else if (/^[0-9]$/.test(k)) { const n = k === '0' ? 10 : Number(k); if (n <= scenes.length) { toLive(); goScene(n - 1, 'fwd'); } }
     else if (k === 'Home') { toLive(); goScene(0, 'fwd'); }
     else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
   }
@@ -447,7 +405,7 @@
     const x = (innerWidth - W * s) / 2, y = (innerHeight - H * s) / 2;
     stage.style.transform = MODE === 'render' ? '' : `translate(${x}px, ${y}px) scale(${s})`;
     const dpr = MODE === 'render' ? 1 : Math.min(2, (window.devicePixelRatio || 1) * s);
-    for (const c of [gridCanvas, ...document.querySelectorAll('canvas[data-hidpi]')]) {
+    for (const c of document.querySelectorAll('canvas[data-hidpi]')) {
       const w = Math.round(W * Math.max(1, dpr)), h = Math.round(H * Math.max(1, dpr));
       if (c.width !== w) { c.width = w; c.height = h; }
     }
@@ -460,7 +418,7 @@
     missing,
     U: { W, H, clamp01, lerp, ease, rng, bezier, val, FORMATS },
     fx(id, def) { FX[id] = def; },
-    timeline: () => scenes.map((s, i) => ({ scene: i + 1, id: s.el.id, start: starts[i], duration: s.dur, steps: s.auto.length })),
+    timeline: () => scenes.map((s, i) => ({ scene: i + 1, id: s.el.id, start: starts[i], duration: s.dur, steps: s.auto.length, chapter: s.chapter, vstart: s.vstart })),
     total: () => total,
     seek(T) { frame(T); return true; },
   };
@@ -474,13 +432,15 @@
       el,
       dur: Number(el.dataset.dur),
       auto: [0, ...(el.dataset.auto || '').trim().split(/\s+/).filter(Boolean).map(Number)],
-      trans: el.dataset.trans || 'fade',
-      chrome: el.dataset.chrome !== '0',
+      chapter: Number(el.dataset.chapter || 0),
+      vstart: Number(el.dataset.vstart || 0),
       fx: FX[el.id] || null,
       on: null,
     }));
+    if (window.Studio) window.Studio.init();
     for (const s of scenes) { s.el.classList.add('on'); if (s.fx && s.fx.init) s.fx.init(s.el, api.U); }
     for (const s of scenes) s.anims = collectAnims(s.el);
+    await readCut();
     starts = [];
     total = 0;
     for (const s of scenes) { starts.push(total); total += s.dur; }
@@ -490,7 +450,7 @@
     const m = location.hash.match(/^#scene-(\d+)$/);
     const first = m ? Math.min(scenes.length, Math.max(1, Number(m[1]))) - 1 : 0;
     if (MODE === 'live') {
-      state = { i: first, enter: liveNow(), steps: [liveNow()], prev: null };
+      state = { i: first, enter: liveNow(), steps: [liveNow()] };
       addEventListener('keydown', onKey);
       stage.addEventListener('click', () => { next(); });
     } else if (MODE === 'autoplay') {
