@@ -330,6 +330,15 @@ uv run robocensus charts --out docs/img/
 
 The harvest flags are the ones the committed slice used ([state.json](data/state.json), `generated_from.slice`).
 
+## Credits
+
+- **Fireworks Nexus.** The census labels were written by a Fireworks Nexus coding agent (`nexus claude` with the Auto router), and the live LLM path calls Fireworks with `model="auto"`. Built during the Fireworks Ultra-fast Buildathon.
+- **Hugging Face.** Every fact comes from the public Hugging Face Hub API. The datasets and checkpoints belong to their authors, under the licenses they declare.
+- **LeRobot.** The merge rule, the v3.0 format and every training flag were read in the LeRobot 0.7.1 source (Apache-2.0); the merge key mirrors its `features_equal_for_merge`.
+- **Fonts.** Inter and JetBrains Mono (SIL Open Font License), loaded from the system, not bundled.
+
+RoboCensus is an independent open-source project, not affiliated with or endorsed by Fireworks AI or Hugging Face.
+
 ## License
 
 Apache-2.0. Dataset licenses are those declared by each dataset's authors.

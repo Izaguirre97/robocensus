@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · carousel 2/5 · before you merge (1080×1350)</title>
+<!-- Slide 2. Terminal lines are copied from docs/demo-runbook.md, section "Video v2" (real output, --offline);
+     a line is cut only where it shows "…". The proof numbers come from data/fix-proof.json. -->
+<link rel="stylesheet" href="social.css">
+<style>
+  .kicker { margin-top: 56px; }
+  h1 { font-size: 72px; line-height: 1.02; margin-top: 18px; }
+  .term { margin-top: 40px; }
+  .what { font-size: 30px; line-height: 1.38; color: var(--soft); margin-top: 28px; }
+  .what code { font-size: 28px; }
+  .proof { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
+  .proof .n { font-size: 60px; }
+  .proof .t { font-size: 25px; }
+  .note { font-size: 24px; line-height: 1.4; color: var(--dim); margin-top: 20px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<main class="frame slide" aria-label="RoboCensus carousel, slide 2 of 5" data-src="fix">
+  <header>
+    <img class="wm" src="../logo-wordmark-dark.svg" alt="RoboCensus">
+    <span class="count" data-literal="slide">2 / 5</span>
+  </header>
+
+  <p class="kicker">Before you merge</p>
+  <h1>Know before you download. Fix it on a local copy.</h1>
+
+  <div class="term" data-verbatim="docs/demo-runbook.md#video-v2">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="l cmd">$ uv run robocensus diff Whyynnot/stack_block_tower_3… <span class="nw">cagataydev/so101-tic-tac-toe</span> <span class="nw">--offline</span></div>
+    <div class="l"><span class="hl">FIXABLE</span>: not mergeable as they are; a metadata fix closes the gap.</div>
+    <div class="l">  features: camera key names differ</div>
+    <div class="l">    observation.images.head -> observation.images.top (the only camera with this format)</div>
+    <div class="gap"></div>
+    <div class="l cmd">$ uv run robocensus fix plan Whyynnot/stack_block_tower_3… <span class="nw">--offline</span></div>
+    <div class="l">Optional: renaming observation.images.head → observation.images.top joins a larger group of <span class="hl">2,289 datasets</span>; …</div>
+  </div>
+
+  <p class="what"><code>fix apply</code> renames camera keys on a local copy, in every place lerobot stores them. Then lerobot’s own merge runs.</p>
+
+  <div class="proof">
+    <div class="stat">
+      <span class="n"><span data-path="totals.merge_rejected_before_fix" data-format="int">6</span> of <span data-path="totals.cases" data-format="int">6</span></span>
+      <span class="t">unfixed copies rejected by lerobot’s merge</span>
+    </div>
+    <div class="stat">
+      <span class="n"><span data-path="totals.merged_and_reopened" data-format="int">4</span> of <span data-path="totals.cases" data-format="int">6</span></span>
+      <span class="t">merged and reopened with lerobot after <code>fix apply</code></span>
+    </div>
+  </div>
+  <p class="note">The other <span data-path="totals.failed_after_fix" data-format="int">2</span> failed later, on float64 vs float32 parquet dtypes.</p>
+
+  <footer>
+    <span>data/fix-proof.json · training utility: not measured</span>
+    <span class="next">→</span>
+  </footer>
+</main>
+<script src="social.js"></script>
+</body>
+</html>

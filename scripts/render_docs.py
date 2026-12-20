@@ -49,6 +49,7 @@ SOURCES = {
 TARGETS = {
     "docs/templates/README.md": "README.md",
     "docs/templates/launch-post.md": "docs/launch-post.md",
+    "docs/templates/launch-kit.md": "docs/launch-kit.md",
     "docs/templates/video-script.md": "docs/video-script.md",
     "docs/templates/submission.md": "docs/submission.md",
 }

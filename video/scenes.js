@@ -77,7 +77,7 @@
     };
   }
   deck.fx('scene-1', logoScene(400, 7));
-  deck.fx('scene-9', logoScene(430, 11));
+  deck.fx('scene-9', logoScene(280, 11));
 
   // ------------------------------------------------------------------ 4: one dot per 100 datasets
   const FIELD = { x0: 700, x1: 1840, y0: 170, y1: 910 };

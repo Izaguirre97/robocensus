@@ -1,0 +1,92 @@
+/* RoboCensus social kit. Colors and fonts from site/brand.json and BRAND.md; same language as brand/social-card.html. */
+:root {
+  --ink: #0B1B2B; --amber: #F2A33A; --paper: #F6F4EF;
+  --soft: #C9D1DA; --dim: #93A3B4; --panel: #10263A; --edge: rgba(246, 244, 239, .12);
+  --rule: rgba(246, 244, 239, .16); --dim-amber: #7A5A2E;
+  --display: "Inter Display", Inter, system-ui, sans-serif;
+  --text: Inter, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #222; }
+body { -webkit-font-smoothing: antialiased; }
+.frame {
+  position: relative; overflow: hidden; background: var(--ink); color: var(--paper);
+  font: 400 28px/1.4 var(--text); display: flex; flex-direction: column;
+}
+
+/* logo-wordmark-dark.svg carries clear space of half a mark on each side: 25 % of its height */
+.wm { display: block; }
+.mark { display: block; }
+
+.kicker {
+  font: 600 22px/1.2 var(--mono); color: var(--amber); letter-spacing: .08em; text-transform: uppercase;
+}
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 700; letter-spacing: -.022em; }
+p { margin: 0; }
+.soft { color: var(--soft); }
+.dim { color: var(--dim); }
+.amber { color: var(--amber); }
+code, .mono { font-family: var(--mono); font-weight: 500; }
+code { color: var(--paper); white-space: nowrap; }
+.nw { white-space: nowrap; }
+
+/* terminal: each .l is one line of real output; long lines wrap with a hanging indent */
+.term {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 16px;
+  padding: 18px 24px 20px; font: 500 24px/1.42 var(--mono); color: var(--soft);
+}
+.term .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(246, 244, 239, .22); }
+.term .l { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+.term .gap { height: 14px; }
+.term .cmd { color: var(--paper); }
+.term .hl { color: var(--amber); font-weight: 700; }
+.term .prompt::before { content: "$ "; color: var(--dim); }
+
+.src { font: 500 18px/1.4 var(--mono); color: var(--dim); }
+.rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+
+/* stat: big amber number over its label */
+.stat .n {
+  display: block; font: 700 64px/1 var(--mono); color: var(--amber);
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+}
+.stat .t { display: block; font: 400 26px/1.32 var(--text); color: var(--soft); margin-top: 12px; }
+.stat .s { display: block; font: 500 20px/1.35 var(--mono); color: var(--dim); margin-top: 8px; }
+
+/* legend of the merge-partner field */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 18px/1.3 var(--mono); color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend .unit { display: block; flex-basis: 100%; white-space: nowrap; }
+.legend b { color: var(--soft); font-weight: 700; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.key.other { background: var(--amber); }
+.key.same { background: var(--dim-amber); }
+.key.none { border: 2.5px solid var(--paper); }
+
+.credits { font: 500 18px/1.45 var(--mono); color: var(--dim); }
+
+/* carousel slide chrome */
+.slide { width: 1080px; height: 1350px; padding: 64px 76px 60px; }
+.slide > header { display: flex; align-items: center; justify-content: space-between; height: 56px; flex: none; }
+.slide > header .wm { height: 112px; margin: -28px 0 -28px -28px; }
+.slide .count { font: 500 22px/1 var(--mono); color: var(--dim); }
+.slide > footer {
+  margin-top: auto; padding-top: 24px; border-top: 1px solid var(--rule);
+  display: flex; justify-content: space-between; align-items: baseline; gap: 32px;
+  font: 500 22px/1.35 var(--mono); color: var(--dim);
+}
+.slide .next { color: var(--amber); white-space: nowrap; }
+
+/* X post 1200x675 */
+.post { width: 1200px; height: 675px; padding: 52px 64px 44px; }
+.post > footer {
+  margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+  font: 500 20px/1.3 var(--mono); color: var(--dim);
+}
+.post > footer .wm { height: 76px; margin: -19px 0 -19px -19px; }
+
+/* JetBrains Mono draws -> and -- as ligatures: keep every character as typed (the font shorthand above
+   would reset a weaker rule) */
+.frame, .frame * { font-variant-ligatures: none !important; font-feature-settings: "calt" 0, "liga" 0 !important; }

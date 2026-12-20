@@ -25,7 +25,7 @@ Then open `http://localhost:8000/video/deck.html`.
 | 1–9 · Home | jump to a scene |
 | F | full screen |
 
-- `deck.html?autoplay=1` plays every scene with its own timings (3:20 in total).
+- `deck.html?autoplay=1` plays every scene with its own timings (3:29 in total).
 - `deck.html#scene-6` opens scene 6.
 - The page fits any window size. Record at 1920×1080 for a sharp result.
 
@@ -56,7 +56,7 @@ Steps are the → presses in live mode. In autoplay they fire on their own.
 | 6 | Before you merge | 26 s · 5 | `diff` → FIXABLE → `fix apply` renames in every place → proof: rejected before, merged after, and the 2 that failed, with the reason. | `data/hub/hub-facts.jsonl.gz`, `data/fix-proof.json` | "Before the fix, lerobot rejected all … cases. After the rename, … merged and reopened. The other … failed on defects in the data itself." |
 | 7 | Before you fine-tune | 26 s · 5 | `fit --policy smolvla`: renames into slots, one empty slot, the exact `lerobot-train` line; then the slot-shift warning. | `data/examples/fit-smolvla-svla_so101_pickplace.json` | "Two renames, one empty slot, and the exact training command … RoboCensus warns that an empty slot comes first." |
 | 8 | Built with Fireworks Nexus | 34 s · 6 | Batch files → `nexus claude` → answer files → validator; a real abstention; Auto router share of calls per run. Ends on "My favorite feature about Fireworks Nexus is…". | `data/labeling_runs.json`, `data/index_stats.json`, `data/census.jsonl` (the abstention example) | "My favorite feature about Fireworks Nexus is …" (your own words) |
-| 9 | Outro | 9 s · 2 | Logo, "Check before you merge, and before you fine-tune.", repo URL. | none | "RoboCensus. Check before you merge, and before you fine-tune." |
+| 9 | Credits and outro | 18 s · 4 | Logo; credits: Built with Fireworks Nexus (`nexus claude`, Auto router, no model pinned), Data from the Hugging Face Hub, Works with LeRobot; independence note; "Check before you merge, and before you fine-tune."; repo URL. | `data/index_stats.json`, `data/hub/hub.json` | "Thanks to Fireworks for Nexus, and to Hugging Face and the LeRobot team for the open data and code. RoboCensus. Check before you merge, and before you fine-tune." |
 
 Scene 8 shows only the share of calls per model, read from `data/labeling_runs.json`.
 

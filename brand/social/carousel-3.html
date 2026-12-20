@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · carousel 3/5 · before you fine-tune (1080×1350)</title>
+<!-- Slide 3. The slot diagram illustrates the run below; the terminal lines are copied from
+     docs/demo-runbook.md, section "Video v2" (real output, --offline). -->
+<link rel="stylesheet" href="social.css">
+<style>
+  .kicker { margin-top: 56px; }
+  h1 { font-size: 70px; line-height: 1.02; margin-top: 16px; }
+  .slots { display: grid; grid-template-columns: 250px 1fr; gap: 0 34px; align-items: center; margin-top: 34px; }
+  .label { font: 600 22px/1.2 var(--mono); color: var(--dim); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px; }
+  .cam, .slot { font: 500 25px/1 var(--mono); border-radius: 12px; padding: 18px 20px; }
+  .cam { background: var(--amber); color: var(--ink); font-weight: 700; text-align: center; }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .slot { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--edge); background: var(--panel); }
+  .slot em { font-style: normal; font-size: 22px; color: var(--dim); }
+  .slot.filled em { color: var(--ink); background: var(--amber); padding: 6px 10px; border-radius: 8px; font-weight: 700; }
+  .slot.warn { border: 2px dashed var(--amber); }
+  .slot.warn em { color: var(--amber); }
+  .term { margin-top: 30px; }
+  .what { font-size: 28px; line-height: 1.38; color: var(--soft); margin-top: 24px; margin-bottom: 20px; }
+  .what code { font-size: 26px; }
+</style>
+</head>
+<body>
+<main class="frame slide" aria-label="RoboCensus carousel, slide 3 of 5">
+  <header>
+    <img class="wm" src="../logo-wordmark-dark.svg" alt="RoboCensus">
+    <span class="count" data-literal="slide">3 / 5</span>
+  </header>
+
+  <p class="kicker">Before you fine-tune</p>
+  <h1>An empty slot first can shift your cameras.</h1>
+
+  <div class="slots" aria-hidden="true">
+    <div>
+      <p class="label">Your dataset</p>
+      <div class="cam">cam_wrist</div>
+    </div>
+    <div>
+      <p class="label">pi05_base input slots</p>
+      <div class="list">
+        <div class="slot warn">base_0_rgb <em>empty, comes first</em></div>
+        <div class="slot filled">left_wrist_0_rgb <em>cam_wrist</em></div>
+        <div class="slot">right_wrist_0_rgb <em>empty</em></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="term" data-verbatim="docs/demo-runbook.md#video-v2">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="l cmd">$ uv run robocensus fit --policy pi05 235210zx/nero_grab4 <span class="nw">--offline</span></div>
+    <div class="l">Verdict: fine_tune_only: fits by fine-tuning from this checkpoint on the dataset, not as is.</div>
+    <div class="l">  <span class="hl">[WARN  ]</span> empty slot base_0_rgb comes before filled slot left_wrist_0_rgb: pi05 has been reported to put the remaining images in the wrong slots without a warning (lerobot issue #5118, open on 2026-12-20)</div>
+    <div class="l">           fix: check which slot each camera reaches, or map your cameras to the first slots (base_0_rgb) so that only the last slots are empty</div>
+  </div>
+
+  <p class="what"><code>fit</code> also prints the exact <code>lerobot-train</code> command, with the <code>--rename_map</code> your cameras need.</p>
+
+  <footer>
+    <span>Interface compatibility only · policy performance: not measured</span>
+    <span class="next">→</span>
+  </footer>
+</main>
+<script src="social.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCensus · terminal replay</title>
+<!-- Replays bytes captured by `script` (video/out/real/raw/) in xterm.js. Driven frame by frame by record_terminal.js. -->
+<link rel="stylesheet" href="../out/.deps/node_modules/@xterm/xterm/css/xterm.css">
+<style>
+  /* brand values copied from video/deck.css */
+  :root { --ink: #0B1B2B; --ink-3: #07131F; --amber: #F2A33A; --paper: #F6F4EF; --soft: #C9D1DA; --dim: #93A3B4;
+          --rule: rgba(246, 244, 239, .14); }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
+  #win { position: absolute; left: 50%; top: 40px; transform: translateX(-50%);
+         background: var(--ink-3); border: 1.5px solid var(--rule); border-radius: 18px; padding: 52px 34px 22px; }
+  #win::before { content: ""; position: absolute; left: 26px; top: 20px; width: 12px; height: 12px; border-radius: 50%;
+                 background: rgba(246, 244, 239, .18);
+                 box-shadow: 22px 0 rgba(246, 244, 239, .18), 44px 0 rgba(246, 244, 239, .18); }
+  #title { position: absolute; left: 0; right: 0; top: 11px; text-align: center;
+           font: 500 17px/1.6 "JetBrains Mono", monospace; color: var(--dim); }
+  #caption { position: absolute; left: 80px; bottom: 26px; font: 500 20px/1.3 Inter, sans-serif; color: var(--dim);
+             letter-spacing: .01em; }
+  #caption b { font-weight: 600; color: var(--amber); }
+  .xterm-viewport { overflow: hidden !important; background: var(--ink-3) !important; }
+</style>
+</head>
+<body>
+<div id="win"><div id="title"></div><div id="term"></div></div>
+<div id="caption"></div>
+<script src="../out/.deps/node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script>
+  'use strict';
+  let term;
+  window.setup = async ({ cols, rows, fontSize, title, caption }) => {
+    await document.fonts.load(`${fontSize}px "JetBrains Mono"`);
+    await document.fonts.load('500 20px Inter');
+    document.getElementById('title').textContent = title;
+    document.getElementById('caption').innerHTML = caption;
+    term = new Terminal({
+      cols, rows, fontSize, fontFamily: '"JetBrains Mono", monospace', lineHeight: 1.0,
+      cursorBlink: false, cursorStyle: 'block', cursorInactiveStyle: 'block', scrollback: 2000, allowProposedApi: false,
+      theme: { background: '#07131F', foreground: '#C9D1DA', cursor: '#F2A33A', cursorAccent: '#07131F' },
+    });
+    term.open(document.getElementById('term'));
+    term.focus();
+    const box = document.getElementById('win').getBoundingClientRect();
+    return { width: Math.round(box.width), height: Math.round(box.height), top: Math.round(box.top) };
+  };
+  // bytes as base64; xterm.js decodes UTF-8 across chunk boundaries itself
+  window.feed = (b64) => new Promise((resolve) => {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    term.write(bytes, () => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+</script>
+</body>
+</html>
