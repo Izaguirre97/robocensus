@@ -244,8 +244,12 @@ def write_rows(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
 
 
 def read_rows(path: Path) -> list[dict[str, Any]]:
-    with gzip.open(path, "rt", encoding="utf-8") as src:
-        return [json.loads(line) for line in src if line.strip()]
+    """Rows of a Hub scan file. A truncated gzip (interrupted write) raises ValueError, like bad JSON."""
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as src:
+            return [json.loads(line) for line in src if line.strip()]
+    except EOFError as exc:
+        raise ValueError(f"{path}: truncated gzip ({exc}); rerun robocensus hub scan") from exc
 
 
 def _slice_rows(data_dir: Path, listing: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:

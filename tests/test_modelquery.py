@@ -60,6 +60,7 @@ def test_models_for_ranks_verdict_then_link_then_downloads(data_dir):
     assert links["erin/act_card_only"] == "card_declares_this"
     assert "lerobot/diffusion_pusht" not in ids and result["by_verdict"][fitcheck.INCOMPATIBLE] >= 1
     assert result["unreadable"] == 1 and result["policy_performance"] == "not measured"
+    assert result["configs_readable"] == result["models_scanned"] - result["unreadable"]
 
 
 def test_models_for_lists_models_trained_on_the_dataset(data_dir):
@@ -109,3 +110,14 @@ def test_cli_models_for_and_lineage(data_dir, capsys):
     assert "lerobot/smolvla_base" in text and text.rstrip().endswith("Policy performance: not measured.")
     assert cli.main(["models-for", ACT_DATA, "--offline", "--data-dir", str(data_dir)]) == 0
     assert "Policy performance: not measured." in capsys.readouterr().out
+
+
+def test_render_for_caps_the_trained_on_list_at_top_and_counts_the_rest():
+    trained = [{"repo_id": f"u/m{i}", "link": "train_config" if i < 4 else "card", "downloads": 10 - i}
+               for i in range(6)]
+    result = {"target": {"repo_id": "o/d"}, "models_scanned": 10, "unreadable": 0, "fits_total": 2,
+              "by_verdict": {"ready": 2}, "ranking": "verdict", "top": [], "trained_on_this": trained,
+              "trained_on_this_counts": {"train_config": 4, "card": 2}, "scope": "scope", "top_n": 2}
+    text = modelquery.render_for(result)
+    assert "Trained on this dataset: 6 (train_config 4 · card 2); first 2:" in text
+    assert "u/m1 (" in text and "u/m2 (" not in text

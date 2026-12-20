@@ -111,11 +111,14 @@ def models_for(dataset_id: str | None, *, robot_type: str | None = None, data_di
         kind = "robot"
     datasets, _ = fitspec.dataset_rows(data_dir)
     ranked = rank(target, models, datasets, kind)
-    top_list = ranked.pop("ranked")[: max(1, min(top, MAX_TOP))]
+    top_n = max(1, min(top, MAX_TOP))
+    top_list = ranked.pop("ranked")[:top_n]
     trained = trained_on(target.get("repo_id"), models)
-    return {"schema": SCHEMA_FOR, "target": fit._target_summary(target, source, kind), **ranked, "top": top_list,
+    readable = int(ranked.get("models_scanned", 0)) - int(ranked.get("unreadable", 0))
+    return {"schema": SCHEMA_FOR, "target": fit._target_summary(target, source, kind), **ranked,
+            "configs_readable": readable, "top": top_list,
             "trained_on_this": trained,
-            "trained_on_this_counts": dict(Counter(str(t.get("link")) for t in trained)),
+            "trained_on_this_counts": dict(Counter(str(t.get("link")) for t in trained)), "top_n": top_n,
             "ranking": "verdict, then link (train_config.json before model card; this dataset before a merge "
                        "partner), then downloads", "scope": fit.SCOPE, "policy_performance": "not measured"}
 
@@ -210,8 +213,11 @@ def render_for(result: Mapping[str, Any]) -> str:
                      f"{m['downloads']:,} downloads{extra}")
     trained = result["trained_on_this"]
     if trained:
-        lines.append("Trained on this dataset (train_config) or declaring it (card):")
-        lines += [f"  {m['repo_id']} ({m['link']}, {m['downloads']:,} downloads)" for m in trained]
+        counts = " · ".join(f"{k} {n:,}" for k, n in result.get("trained_on_this_counts", {}).items())
+        shown = trained[: int(result.get("top_n") or len(trained))]
+        first = f"; first {len(shown)}" if len(shown) < len(trained) else ""
+        lines.append(f"Trained on this dataset: {len(trained):,} ({counts}){first}:")
+        lines += [f"  {m['repo_id']} ({m['link']}, {m['downloads']:,} downloads)" for m in shown]
     return "\n".join([*lines, result["scope"], fit.PERFORMANCE])
 
 

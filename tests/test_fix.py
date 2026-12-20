@@ -617,13 +617,47 @@ def test_cli_plan_text_json_and_exit_codes(tmp_path, capsys):
         {"wrist": CAM, "front": {**CAM, "shape": [720, 1280, 3]}})), *census()]
     records.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     out = tmp_path / "plan.json"
-    assert cli.main(["fix", "plan", "me/t", "--records", str(records), "--json", str(out)]) == 0
+    base = ["--records", str(records), "--no-hub"]
+    assert cli.main(["fix", "plan", "me/t", *base, "--json", str(out)]) == 0
     assert "robocensus fix apply" in capsys.readouterr().out
     assert json.loads(out.read_text())["schema"] == fix.SCHEMA
-    assert cli.main(["fix", "plan", "me/hd", "--records", str(records)]) == 1
-    assert cli.main(["fix", "plan", "nobody/x", "--records", str(records)]) == 1
+    assert cli.main(["fix", "plan", "me/hd", *base]) == 1
+    assert cli.main(["fix", "plan", "nobody/x", *base, "--offline"]) == 1
     assert "not in the census" in capsys.readouterr().err
-    assert cli.main(["fix", "plan", "bad id", "--records", str(records)]) == 2
+    assert cli.main(["fix", "plan", "bad id", *base]) == 2
+
+
+def test_cli_plan_reads_a_dataset_outside_the_census_from_the_hub(tmp_path, capsys, monkeypatch):
+    records = tmp_path / "census.jsonl"
+    records.write_text("".join(json.dumps(r) + "\n" for r in census()), encoding="utf-8")
+    fetched = []
+
+    class Hub:
+        client = type("C", (), {"close": lambda self: None})()
+
+    def fake_fetch(_hub, repo_id):
+        fetched.append(repo_id)
+        return rec(repo_id, info({"wrist": CAM, "cam_high": CAM}))
+
+    monkeypatch.setattr(fix.partners, "_make_hub", Hub)
+    monkeypatch.setattr(fix.partners, "fetch_target", fake_fetch)
+    assert cli.main(["fix", "plan", "new/upload", "--records", str(records), "--no-hub"]) == 0
+    captured = capsys.readouterr()
+    assert fetched == ["new/upload"]
+    assert "robocensus fix plan: new/upload is not in the census" in captured.err
+    assert "robocensus fix apply" in captured.out
+
+
+def test_cli_plan_searches_hub_scan_rows(tmp_path, capsys):
+    import gzip
+    records = tmp_path / "census.jsonl"
+    records.write_text("".join(json.dumps(r) + "\n" for r in census()), encoding="utf-8")
+    hub = tmp_path / "hub-facts.jsonl.gz"
+    with gzip.open(hub, "wt", encoding="utf-8") as f:
+        f.write(json.dumps(rec("scan/only", info({"wrist": CAM, "cam_high": CAM}))) + "\n")
+    assert cli.main(["fix", "plan", "scan/only", "--records", str(records), "--hub-facts", str(hub),
+                     "--offline"]) == 0
+    assert "robocensus fix apply" in capsys.readouterr().out
 
 
 def test_check_points_to_fix_plan_when_renames_suffice():
@@ -635,3 +669,19 @@ def test_check_points_to_fix_plan_when_renames_suffice():
     merge = next(s for s in check.build_report(hd, "census", [hd, *census()], None)["sections"]
                  if s["name"] == "merge")
     assert "robocensus fix plan" not in "\n".join(merge["lines"])
+
+
+def test_plan_is_ready_with_exact_partners_and_mentions_a_larger_group():
+    result = plan_for(rec("front/0", info({"wrist": CAM, "front": CAM})))
+    assert result["status"] == fix.READY and result["steps"] == []
+    text = fix.render_text(result)
+    assert "2 exact partners" in text
+    assert ("Optional: renaming observation.images.front → observation.images.top joins a larger group "
+            "of 6 datasets; robocensus fix plan front/0 --target top/5 gives the steps.") in text
+
+
+def test_plan_names_where_the_target_came_from():
+    target = rec("top/0", info({"wrist": CAM, "top": CAM}))
+    assert "(Hub scan row)" in fix.render_text(plan_for(target, source="hub_scan"))
+    assert "(read from the Hub)" in fix.render_text(plan_for(target, source="hub"))
+    assert "(census record)" in fix.render_text(plan_for(target))

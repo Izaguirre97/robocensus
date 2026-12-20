@@ -28,6 +28,10 @@ HOW_APPLY = ("lerobot 0.7.1 has no rename operation; robocensus fix apply rewrit
 PUSH_NOTE = "lerobot 0.7.1's converter pushes to the Hub by default; --push-to-hub=false keeps it local."
 
 
+SOURCE_LABELS = {"local": "local copy", "census": "census record", partners.SOURCE_HUB_SCAN: "Hub scan row",
+                 "hub": "read from the Hub"}
+
+
 class PlanError(RuntimeError):
     """The plan could not be made (unknown dataset, bad input); the message is shown as is."""
 
@@ -168,19 +172,30 @@ def _comparison_reasons(comp: Any) -> list[str]:
     return [*labels, *comp.details]
 
 
+def _larger_group_note(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]],
+                       best: Mapping[str, Any]) -> str:
+    members = _group(records, target, best["merge_key"])
+    renames = ", ".join(f"{r['from']} → {r['to']}" for r in best["renames"])
+    return (f"Optional: renaming {renames} joins a larger group of {len(members):,} datasets; "
+            f"robocensus fix plan {target['repo_id']} --target {_smallest(members)['repo_id']} gives the steps.")
+
+
 def _plan_best(base: dict[str, Any], target: Mapping[str, Any], records: Sequence[Mapping[str, Any]],
                local_root: str | None) -> dict[str, Any]:
     nearest = featurediff.nearest_groups(target, records)
     best, exact = nearest["best_rename"], nearest["exact_partners"]
-    if best and best["datasets"] > exact:
+    if exact:
+        notes = [(f"{exact:,} exact partner{'' if exact == 1 else 's'} already "
+                  "(same robot_type, fps and features): no fix needed.")]
+        if best and best["datasets"] > exact and not best["ambiguous"]:
+            notes.append(_larger_group_note(target, records, best))
+        return {**base, "status": READY, "notes": notes}
+    if best:
         if best["ambiguous"]:
             return {**base, "reasons": _ambiguous_reasons(best["ambiguous"])}
         members = _group(records, target, best["merge_key"])
         partner = _partner(_smallest(members), len(members), "the smallest dataset of the group by frames")
         return _fixable(base, target, partner, best["renames"], None, local_root)
-    if exact:
-        return {**base, "status": READY, "notes": [(f"{exact:,} exact partner{'' if exact == 1 else 's'} already "
-                                                   "(same robot_type, fps and features): no fix needed.")]}
     largest = nearest["largest"]
     where = f"{target.get('robot_type')} at {_fps(target)}"
     if largest is None:
@@ -261,9 +276,10 @@ def _plan_v21(base: dict[str, Any], target: Mapping[str, Any], records: Sequence
 
 
 def plan(target: Mapping[str, Any], records: Sequence[Mapping[str, Any]], *, partner_id: str | None = None,
-         conversion: Mapping[str, Any] | None = None, local_root: str | None = None) -> dict[str, Any]:
+         conversion: Mapping[str, Any] | None = None, local_root: str | None = None,
+         source: str = "census") -> dict[str, Any]:
     """The fix plan for `target` (a census-like record). Raises PlanError for an unknown --target."""
-    base = _base(target, "local" if local_root else "census")
+    base = _base(target, "local" if local_root else source)
     partner = None
     if partner_id is not None:
         partner = find_record(records, partner_id)
@@ -305,7 +321,7 @@ def _headline(result: Mapping[str, Any]) -> str:
 
 def render_text(result: Mapping[str, Any]) -> str:
     t = result["target"]
-    lines = [f"RoboCensus fix plan: {t['repo_id']} ({'local copy' if t['source'] == 'local' else 'census record'})",
+    lines = [f"RoboCensus fix plan: {t['repo_id']} ({SOURCE_LABELS.get(t['source'], 'census record')})",
              _headline(result)]
     lines += [f"  - {r}" for r in result["reasons"]]
     if result["partner"] and result["status"] == FIXABLE:
@@ -330,18 +346,27 @@ def _run_plan(args: argparse.Namespace) -> int:
         repo_id = partners.check_repo_id(args.repo_id.strip())
         partner_id = partners.check_repo_id(args.target.strip()) if args.target else None
         records = mix.load_jsonl(Path(args.records))
+        records, _ = partners.with_hub_rows(records, None if args.no_hub else Path(args.hub_facts))
         conv_path = Path(args.conversion)
         conversion = json.loads(conv_path.read_text(encoding="utf-8")) if conv_path.is_file() else None
-        target = local_target(Path(args.root), repo_id) if args.root else find_record(records, repo_id)
     except (OSError, ValueError) as exc:
         print(f"robocensus fix plan: {exc}", file=sys.stderr)
         return 2
-    if target is None:
-        print(f"robocensus fix plan: {repo_id}: not in the census ({len(records):,} records); the plan is offline. "
-              "Run robocensus check on it, or pass --root <local copy>.", file=sys.stderr)
+    try:
+        if args.root:
+            target, source = local_target(Path(args.root), repo_id), "local"
+        else:
+            by_id = {str(r.get("repo_id")): r for r in records}
+            target, source = partners._resolve_target(repo_id, by_id, args.offline, prog="robocensus fix plan")
+    except (OSError, ValueError) as exc:
+        print(f"robocensus fix plan: {exc}", file=sys.stderr)
+        return 2
+    except partners.PartnersError as exc:
+        print(f"robocensus fix plan: {exc}", file=sys.stderr)
         return 1
     try:
-        result = plan(target, records, partner_id=partner_id, conversion=conversion, local_root=args.root)
+        result = plan(target, records, partner_id=partner_id, conversion=conversion, local_root=args.root,
+                      source=source)
     except PlanError as exc:
         print(f"robocensus fix plan: {exc}", file=sys.stderr)
         return 1
@@ -369,12 +394,18 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("fix", help="Make a dataset merge-compatible: plan the steps, rename camera keys locally.",
                        description=__doc__.split("\n\n")[0])
     fsub = p.add_subparsers(dest="fix_command", required=True)
-    pp = fsub.add_parser("plan", help="Offline: the steps (convert, camera renames, commands) to join a group.")
+    pp = fsub.add_parser("plan", help="The steps (convert, camera renames, commands) to join a group; reads only "
+                                         "meta/info.json from the Hub for a dataset outside the census.")
     pp.add_argument("repo_id", help="your dataset, owner/name")
     pp.add_argument("--target", default=None, help="merge with this census dataset (default: the best group)")
     pp.add_argument("--records", default="data/census.jsonl", help="census records (default: %(default)s)")
     pp.add_argument("--conversion", default="data/conversion.json", help="v2.1 conversion facts (%(default)s)")
     pp.add_argument("--root", default=None, help="plan from a local copy's meta/info.json (e.g. after converting)")
+    pp.add_argument("--hub-facts", default="data/hub/hub-facts.jsonl.gz",
+                    help="Hub scan rows, searched too (default: %(default)s)")
+    pp.add_argument("--no-hub", action="store_true", help="census records only, not the Hub scan rows")
+    pp.add_argument("--offline", action="store_true",
+                    help="never read the Hub; a dataset outside the census and the scan is an error")
     pp.add_argument("--json", default=None, help="also write the plan as JSON here")
     pp.set_defaults(func=_run_plan)
     pa_ = fsub.add_parser("apply", help="Rename camera keys in a local LeRobot v3.0 dataset (no network).")

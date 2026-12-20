@@ -118,15 +118,36 @@ def _feature_view(record: Mapping[str, Any]) -> dict[str, tuple[Any, Any, Any]] 
     return view
 
 
+def _hash_differences(target: Mapping[str, Any], other: Mapping[str, Any]) -> list[dict[str, str]] | None:
+    """Per-feature differences from `feature_hashes` (Hub scan rows keep a hash, not dtype and names)."""
+    mine, theirs = target.get("feature_hashes"), other.get("feature_hashes")
+    if not isinstance(mine, Mapping) or not isinstance(theirs, Mapping):
+        return None
+    cams_a, cams_b = target.get("cameras") or {}, other.get("cameras") or {}
+    out: list[dict[str, str]] = []
+    for name in sorted(set(mine) | set(theirs)):
+        if name not in theirs:
+            out.append({"feature": name, "detail": "only in the target"})
+        elif name not in mine:
+            out.append({"feature": name, "detail": "not in the target"})
+        elif mine[name] != theirs[name]:
+            shape_a, shape_b = cams_a.get(name), cams_b.get(name)
+            detail = (f"shape {list(shape_a)} vs {list(shape_b)}" if shape_a and shape_b and shape_a != shape_b
+                      else "dtype, names or shape differ")
+            out.append({"feature": name, "detail": detail})
+    return out
+
+
 def feature_differences(target: Mapping[str, Any], other: Mapping[str, Any]) -> list[dict[str, str]] | None:
     """Per-feature differences from `features_dtype_names` and `cameras`, by feature name.
 
-    None if either record lacks `features_dtype_names`. An empty list means the recorded fields agree
-    and the merge keys differ on something the census does not keep.
+    Falls back to `feature_hashes` when either record lacks `features_dtype_names` (Hub scan rows);
+    None if neither is there. An empty list means the recorded fields agree and the merge keys differ
+    on something the census does not keep.
     """
     mine, theirs = _feature_view(target), _feature_view(other)
     if mine is None or theirs is None:
-        return None
+        return _hash_differences(target, other)
     out: list[dict[str, str]] = []
     for name in sorted(set(mine) | set(theirs)):
         if name not in theirs:
@@ -383,7 +404,7 @@ def _partner_lines(result: Mapping[str, Any]) -> list[str]:
 def _near_lines(result: Mapping[str, Any]) -> list[str]:
     total, shown = result["totals"]["near_misses"], result["near_misses"]
     closest = f", closest {len(shown)}" if total > len(shown) else ""
-    lines = [f"Near misses (same robot_type and fps, v3.x, another merge key): {total}{closest}"]
+    lines = [f"Near misses (same robot_type and fps, v3.x, another merge key): {total:,}{closest}"]
     for n in shown:
         diff = n["first_difference"]
         why = n["difference_note"]
@@ -403,12 +424,17 @@ def _excluded_lines(result: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def render_text(result: Mapping[str, Any]) -> str:
+def _totals_line(result: Mapping[str, Any]) -> str:
     tot = result["totals"]
+    copies = int(tot.get("identical_copies") or 0)
+    less = f", less {copies} identical {'copy' if copies == 1 else 'copies'}" if copies else ""
+    return (f"Totals: target + {_plural(tot['partners'], 'partner')}{less} = "
+            f"{tot['datasets_in_group']} datasets, {_num(tot['episodes'])} episodes, {_num(tot['frames'])} frames.")
+
+
+def render_text(result: Mapping[str, Any]) -> str:
     lines = [*_target_lines(result), *_partner_lines(result), *_near_lines(result), *_excluded_lines(result),
-             (f"Totals: target + {_plural(tot['partners'], 'partner')} = "
-              f"{tot['datasets_in_group']} datasets, {_num(tot['episodes'])} episodes, "
-              f"{_num(tot['frames'])} frames.")]
+             _totals_line(result)]
     recipe = result.get("recipe")
     if recipe:
         lines.append(f"Recipe for {recipe['target_repo_id']} (robocensus mix steps; flags checked against "
@@ -442,11 +468,12 @@ def with_hub_rows(records: Sequence[Mapping[str, Any]], hub_path: Path | None) -
         return out, 0
     known = {str(r.get("repo_id")).lower() for r in records}
     extra = [{**row, HUB_FLAG: True} for row in hubscan.read_rows(hub_path)
-             if row.get("loads_meta") and str(row["repo_id"]).lower() not in known]
+             if row.get("loads_meta") and row.get("repo_id") and str(row["repo_id"]).lower() not in known]
     return out + extra, len(extra)
 
 
-def _resolve_target(repo_id: str, by_id: Mapping[str, Mapping[str, Any]], offline: bool) -> tuple[dict, str]:
+def _resolve_target(repo_id: str, by_id: Mapping[str, Mapping[str, Any]], offline: bool,
+                    prog: str = "robocensus partners") -> tuple[dict, str]:
     # Hub repo ids are case-insensitive: "Lerobot/PushT" is the census record "lerobot/pusht".
     known = by_id.get(repo_id) or next((r for k, r in by_id.items() if k.lower() == repo_id.lower()), None)
     if known is not None:
@@ -454,7 +481,7 @@ def _resolve_target(repo_id: str, by_id: Mapping[str, Mapping[str, Any]], offlin
     if offline:
         raise PartnersError(f"{repo_id}: not in the census ({len(by_id):,} records) and --offline is set; "
                             "nothing was fetched")
-    print(f"robocensus partners: {repo_id} is not in the census; reading {INFO_PATH} from the Hub at "
+    print(f"{prog}: {repo_id} is not in the census; reading {INFO_PATH} from the Hub at "
           f"{HUB_REVISION}…", file=sys.stderr, flush=True)
     hub = _make_hub()
     try:

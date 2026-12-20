@@ -311,7 +311,8 @@ def test_near_miss_shape_names_and_unrecorded_differences():
                                                            "shape": [240, 320, 3]}))
     renamed = rec("o/renamed", _info(action={**INFO_V3["features"]["action"], "names": ["a", "b"]}))
     hidden = rec("o/hidden", features_merge_key="0000000000000000")
-    unknown = rec("o/unknown", features_merge_key="1111111111111111", features_dtype_names=None)
+    unknown = rec("o/unknown", features_merge_key="1111111111111111", features_dtype_names=None,
+                  feature_hashes=None)
     diff = partners.feature_differences
     assert diff(target, wide) == [{"feature": "observation.images.front",
                                    "detail": "shape [480, 640, 3] vs [240, 320, 3]"}]
@@ -452,3 +453,59 @@ def test_with_hub_rows_adds_only_datasets_outside_the_census(tmp_path):
     assert merged[1][partners.HUB_FLAG] is True
     assert partners.with_hub_rows([{"repo_id": "a/b"}], None) == ([{"repo_id": "a/b"}], 0)
     assert partners.with_hub_rows([{"repo_id": "a/b"}], tmp_path / "missing.gz")[1] == 0
+
+
+def test_feature_differences_falls_back_to_feature_hashes_for_hub_scan_rows():
+    # Hub scan rows keep one hash per feature, not dtype and names.
+    target = {"feature_hashes": {"action": "a1", "observation.state": "s1", "observation.images.front": "c1"},
+              "cameras": {"observation.images.front": [480, 640, 3]}}
+    other = {"feature_hashes": {"action": "a2", "observation.state": "s1", "observation.images.front": "c2",
+                                "observation.images.wrist": "c3"},
+             "cameras": {"observation.images.front": [720, 1280, 3], "observation.images.wrist": [480, 640, 3]}}
+    diffs = partners.feature_differences(target, other)
+    assert diffs == [
+        {"feature": "action", "detail": "dtype, names or shape differ"},
+        {"feature": "observation.images.front", "detail": "shape [480, 640, 3] vs [720, 1280, 3]"},
+        {"feature": "observation.images.wrist", "detail": "not in the target"},
+    ]
+
+
+def test_feature_differences_mixed_census_and_hub_rows_uses_hashes():
+    target = {"features_dtype_names": {"action": {"dtype": "float32", "names": ["a"]}},
+              "feature_hashes": {"action": "a1"}}
+    other = {"feature_hashes": {"action": "a1", "observation.state": "s1"}}
+    assert partners.feature_differences(target, other) == [
+        {"feature": "observation.state", "detail": "not in the target"}]
+
+
+def test_feature_differences_none_without_any_per_feature_data():
+    assert partners.feature_differences({"features_merge_key": "k"}, {"feature_hashes": {"a": "1"}}) is None
+
+
+def test_totals_line_names_identical_copies_left_out():
+    result = {"totals": {"partners": 3, "datasets_in_group": 3, "identical_copies": 1, "episodes": 30,
+                         "frames": 300}}
+    line = partners._totals_line(result)
+    assert line == ("Totals: target + 3 partners, less 1 identical copy = 3 datasets, 30 episodes, "
+                    "300 frames.")
+    result["totals"].update(identical_copies=2, datasets_in_group=2)
+    assert "less 2 identical copies = 2 datasets" in partners._totals_line(result)
+    result["totals"].update(identical_copies=0, datasets_in_group=4)
+    assert partners._totals_line(result).startswith("Totals: target + 3 partners = 4 datasets")
+
+
+def test_with_hub_rows_turns_a_truncated_or_odd_hub_file_into_value_error(tmp_path):
+    import gzip
+    good = tmp_path / "good.jsonl.gz"
+    with gzip.open(good, "wt", encoding="utf-8") as f:
+        for i in range(200):
+            f.write(json.dumps({"repo_id": f"o/r{i}", "loads_meta": True, "pad": "x" * 200}) + "\n")
+    cut = tmp_path / "cut.jsonl.gz"
+    cut.write_bytes(good.read_bytes()[: good.stat().st_size // 2])
+    with pytest.raises(ValueError, match="cut.jsonl.gz"):
+        partners.with_hub_rows([], cut)
+    odd = tmp_path / "odd.jsonl.gz"
+    with gzip.open(odd, "wt", encoding="utf-8") as f:
+        f.write(json.dumps({"loads_meta": True}) + "\n")
+    rows, n = partners.with_hub_rows([], odd)
+    assert (rows, n) == ([], 0)
