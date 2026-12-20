@@ -33,6 +33,8 @@ SOURCES = {
     "duplicates": "data/duplicates.json",
     "hub": "data/hub/hub.json",
     "agent_audit": "data/audit-agent/audit.json",
+    "agent_audit_b": "data/audit-agent-2/audit.json",
+    "agent_compare": "data/audit-agent/compare.json",
     "fix_proof": "data/fix-proof.json",
     "models": "data/hub/models.json",
     "drift": "data/drift-examples.json",

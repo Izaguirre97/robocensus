@@ -208,7 +208,9 @@ Who decides what:
 
 | Check | Result | Source |
 |---|---|---|
-| Agent audit, **not human** (a Claude Code subagent read the same source text the labeler saw), same seeded sample: task label right | 85.0 % of 60 decided (Wilson 95 % CI 73.9–91.9 %); camera roles 96.6 % of 59. A second model reading the same text, not ground truth | [audit.json](data/audit-agent/audit.json), [answers](data/audit-agent/answers.json) |
+| Agent audit 1, **not human** (a Claude Code subagent read the same source text the labeler saw), same seeded sample: task label right | 85.0 % of 60 decided (Wilson 95 % CI 73.9–91.9 %); camera roles 96.6 % of 59 | [audit.json](data/audit-agent/audit.json), [answers](data/audit-agent/answers.json) |
+| Agent audit 2, **not human** (a different model, blind to audit 1), same sample: task label right | 100.0 % of 58 decided; camera roles 100.0 % | [audit.json](data/audit-agent-2/audit.json), [answers](data/audit-agent-2/answers.json) |
+| The two agent audits agree with each other | same task verdict on 51 of 60 items, Cohen's kappa 0.159. Audit 1 called 9 task labels wrong, audit 2 called 0. Agent audits are not a stand-in for a human one | [compare.json](data/audit-agent/compare.json) |
 | Human audit | in progress: a seeded sample is being judged by hand; results land in `data/audit/audit.json` | [audit.py](src/robocensus/audit.py) |
 | Second, independent Nexus run (R4) on 100 seeded datasets: task status agrees | 94.0 % (Wilson 95 % CI 87.5–97.2 %), Cohen's kappa 0.84; skill 91.1 %; camera role per key 73.9 %. Consistency between two agent runs, not correctness | [agreement.json](data/agreement/agreement.json) |
 | Abstentions (`uninformative`) | 341 of 3,658 records (9.3 %) | [index_stats.json](data/index_stats.json) |
@@ -237,6 +239,7 @@ The auditor judges each label as correct, wrong or can't tell, so task label and
 - **Card excerpts are quotes.** Each record keeps up to 1,500 characters of its dataset card (`card_excerpt`) so every label can be checked against the text the agent read. That text stays under its authors' license; e-mail addresses and home-directory user names are removed at harvest.
 - **Audit in progress.** Until `data/audit/audit.json` exists, label accuracy is not measured.
 - **Training utility of a policy: not measured.** RoboCensus does not claim that a mix improves a policy. One proxy (state-only action prediction, one group) is reported above with its limits.
+- **`task_canonical` on multi-task datasets is one of the tasks, not a summary.** `task_status` says `multi`, but with hundreds of distinct task strings the one named can be arbitrary (agent audit 1 flagged `IPEC-COMMUNITY/bridge_orig_lerobot` and `IPEC-COMMUNITY/droid_lerobot`). Filter on `task_status`, not on the canonical task, for those.
 - No robot hardware and no simulation were used.
 
 ## Reproduce

@@ -257,3 +257,44 @@ def test_score_keeps_the_auditor_named_in_the_answers_file():
     assert agent["auditor"] == "agent (not a human)" and agent["human_auditor"] is False
     human = audit.score(meta, base, date="2026-12-20")
     assert human["auditor"] == audit.AUDITOR and human["human_auditor"] is True
+
+
+def test_markdown_title_names_the_auditor_kind():
+    meta = {"seed": 1, "sample_id": "x", "items": [{"repo_id": "r/0", "task_status": "usable"}]}
+    answers = _answers(meta, [("correct", "correct", None)])
+    agent = audit.score(meta, {**answers, "auditor": "agent (not a human)"}, date="2026-12-20")
+    assert audit.render_markdown(agent).startswith("# RoboCensus agent audit (not human)")
+    human = audit.score(meta, answers, date="2026-12-20")
+    assert human["human_auditor"] and audit.render_markdown(human).startswith("# RoboCensus human audit")
+
+
+def test_agent_audit_file_on_disk_is_titled_agent_audit():
+    from pathlib import Path
+    md = Path(__file__).parents[1] / "data" / "audit-agent" / "audit.md"
+    assert md.read_text(encoding="utf-8").startswith("# RoboCensus agent audit (not human)")
+
+
+def _answer_file(meta: dict, verdicts: list, auditor: str) -> dict:
+    return {**_answers(meta, verdicts), "auditor": auditor}
+
+
+def test_compare_two_auditors_per_field():
+    meta = {"seed": 1, "sample_id": "x", "items": [{"repo_id": f"r/{i}", "task_status": "usable"} for i in range(4)]}
+    a = _answer_file(meta, [("correct", "correct", None), ("wrong", "correct", "yes"),
+                            ("wrong", "wrong", "no"), ("correct", "correct", None)], "agent 1")
+    b = _answer_file(meta, [("correct", "correct", None), ("correct", "correct", None),
+                            ("wrong", "correct", "no"), ("cant_tell", "correct", None)], "agent 2")
+    res = audit.compare(meta, a, b)
+    assert res["auditors"] == ["agent 1", "agent 2"]
+    assert res["fields"]["task_label"]["same"] == 2 and res["fields"]["task_label"]["n"] == 4
+    assert res["fields"]["camera_roles"]["same"] == 3
+    assert res["fields"]["task_label"]["disagreements"][0] == {
+        "repo_id": "r/1", "a": "wrong", "b": "correct"}
+    assert isinstance(res["fields"]["task_label"]["kappa"], float)
+
+
+def test_compare_rejects_answers_for_another_sample():
+    meta = {"seed": 1, "sample_id": "x", "items": [{"repo_id": "r/0", "task_status": "usable"}]}
+    a = _answer_file(meta, [("correct", "correct", None)], "agent 1")
+    with pytest.raises(ValueError):
+        audit.compare(meta, a, {**a, "sample_id": "other"})

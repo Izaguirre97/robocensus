@@ -472,8 +472,9 @@ def _ci(ci: Sequence[float] | None) -> str:
 
 def render_markdown(result: Mapping[str, Any]) -> str:
     f = result["fields"]
+    title = "human audit" if result.get("human_auditor") else "agent audit (not human)"
     lines = [
-        "# RoboCensus human audit",
+        f"# RoboCensus {title}",
         "",
         f"- Auditor: {result['auditor']}",
         f"- Date: {result['date']}",
@@ -521,6 +522,37 @@ def write_score(sample_path: str | Path, answers_path: str | Path, out_dir: str 
     return path
 
 
+# --- compare two auditors ----------------------------------------------------------------
+
+COMPARE_SCHEMA = "robocensus.audit_compare/v1"
+COMPARED = (("task_label", "task"), ("camera_roles", "cameras"))
+
+
+def compare(meta: Mapping[str, Any], a: Mapping[str, Any], b: Mapping[str, Any]) -> dict[str, Any]:
+    """How often two auditors give the same verdict on the same seeded sample, per field.
+
+    Items either auditor left unanswered are skipped. Neither auditor is ground truth.
+    """
+    by_a, by_b = _validate_answers(meta, a), _validate_answers(meta, b)
+    fields: dict[str, Any] = {}
+    for field, key in COMPARED:
+        pairs = [(str(it["repo_id"]), by_a[rid].get(key), by_b[rid].get(key))
+                 for it in meta.get("items") or [] for rid in [str(it["repo_id"])]
+                 if rid in by_a and rid in by_b and by_a[rid].get(key) and by_b[rid].get(key)]
+        va, vb = [p[1] for p in pairs], [p[2] for p in pairs]
+        same = sum(1 for x, y in zip(va, vb) if x == y)
+        ci = wilson_ci(same, len(pairs))
+        fields[field] = {
+            "n": len(pairs), "same": same, "raw_agreement": round(same / len(pairs), 4) if pairs else None,
+            "ci95": None if ci is None else [round(ci[0], 4), round(ci[1], 4)],
+            "kappa": round(cohen_kappa(va, vb), 3) if pairs else None,
+            "disagreements": [{"repo_id": rid, "a": x, "b": y} for rid, x, y in pairs if x != y],
+        }
+    return {"schema": COMPARE_SCHEMA, "seed": meta.get("seed"), "sample_id": meta.get("sample_id"),
+            "auditors": [_auditor(a), _auditor(b)], "fields": fields,
+            "note": "agreement between two auditors on the same items; neither is ground truth"}
+
+
 # --- cli ----------------------------------------------------------------------------------
 
 def _cmd(args: argparse.Namespace) -> int:
@@ -534,6 +566,13 @@ def _cmd(args: argparse.Namespace) -> int:
     elif args.audit_cmd == "sheet":
         sheet = write_sheet(args.robocensus, args.out_dir, n=args.n, seed=args.seed)
         print(f"audit sheet -> {sheet}  (open it in a browser; answers download as audit_answers.json)")
+    elif args.audit_cmd == "compare":
+        meta = json.loads(Path(args.sample).read_text(encoding="utf-8"))
+        res = compare(meta, *(json.loads(Path(f).read_text(encoding="utf-8")) for f in (args.a, args.b)))
+        _write_text(Path(args.out), json.dumps(res, indent=1, sort_keys=True) + "\n")
+        for field, r in res["fields"].items():
+            print(f"{field}: same verdict on {r['same']} of {r['n']}, Cohen's kappa {r['kappa']}")
+        print(f"-> {args.out}")
     else:
         path = write_score(args.sample, args.answers, args.out_dir)
         print(render_markdown(json.loads(path.read_text(encoding="utf-8"))))
@@ -555,4 +594,9 @@ def add_parser(sub: Any) -> None:
     s.add_argument("--sample", default="data/audit/sample.json")
     s.add_argument("--answers", default="data/audit/audit_answers.json")
     s.add_argument("--out-dir", default="data/audit")
+    c = asub.add_parser("compare", help="agreement between two auditors' answers on the same sample")
+    c.add_argument("--sample", default="data/audit/sample.json")
+    c.add_argument("--a", required=True, help="first answers file")
+    c.add_argument("--b", required=True, help="second answers file")
+    c.add_argument("--out", required=True, help="write the comparison JSON here")
     p.set_defaults(func=_cmd)

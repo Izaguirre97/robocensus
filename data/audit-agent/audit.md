@@ -1,4 +1,4 @@
-# RoboCensus human audit
+# RoboCensus agent audit (not human)
 
 - Auditor: agent (Claude Code subagent, not a human; judged from the same source text the labeler saw)
 - Date: 2026-12-20
