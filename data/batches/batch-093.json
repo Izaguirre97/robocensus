@@ -1,0 +1,494 @@
+{
+ "answer_path": "answers/batch-093.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-093",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_left_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left_ir": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right_ir": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (raw) |\n| `head_stereo_left_rec` / `head_stereo_right_rec` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n| `wrist_left_ir` / `wrist_right_ir` | Wrist infrared cameras |\n\n## Observations (`observation.state.*`, plus `observation.infrared_valid`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n| `infrared_valid` (`observation.infrared_valid`) | 1 | 1 if the wrist IR streams are valid |\n\n#",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_Connect_The_Network_Port",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Connect the network cable to the network port.@Plug the cable into the network socket.@Insert the ethernet cable into the port.@Attach the network cable to the port.@Link the cable to the network connector."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Agilex_Cobot_Magic_erase_board_left_side\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 101\n- **Total Frames:** 51478\n- **FPS:** 30\n- **Dataset Size:** 490.77 MB\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_left_wrist_rgb`, \n`cam_right_wrist_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_left_wrist_rgb; \ncam_right_wrist_rgb\n\n- **Scene:** `education->school`\n- **Objects:** `table(unknown)`, \n`whiteboard(unknown)`, \n`red_whiteboard_Eraser(unknown)`\n\n- **Task Description:** wipe off the handwriting on the whiteboard.\n\n### Primary Task Instruction\n> wipe off the handwriting on the whiteboard.\n\n### Robot Configuration\n\n- **Robot Name:** `Agilex_Cobot_Magic`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n\n## Scene and Objects\n\n### Scene Type\n`education->school`\n\n### Objects\n- `table(unknown)`\n- `whiteboa",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Agilex_Cobot_Magic_erase_board_left_side",
+   "robot_type": "Agilex_Cobot_Magic",
+   "tasks": [
+    "wipe off the handwriting on the whiteboard."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.exterior_1_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.exterior_2_left": [
+     180,
+     320,
+     3
+    ],
+    "observation.images.wrist_left": [
+     180,
+     320,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"Franka\",\n    \"total_episodes\": 95658,\n    \"total_frames\": 27630375,\n    \"total_tasks\": 49630,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 500,\n    \"fps\": 15,\n    \"splits\": {\n        \"train\": \"0:95658\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"is_first\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"is_last\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"is_terminal\": {\n            \"dtype\": \"bool\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"language_instruction\": {\n            \"dtype\": \"string\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"language_instruction_2\": {\n            \"dtype\": \"string\",\n            \"shape\": [\n                1\n            ],\n            \"",
+   "license_declared": "apache-2.0",
+   "repo_id": "ChanoYoung/droid_1.0.1",
+   "robot_type": "Franka",
+   "tasks": [
+    "",
+    "Put the blue block in the green bowl",
+    "Move the bottom right tip of the duvet to the left",
+    "Pick up the longer upright white container from the table and put it in the orange plastic bag",
+    "Move the tile letter s to the left",
+    "Remove the yellow toy from the green bowl and put it on the table.",
+    "Pick the marker and put it in the plastic box",
+    "Put the purple plush toy in the white bowl.",
+    "Put the orange cup onto the windowsill",
+    "Close the open drawer",
+    "Use the white cloth to wipe the table",
+    "Put the towel in the bowl",
+    "Take the white plate off of the can and place it on the blue bowl",
+    "Put the marker in the pot",
+    "Put the green block on top of the other blocks",
+    "Take the blue shirt and put it on the seat of the chair",
+    "Open the drawer",
+    "Put the white bottle on the orange plate",
+    "Pick up the lid from the table and close the pot",
+    "Pick the bottles and a red object and put them on the plate"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_front_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_head_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Airbot_MMK2_close_lid\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_front_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_front_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 239\n- **Total Frames:** 28930\n- **FPS:** 30\n- **Dataset Size:** 965.25 MB\n- **Robot Name:** `Airbot_MMK2`\n- **End-Effector Type:** `five_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n- **Sensors:** `cam_head_rgb`, \n`cam_left_wrist_rgb`, \n`cam_right_wrist_rgb`, \n`cam_front_rgb`\n\n- **Camera Information:** cam_head_rgb; \ncam_left_wrist_rgb; \ncam_right_wrist_rgb; \ncam_front_rgb\n\n- **Scene:** `household->study_room`\n- **Objects:** `any_storage_box(unknown)`\n\n- **Task Description:** close the box lid by hand.\n\n### Primary Task Instruction\n> close the box lid by hand.\n\n### Robot Configuration\n\n- **Robot Name:** `Airbot_MMK2`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `five_finger_gripper`\n- **Teleoperation Type:** `Due to some reasons, this dataset temporarily cannot provide the teleoperation type information.`\n\n## Scene and Objects\n\n### Scene Type\n`household->study_room`\n\n### Objects\n- `any_storage_box(unknown)`\n\n## Task Descriptions\n\n- **Standardized Task Description:** `close the ",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Airbot_MMK2_close_lid",
+   "robot_type": "Airbot_MMK2",
+   "tasks": [
+    "close the box lid by hand."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.cam_left_head_rgb": [
+     720,
+     960,
+     3
+    ],
+    "observation.images.cam_left_wrist_rgb": [
+     720,
+     960,
+     3
+    ],
+    "observation.images.cam_right_head_rgb": [
+     720,
+     960,
+     3
+    ],
+    "observation.images.cam_right_wrist_rgb": [
+     720,
+     960,
+     3
+    ]
+   },
+   "card_excerpt": "# Galbot_G1_load_floor_trash_2\n\n## Dataset Description\n\nThis dataset uses an extended format based on LeRobot and is fully compatible with LeRobot.\n\n## Task Preview\n\n<video src=\"videos/chunk-000/observation.images.cam_left_head_rgb/episode_000000.mp4\" controls width=\"640\"></video>\n\n[View Video Directly](videos/chunk-000/observation.images.cam_left_head_rgb/episode_000000.mp4)\n\n### Overview\n\n- **Total Episodes:** 82\n- **Total Frames:** 312911\n- **FPS:** 30\n- **Dataset Size:** 26.04 GB\n- **Robot Name:** `Galbot_G1`\n- **End-Effector Type:** `two_finger_end_effector`\n- **Teleoperation Type:** `master_arm`\n- **Sensors:** `cam_right_head_rgb`, \n`cam_left_head_rgb`, \n`cam_right_wrist_rgb`, \n`cam_left_wrist_rgb`\n\n- **Camera Information:** cam_right_head_rgb; \ncam_left_head_rgb; \ncam_right_wrist_rgb; \ncam_left_wrist_rgb\n\n- **Scene:** `Household->Bedroom`\n- **Objects:** `(black)`, \n`(red)`, \n`(white)`, \n`(white)`, \n`(brown)`, \n`(red)`, \n`(red)`\n\n- **Task Description:** Pick up the trash bin and place the garbage on the floor into it.\n\n### Primary Task Instruction\n> Pick up the trash bin and place the garbage on the floor into it.\n\n### Robot Configuration\n\n- **Robot Name:** `Galbot_G1`\n- **Codebase Version:** `v2.1`\n- **End-Effector Type:** `two_finger_end_effector`\n- **Teleoperation Type:** `master_arm`\n\n## Scene and Objects\n\n### Scene Type\n`Household->Bedroom`\n\n### Objects\n- `(black)`\n- `(red)`\n- `(white)`\n- `(white)`\n- `(brown)`\n- `(red)`\n- `(red)`\n\n## Task Descriptions\n\n- **Standard",
+   "license_declared": "apache-2.0",
+   "repo_id": "RoboCOIN/Galbot_G1_load_floor_trash_2",
+   "robot_type": null,
+   "tasks": [
+    "Galbot_G1_Pick_up_trash_2CopyCopy"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n\n## Observations (`observation.state.*`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n\n## Actions (`action.*`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper command (see Hand Convention) |\n| `lower_body",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_PaperCupStacking",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Stack the paper cups in front of you with two on the bottom and one on top.@Pile paper cups in front with two below and one above.@Layer paper cups ahead of you: two at bottom, one on top.@Set stacked paper cups forward, two underneath one cup.@Make a stack of cups in front, two base and one top."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_left_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left_ir": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right_ir": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (raw) |\n| `head_stereo_left_rec` / `head_stereo_right_rec` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n| `wrist_left_ir` / `wrist_right_ir` | Wrist infrared cameras |\n\n## Observations (`observation.state.*`, plus `observation.infrared_valid`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n| `infrared_valid` (`observation.infrared_valid`) | 1 | 1 if the wrist IR streams are valid |\n\n#",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_Arrange_Flowers",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Put the flowers into the vase.@Place the flowers into the vase.@Insert the flowers into the vase.@Arrange the flowers in the vase.@Place the flowers inside the vase."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# AgiBotWorld-Alpha (LeRobot v3 EE)\n\nThis is a **LeRobot v3** format conversion of the [AgiBotWorld-Alpha](https://huggingface.co/datasets/agibot-world/AgiBotWorld-Alpha) dataset, reorganized into a canonical **bimanual 16D end-effector (EE) pose** representation for multi-dataset robot learning. 30 Hz, 33,609 episodes, ~56.9M frames.\n\n## Original Dataset\n\n**AgiBot World Colosseo: A Large-scale Manipulation Platform for Scalable and Intelligent Embodied Systems**\n\n> Bu, Q., Cai, J., Chen, L., et al. (AgiBot-World-Contributors). *AgiBot World Colosseo: A Large-scale Manipulation Platform for Scalable and Intelligent Embodied Systems*. arXiv:2503.06669, 2025.\n\n- **Original Source**: https://huggingface.co/datasets/agibot-world/AgiBotWorld-Alpha\n- **Project Website**: https://agibot-world.com\n- **GitHub**: https://github.com/OpenDriveLab/AgiBot-World\n\nAgiBot World is a large-scale real-world robot manipulation dataset. The Alpha release contains over 1 million trajectories across 217 tasks in five deployment scenarios, featuring dual-arm manipulation with both gripper and dexterous hand embodiments.\n\n## License\n\nThis dataset is released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), consistent with the original AgiBotWorld-Alpha license.\n\n**Important**: By downloading this dataset, you agree to the AgiBot World Community License Agreement. The original dataset is gated — please also request access at the [original Hugging Face repo](https://huggingf",
+   "license_declared": "cc-by-nc-sa-4.0",
+   "repo_id": "GT-111/agibotworld_alpha_v3_eef",
+   "robot_type": "a2d",
+   "tasks": [
+    "Pickup items in the supermarket",
+    "Open the fridge to get food.",
+    "Packing in the supermarket",
+    "Wash dishes with dishwasher",
+    "Toast bread",
+    "Sort in the warehouse",
+    "Flatten shorts",
+    "Fold shorts",
+    "Sort personal care products",
+    "Sort food",
+    "Take toast from toaster",
+    "Cook vegetables with oven",
+    "Sort laundry and personal care products",
+    "Brew tea",
+    "Sort electronic products",
+    "Packing in e-commerce",
+    "Clear table in the restaurant",
+    "Insert a book into the bookshelf",
+    "Pickup in the supermarket produce section",
+    "Pickup in the supermarket"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_left_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right_rec": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left_ir": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right_ir": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (raw) |\n| `head_stereo_left_rec` / `head_stereo_right_rec` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n| `wrist_left_ir` / `wrist_right_ir` | Wrist infrared cameras |\n\n## Observations (`observation.state.*`, plus `observation.infrared_valid`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n| `infrared_valid` (`observation.infrared_valid`) | 1 | 1 if the wrist IR streams are valid |\n\n#",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_Pour_From_Bottle",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Pour the water from the large bottle into the small bottle.@Transfer water from the big bottle to the small bottle.@Pour water from one bottle into the other.@Fill the small bottle using the large bottle.@Move the water from the large bottle into the smaller one."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head_stereo_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.head_stereo_right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist_right": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Data Structure\n\nCodebase `v3.0`. All cameras are AV1-encoded, 480×640×3, 30 fps.\n\n## Video Streams (`observation.images.*`)\n\n| Key | Description |\n|-----|-------------|\n| `head_stereo_left` / `head_stereo_right` | Head stereo cameras (rectified) |\n| `wrist_left` / `wrist_right` | Wrist color cameras |\n\n## Observations (`observation.state.*`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper position (see Hand Convention) |\n| `lower_body` | 15 | Both legs (hip×3, knee, ankle×2) + waist (yaw, roll, pitch) |\n| `left_leg` / `right_leg` | 6 | hip×3 (pitch, roll, yaw), knee, ankle×2 (pitch, roll) |\n| `left_ee_pose_gripper_base` / `right_ee_pose_gripper_base` | 6 | EE pose (x,y,z,roll,pitch,yaw) in base frame |\n| `left_ee_pose_gripper_torso` / `right_ee_pose_gripper_torso` | 6 | EE pose (x,y,z,roll,pitch,yaw) in torso frame |\n| `state_torso` | 6 | Torso pose (x,y,z,roll,pitch,yaw) |\n| `state_d435` | 6 | D435 camera pose (x,y,z,roll,pitch,yaw) |\n| `waist_state_joint` | 3 | yaw, roll, pitch |\n| `recomputed_ee_valid` | 1 | 1 if recomputed EE poses are valid |\n\n## Actions (`action.*`)\n\n| Key | Dim | Description |\n|-----|-----|-------------|\n| `left_arm` / `right_arm` | 7 | shoulder×3 (pitch, roll, yaw), elbow, wrist×3 (yaw, roll, pitch) |\n| `left_gripper` / `right_gripper` | 1 | Gripper command (see Hand Convention) |\n| `lower_body",
+   "license_declared": "apache-2.0",
+   "repo_id": "unitreerobotics/G1_Dex1_PourOutMedicine",
+   "robot_type": "unitree_g1",
+   "tasks": [
+    "Unscrew the bottle cap and pour the medicine from the bottle into the container.@Twist off the cap and pour medicine from bottle into the box.@Remove the bottle lid and empty medicine into the container.@Uncap the bottle and pour its medicine into the box.@Twist open the cap and transfer medicine to the container."
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

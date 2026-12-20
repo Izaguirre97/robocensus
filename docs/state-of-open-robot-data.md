@@ -20,16 +20,22 @@ Hub-wide estimates over all 90,884 LeRobot-tagged datasets (method below):
 
 - `meta/info.json` readable as LeRobot metadata: **97.8%** (95% range 96.8–98.5%).
 - readable and with a stats file: **89.4%** (95% range 87.4–91.1%).
-- readable and with at least one usable task: **73.6%** (95% range 70.9–76.2%).
-- **all three: readable, stats, usable task**: **73.2%** (95% range 70.5–75.8%).
+- readable and with at least one usable task: **83.3%** (95% range 80.9–85.4%).
+- **all three: readable, stats, usable task**: **82.9%** (95% range 80.5–85.0%).
 
 Within the harvested slice (census strata plus the random sample):
 
-- **Meta-readable, with stats and at least one usable task:** 3,197 of 4,000 (79.9%) harvested datasets.
+- **Meta-readable, with stats and at least one usable task:** 3,455 of 4,000 (86.4%) harvested datasets.
 - `meta/info.json` readable as LeRobot metadata: 3,658 of 4,000 (91.5%).
 - Stats file present: 3,565 of 3,658 (97.5%) meta-readable datasets.
-- Every task string uninformative: 365 of 3,571 (10.2%) datasets with tasks read.
+- Every task string uninformative by a fixed rule (placeholders, single words, no letters): 107 of 3,571 (3.0%) datasets with tasks read.
 - Same robot type, different camera keys: 580,043 of 647,127 (89.6%) dataset pairs.
+  - Pairs grow with the square of a type's size, so the 5 largest robot types hold 629,973 of 647,127 (97.3%) pairs and dominate this share. Per type:
+    - so_follower: 154 camera-name sets across 775 datasets;
+    - so100: 155 camera-name sets across 594 datasets;
+    - so101_follower: 110 camera-name sets across 498 datasets;
+    - so101: 50 camera-name sets across 208 datasets;
+    - unitree_g1: 7 camera-name sets across 132 datasets.
 
 ## Listing (all LeRobot-tagged datasets)
 
@@ -140,11 +146,11 @@ Rule: same robot_type, same fps and same features_merge_key (the lerobot 0.7.1 a
 
 ## Tasks
 
-Rule: a task string is uninformative if, after lowercasing and trimming, it is empty, has at most 2 words, or is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, <...>, ...); a dataset is flagged when every task string it declares is uninformative.
+Rule: a task string is uninformative if, after lowercasing and trimming, it is empty; or it is a single token after splitting on whitespace, `_` and `-` (each Chinese or Japanese character counts as one token), so `pick_cube` is informative and `Up` is not; or it is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, template markers such as `<task>` or `{task}`, ...), alone, followed by `task` (`dummy task`) or by digits (`test1`, `task 2`); or it has no letters. A dataset is flagged when every task string it declares is uninformative.
 
 - Tasks file read: 3,571 of 3,658 (97.6%) meta-readable datasets.
-- Every task uninformative: 365 of 3,571 (10.2%).
-- Distinct task strings that are uninformative: 560 of 5,889 (9.5%).
+- Every task uninformative: 107 of 3,571 (3.0%).
+- Distinct task strings that are uninformative: 158 of 5,889 (2.7%).
 - A single task: 3,007 of 3,571 (84.2%).
 
 Most common first task among flagged datasets:
@@ -152,25 +158,25 @@ Most common first task among flagged datasets:
 | task string | datasets |
 |---|---|
 | (empty) | 19 |
-| `NutAssemblySquare_Panda` | 9 |
-| `Pack container` | 5 |
-| `pick_cube` | 5 |
 | `TEST` | 4 |
 | `dummy task` | 4 |
-| `insert_marker_d1` | 4 |
-| `pick_and_place` | 4 |
-| `Assemble puzzle` | 3 |
-| `Fold towels.` | 3 |
-| `Galbot_G1_Pick_up_trash_new` | 3 |
-| `pick anything` | 3 |
-| `pick-and-place` | 3 |
-| `press D4` | 3 |
 | `1` | 2 |
 | `ClutterPickCubeTask` | 2 |
-| `Do Nothing` | 2 |
-| `Galbot_G1_Put_on_a_garbage_bag_1` | 2 |
-| `Grasp anything.` | 2 |
-| `Hanoi tower.` | 2 |
+| `NutAssemblySquare` | 2 |
+| `Task description` | 2 |
+| `YellowBrickPurpleRectangle` | 2 |
+| `default_task` | 2 |
+| `pour` | 2 |
+| `pushblock` | 2 |
+| `task 1` | 2 |
+| `teleop` | 2 |
+| `'p'` | 1 |
+| `0` | 1 |
+| `2` | 1 |
+| `CloseBlenderLid` | 1 |
+| `DEMO` | 1 |
+| `DP` | 1 |
+| `DataView` | 1 |
 
 ## Licenses (declared in the card YAML, not checked)
 
@@ -216,8 +222,8 @@ All 90,884 LeRobot-tagged datasets: the 3,000 census datasets (org, top, family)
 |---|---|---|---|---|
 | meta readable | 2,677 of 3,000 (89.2%) | 981 of 1,000 (98.1%) | 97.8% | 96.8–98.5% |
 | readable with stats | 2,671 of 3,000 (89.0%) | 894 of 1,000 (89.4%) | 89.4% | 87.4–91.1% |
-| readable with usable task | 2,473 of 3,000 (82.4%) | 733 of 1,000 (73.3%) | 73.6% | 70.9–76.2% |
-| readable with stats and usable task | 2,468 of 3,000 (82.3%) | 729 of 1,000 (72.9%) | 73.2% | 70.5–75.8% |
+| readable with usable task | 2,633 of 3,000 (87.8%) | 831 of 1,000 (83.1%) | 83.3% | 80.9–85.4% |
+| readable with stats and usable task | 2,628 of 3,000 (87.6%) | 827 of 1,000 (82.7%) | 82.9% | 80.5–85.0% |
 | robot type declared | 2,536 of 3,000 (84.5%) | 942 of 1,000 (94.2%) | 93.9% | 92.3–95.1% |
 | license declared | 2,689 of 3,000 (89.6%) | 974 of 1,000 (97.4%) | 97.1% | 96.0–97.9% |
 
@@ -225,18 +231,24 @@ All 90,884 LeRobot-tagged datasets: the 3,000 census datasets (org, top, family)
 
 | stratum | meta-readable | has stats | all tasks uninformative | license declared |
 |---|---|---|---|---|
-| family | 1,836 of 1,868 (98.3%) | 1,832 of 1,836 (99.8%) | 108 of 1,836 (5.9%) | 1,823 of 1,868 (97.6%) |
-| org | 131 of 132 (99.2%) | 131 of 131 (100.0%) | 10 of 131 (7.6%) | 131 of 132 (99.2%) |
-| random | 981 of 1,000 (98.1%) | 894 of 981 (91.1%) | 165 of 898 (18.4%) | 974 of 1,000 (97.4%) |
-| top | 710 of 1,000 (71.0%) | 708 of 710 (99.7%) | 82 of 706 (11.6%) | 735 of 1,000 (73.5%) |
+| family | 1,836 of 1,868 (98.3%) | 1,832 of 1,836 (99.8%) | 26 of 1,836 (1.4%) | 1,823 of 1,868 (97.6%) |
+| org | 131 of 132 (99.2%) | 131 of 131 (100.0%) | 7 of 131 (5.3%) | 131 of 132 (99.2%) |
+| random | 981 of 1,000 (98.1%) | 894 of 981 (91.1%) | 67 of 898 (7.5%) | 974 of 1,000 (97.4%) |
+| top | 710 of 1,000 (71.0%) | 708 of 710 (99.7%) | 7 of 706 (1.0%) | 735 of 1,000 (73.5%) |
 
 ## Task status and camera roles from the LLM
 
-Not measured yet (added by `robocensus normalize`).
+Records: 400. With a field rejected by the validator: 2 of 400 (0.5%).
+
+| task_status | datasets |
+|---|---|
+| multi | 67 of 400 (16.8%) |
+| uninformative | 32 of 400 (8.0%) |
+| usable | 301 of 400 (75.2%) |
 
 ## Limits
 
 - Metadata only: a readable `info.json` does not prove the data files or videos load.
 - Licenses are as declared by the author; nobody checked them.
-- The task heuristic is a fixed rule, not a judgment: it flags short but meaningful tasks ("Fold towels.") and misses vague multi-word ones. The LLM pass replaces it with a judged label.
+- Task text is flagged by a fixed rule (placeholders, single words, no letters), not by a judgment: it still flags one-token names such as `ClutterPickCubeTask` and misses vague multi-word tasks such as `pick anything`. The LLM pass replaces it with a judged label.
 - Downloads are the Hub's rolling counter at harvest time.

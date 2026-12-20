@@ -121,6 +121,9 @@ def test_role_heuristic(key, role):
 @pytest.mark.parametrize("value,norm", [
     ("so101_follower", "so101"), ("SO-100", "so100"), ("so_100_follower", "so100"), ("koch", "koch"),
     ("unknown", None), (None, None), ("", None),
+    # lerobot's generic SO-100/SO-101 names become the family value, never the bare "so"
+    ("so_follower", "so_arm"), ("so_leader", "so_arm"), ("so", "so_arm"), ("SO arm", "so_arm"),
+    ("so_arm", "so_arm"), ("lekiwi_client", "lekiwi"), ("lekiwi", "lekiwi"), ("koch_follower", "koch"),
 ])
 def test_normalize_robot(value, norm):
     assert normalize_robot(value) == norm
@@ -130,6 +133,54 @@ def test_text_support():
     assert not text_can_support_label({"tasks": ["Up", "test"], "card_excerpt": ""})
     assert text_can_support_label({"tasks": ["fold towel"], "card_excerpt": ""})
     assert text_can_support_label({"tasks": ["Up"], "card_excerpt": "x" * 60})
+
+
+@pytest.mark.parametrize("tasks,ok", [
+    (["fold towels"], True), (["Fold towels."], True), (["pick_cube"], True), (["Up", "pick-and-place"], True),
+    (["test1"], False), (["dummy task"], False), (["1"], False), (["Up"], False),
+])
+def test_text_support_uses_the_state_rule(tasks, ok):
+    assert text_can_support_label({"tasks": tasks, "card_excerpt": ""}) is ok
+
+
+def test_two_token_task_supports_a_label():
+    fact = {**FACT, "tasks": ["pick_cube"], "card_excerpt": ""}
+    rec = validate_record({**GOOD, "task_canonical": "pick cube"}, fact, "m")
+    assert rec["task_status"] == "usable" and rec["task_canonical"] == "pick cube"
+    assert "label_without_text_support" not in rec["flags"]
+
+
+SO_FACT = {**FACT, "repo_id": "fake-bob/pick-cube", "robot_type": "so_follower", "tasks": ["pick the cube"]}
+
+
+def test_so_follower_embodiment_is_the_family():
+    rec = validate_record({**GOOD, "repo_id": SO_FACT["repo_id"], "embodiment": None}, SO_FACT, "m")
+    assert rec["embodiment"] == "so_arm" and rec["rejected_fields"] == []
+
+
+@pytest.mark.parametrize("where,text", [
+    ("repo_id", "fake-bob/so101-pick-cube"), ("tasks", ["pick the cube with the SO-101"]),
+    ("card_excerpt", "Recorded with an so_101 follower arm."),
+])
+def test_grounded_so_refinement_is_accepted(where, text):
+    fact = {**SO_FACT, where: text}
+    rec = validate_record({**GOOD, "repo_id": fact["repo_id"], "embodiment": "SO-101"}, fact, "m")
+    assert rec["embodiment"] == "so101"
+    assert "embodiment" not in rec["rejected_fields"] and rec["flags"] == []
+
+
+def test_ungrounded_so_refinement_keeps_the_family():
+    fact = {**SO_FACT, "card_excerpt": "We also 101 tried things."}  # "also 101" does not name an SO-101
+    rec = validate_record({**GOOD, "repo_id": fact["repo_id"], "embodiment": "so101"}, fact, "m")
+    assert rec["embodiment"] == "so_arm"
+    assert "embodiment" in rec["rejected_fields"] and "embodiment_refinement_not_grounded" in rec["flags"]
+    koch = validate_record({**GOOD, "repo_id": fact["repo_id"], "embodiment": "koch"}, fact, "m")
+    assert koch["embodiment"] == "so_arm" and "embodiment_mismatch" in koch["flags"]
+
+
+def test_family_proposal_is_consistent_with_declared_model():
+    rec = validate_record({**GOOD, "embodiment": "SO arm"}, FACT, "m")
+    assert rec["embodiment"] == "so101" and rec["rejected_fields"] == [] and rec["flags"] == []
 
 
 def test_report_counts():
@@ -156,3 +207,11 @@ def test_non_ascii_source_skips_grounding():
     zh = {**FACT, "tasks": ["Pon el cubo rojo en el cuenco, rápido"]}
     rec = validate_record({**GOOD, "task_canonical": "put red cube in bowl"}, zh, "m")
     assert rec["task_canonical"] == "put red cube in bowl"
+
+
+def test_grounding_splits_camel_case_task_names():
+    from robocensus.validate import grounded
+    fact = {"repo_id": "lerobot/robocasa", "tasks": ["CloseBlenderLid", "PnPCounterToCab"]}
+    assert grounded("close blender lid", fact)
+    assert grounded("pick place counter to cabinet", fact)
+    assert not grounded("fold towel", fact)

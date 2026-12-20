@@ -60,6 +60,23 @@
    <h2 id="explore-title">Explore the census</h2>
    <p class="muted">Filters apply instantly. Licenses are as declared by the dataset authors.</p>
   </div>
+  <form class="partners" id="partners-form" aria-labelledby="partners-title">
+   <h3 id="partners-title">Find merge partners</h3>
+   <p class="muted" id="partners-help">Paste a repo id from the census. Partners share robot type, fps and the
+    merge key that lerobot 0.7.1 checks before a merge, and are codebase v3.x. For any other Hub dataset, run
+    <code>robocensus partners &lt;repo_id&gt;</code>.</p>
+   <div class="partners-row">
+    <div class="field wide">
+     <label for="partners-id">Dataset repo id</label>
+     <input id="partners-id" type="text" placeholder="owner/name, e.g. lerobot/aloha_sim_transfer_cube_human"
+      autocomplete="off" spellcheck="false" aria-describedby="partners-help">
+    </div>
+    <button type="submit" class="ghost">Find partners</button>
+   </div>
+   <p class="partners-status" id="partners-status" role="status" aria-live="polite"></p>
+   <ol class="partners-list" id="partners-list" aria-label="Merge partners"></ol>
+  </form>
+
   <form class="filters" id="filters" role="search" aria-label="Filter datasets">
    <div class="field wide">
     <label for="search">Search</label>
@@ -103,6 +120,7 @@
   <p class="count mono" id="result-count" role="status" aria-live="polite">Loading…</p>
   <ol class="results" id="results" aria-label="Matching datasets"></ol>
   <button type="button" class="more" id="more" hidden>Show more</button>
+
  </section>
 
  <section id="before-after" class="wrap" aria-labelledby="wall-title">

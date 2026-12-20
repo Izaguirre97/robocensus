@@ -1,0 +1,357 @@
+{
+ "answer_path": "answers/batch-321.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-321",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.image": [
+     512,
+     512,
+     3
+    ],
+    "observation.images.image2": [
+     512,
+     512,
+     3
+    ]
+   },
+   "card_excerpt": "# Franka Panda cube stacking: B2 distractors\n\nLeRobot `v3.0` dataset with 200 demonstrations and 105,600 frames at 30 Hz.\n\n## Visualize episodes\n\n[Open episode 0 in the LeRobot visualizer](https://huggingface.co/spaces/lerobot/visualize_dataset?path=/VivekSai07/franka-panda-cube-stacking-b2-distractors-200/episode_0). Change the episode index to browse the collection. Sign in to the visualizer to access a private repository. The episode preview on this dataset page uses the original MP4 streams.\n\n**observation.images.image** (first camera shard; episode 0):\n\n<video src=\"https://huggingface.co/datasets/VivekSai07/franka-panda-cube-stacking-b2-distractors-200/resolve/main/videos/observation.images.image/chunk-000/file-000.mp4\" controls></video>\n\n**observation.images.image2** (first camera shard; episode 0):\n\n<video src=\"https://huggingface.co/datasets/VivekSai07/franka-panda-cube-stacking-b2-distractors-200/resolve/main/videos/observation.images.image2/chunk-000/file-000.mp4\" controls></video>\n\n## Task instructions\n\n- task 0: `pick up the green cube and place it on top of the red cube`\n- task 1: `pick up the red cube and place it on top of the green cube`\n\n## Format and channels\n\n- Episodes: 200; frames: 105,600; tasks: 2.\n- Stored split: train episodes `0:160`; validation episodes `160:200`.\n- `data/`: frame-level Parquet; `meta/`: schema, tasks, statistics, and episode/video offsets; `videos/`: MP4 camera streams.\n- LeRobot v3.0 can store multiple episodes in a single Parquet",
+   "license_declared": "other",
+   "repo_id": "VivekSai07/franka-panda-cube-stacking-b2-distractors-200",
+   "robot_type": null,
+   "tasks": [
+    "pick up the green cube and place it on top of the red cube",
+    "pick up the red cube and place it on top of the green cube"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.camera1": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.camera2": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.camera3": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=WoojongKim/omx_gelsight_env2_square_gh\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"omx_follower\",\n    \"total_episodes\": 10,\n    \"total_frames\": 16756,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 200,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:10\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                ",
+   "license_declared": "apache-2.0",
+   "repo_id": "WoojongKim/omx_gelsight_env2_square_gh",
+   "robot_type": "omx_follower",
+   "tasks": [
+    "Pick up the pen and draw a square"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.front": [
+     1080,
+     1920,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=XYYX2333/sadiq_record-test2\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"so_follower\",\n    \"total_episodes\": 0,\n    \"total_frames\": 0,\n    \"total_tasks\": 0,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 200,\n    \"fps\": 30,\n    \"splits\": {},\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observatio",
+   "license_declared": "apache-2.0",
+   "repo_id": "XYYX2333/sadiq_record-test2",
+   "robot_type": "so_follower",
+   "tasks": []
+  },
+  {
+   "cameras": {
+    "observation.images.head": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.left_tactile_left": [
+     400,
+     700,
+     3
+    ],
+    "observation.images.left_tactile_right": [
+     400,
+     700,
+     3
+    ],
+    "observation.images.left_wrist": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.right_tactile_left": [
+     400,
+     700,
+     3
+    ],
+    "observation.images.right_tactile_right": [
+     400,
+     700,
+     3
+    ],
+    "observation.images.right_wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=Xense/bi_elite_cs66_rt_open_egg_carton_1103\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"bi_elite_cs66_rt\",\n    \"total_episodes\": 53,\n    \"total_frames\": 32426,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"data_files_size_in_mb\": 100,\n    \"video_files_size_in_mb\": 200,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:53\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"left_tcp.x\",\n                \"left_tcp.y\",\n                \"left_tcp.z\",\n                \"left_tcp.r1\",\n                \"left_tcp.r2\",\n                \"left_tcp.r3\",\n                \"left_tcp.r4\",\n                \"left_tcp.r5\",\n     ",
+   "license_declared": "apache-2.0",
+   "repo_id": "Xense/bi_elite_cs66_rt_open_egg_carton_1103",
+   "robot_type": "bi_elite_cs66_rt",
+   "tasks": [
+    "Open the egg carton."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.camera1": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.camera2": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"omx_bimanual\",\n    \"total_episodes\": 46,\n    \"total_frames\": 41010,\n    \"total_tasks\": 3,\n    \"total_videos\": 92,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:46\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"timestamp\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"frame_index\": {\n            \"dtype\": \"int64\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"episode_index\": {\n            \"dtype\": \"int64\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"index\": {\n            \"dtype\": \"int64\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n        \"task_index\": {\n            \"dtype\": \"int64\",\n            \"shape\": [\n                1\n            ],\n            \"names\": null\n        },\n      ",
+   "license_declared": "apache-2.0",
+   "repo_id": "YERI84/omx_bimanual_TEST_rr",
+   "robot_type": "omx_bimanual",
+   "tasks": [
+    "rr ",
+    "RRRR",
+    "1, butter, "
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.left_wrist": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.right_wrist": [
+     3,
+     360,
+     640
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"yam_bimanual\",\n    \"total_episodes\": 161,\n    \"total_frames\": 34279,\n    \"total_tasks\": 1,\n    \"total_videos\": 483,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:161\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                32\n            ],\n            \"names\": [\n                [\n                    \"left_pos_x\",\n                    \"left_pos_y\",\n                    \"left_pos_z\",\n                    \"left_rot6d_0\",\n                    \"left_rot6d_1\",\n                    \"left_rot6d_2\",\n                    \"left_rot6d_3\",\n                    \"left_rot6d_4\",\n                    \"left_rot6d_5\",\n                    \"right_pos_x\",\n                    \"right_pos_y\",\n                    \"right_pos_z\",\n                    \"right_rot6d_0\",\n                    \"right_rot6d_1\",\n                    \"right_rot6d_2\",\n                    \"right_rot6d_3\",\n      ",
+   "license_declared": "apache-2.0",
+   "repo_id": "YOLO2431/key-unlock-dagger-v2.1",
+   "robot_type": "yam_bimanual",
+   "tasks": [
+    "Grab the key with the left hand and hand it to the right hand. Pick up the lock, insert the key into the keyhole, and turn to unlock. Open the shackle to show success, then put the unlocked lock with the key still in it into the lock box."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.left_wrist": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.right_wrist": [
+     3,
+     360,
+     640
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\nHG-DAgger rollouts **with policy data**: each episode is one complete rollout, keeping both the\nautonomous policy's frames and the human operator's takeover corrections, told apart per frame by\n\n- `is_intervention` (int64): **1** = human operator in control (HG-DAgger takeover), **0** = autonomous policy.\n\n| | |\n|---|---|\n| Episodes / frames | 495 / 613337 at 30 fps |\n| Human-intervention frames | 173047 (28.2%) |\n| Source | raw round `key_unlock_v3_dagger_maniflow_r1` (`s3://rselab/raiden_dataset_backup_091326/key_unlock_v3_dagger_maniflow_r1/`) |\n| State / action | eef32: `[L pos3, L rot6d, R pos3, R rot6d, L grip, R grip, L joint6, R joint6]`, action[t] = state[t+1] |\n| Video | RGB H.264 + depth FFV1 (uint16 mm), 360x640, cameras head / left_wrist / right_wrist |\n\n- Dataset episodes follow the raw episode order. Excluded raw episodes:\n  - raw `0396`: byte-identical copy of raw `0363` on S3 (same recording), kept once\n  - raw `0397`: byte-identical copy of raw `0344` on S3 (same recording), kept once\n  - raw `0398`: byte-identical copy of raw `0371` on S3 (same recording), kept once\n  - raw `0399`: byte-identical copy of raw `0387` on S3 (same recording), kept once\n  - raw `0400`: byte-identical copy of raw `0347` on S3 (same recording), kept once\n- The frames the SVO2 kept recording during the post-Ctrl+C home move (robot state frozen at its last sample)\n  were trimme",
+   "license_declared": "apache-2.0",
+   "repo_id": "YOLO2431/key-unlock-v3-maniflow-r1-dagger-with-policy",
+   "robot_type": "yam_bimanual",
+   "tasks": [
+    "Grab the key with the left hand and hand it to the right hand. Pick up the lock, insert the key into the keyhole, and turn to unlock. Open the shackle to show success, then put the unlocked lock with the key still in it into the lock box."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.head": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.left_wrist": [
+     3,
+     360,
+     640
+    ],
+    "observation.images.right_wrist": [
+     3,
+     360,
+     640
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"yam_bimanual\",\n    \"total_episodes\": 194,\n    \"total_frames\": 56980,\n    \"total_tasks\": 1,\n    \"total_videos\": 582,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:194\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                32\n            ],\n            \"names\": [\n                [\n                    \"left_pos_x\",\n                    \"left_pos_y\",\n                    \"left_pos_z\",\n                    \"left_rot6d_0\",\n                    \"left_rot6d_1\",\n                    \"left_rot6d_2\",\n                    \"left_rot6d_3\",\n                    \"left_rot6d_4\",\n                    \"left_rot6d_5\",\n                    \"right_pos_x\",\n                    \"right_pos_y\",\n                    \"right_pos_z\",\n                    \"right_rot6d_0\",\n                    \"right_rot6d_1\",\n                    \"right_rot6d_2\",\n                    \"right_rot6d_3\",\n      ",
+   "license_declared": "apache-2.0",
+   "repo_id": "YOLO2431/plug-usb-dagger-rt-v1.1",
+   "robot_type": "yam_bimanual",
+   "tasks": [
+    "Pick up the white USB-A to micro-B cable from the table and insert the USB-A end into the rightmost port of the 7-port USB hub"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.belly": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.top": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=YoungK82/so101_paper_cup_block_retry1_20260820_151432\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n     ",
+   "license_declared": "apache-2.0",
+   "repo_id": "YoungK82/so101_paper_cup_block_retry1_20260820_151432",
+   "robot_type": "so_follower",
+   "tasks": [
+    "Pick up the block and place it into the paper cup"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.side_camera": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.top_camera": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.0\",\n    \"robot_type\": \"koch\",\n    \"total_episodes\": 2,\n    \"total_frames\": 277,\n    \"total_tasks\": 1,\n    \"total_videos\": 4,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:2\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n        \"",
+   "license_declared": "apache-2.0",
+   "repo_id": "Yuanzhu/koch_test1",
+   "robot_type": "koch",
+   "tasks": [
+    "Grasp a lego block and put it in the bin."
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

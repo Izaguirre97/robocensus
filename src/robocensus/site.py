@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from robocensus.audit import load_jsonl
+from robocensus.partners import load_downloads
 
 SCHEMA = "robocensus.site/v1"
 WALL_SIZE = 20
@@ -68,6 +69,10 @@ def _row(r: Mapping[str, Any]) -> dict[str, Any]:
         "stats": bool(r.get("has_stats")),
         "downloads": r.get("downloads"),
         "rejected": len(r.get("rejected_fields") or []),
+        # merge partners (same as `robocensus partners`): merge key, fps and codebase version
+        "mk": r.get("features_merge_key"),
+        "fps": r.get("fps"),
+        "cv": r.get("codebase_version"),
     }
 
 
@@ -209,12 +214,21 @@ def build_data(raw: Sequence[Mapping[str, Any]], state: Any = None, index_stats:
     }
 
 
+def with_downloads(raw: Sequence[Mapping[str, Any]], downloads: Mapping[str, int]) -> list[dict[str, Any]]:
+    """Records with `downloads` filled from the Hub listing where the record has none."""
+    return [dict(r) if isinstance(r.get("downloads"), int)
+            else {**r, "downloads": downloads.get(r["repo_id"])} for r in raw]
+
+
 def build_site(records_path: str | Path, out_path: str | Path, state_path: str | Path | None = None,
                index_stats_path: str | Path | None = None, audit_path: str | Path | None = None,
                generated: str | None = None, parity_path: str | Path | None = None,
-               loadable_path: str | Path | None = None) -> Path:
+               loadable_path: str | Path | None = None, listing_path: str | Path | None = None) -> Path:
+    raw = load_jsonl(records_path)
+    if listing_path is not None:
+        raw = with_downloads(raw, load_downloads(listing_path))
     data = build_data(
-        load_jsonl(records_path),
+        raw,
         state=_read_json(state_path),
         index_stats=_read_json(index_stats_path),
         audit=_read_json(audit_path),
@@ -258,6 +272,7 @@ def _cmd(args: argparse.Namespace) -> int:
         audit_path=d / "audit" / "audit.json",
         parity_path=d / "merge_key_parity.json",
         loadable_path=d / "loadable.json",
+        listing_path=d / "datasets.jsonl",
     )
     data = json.loads(out.read_text(encoding="utf-8"))
     missing = [name for name, v in (("state.json", data["state"]),

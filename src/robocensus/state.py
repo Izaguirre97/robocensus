@@ -10,51 +10,26 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
 from robocensus.harvest import DATASETS_NAME, FACTS_NAME, read_jsonl
+from robocensus.taskrule import UNINFORMATIVE_RULE, is_uninformative
 
 STATE_NAME = "state.json"
 DOC_PATH = Path("docs/state-of-open-robot-data.md")
 TINY_EPISODES = 5
 TOP_K = 15
 MIN_GROUP = 5  # robot types with at least this many datasets enter the camera-naming table
+NAMING_HEADLINE_TYPES = 5  # largest robot types shown next to the pooled camera-naming share
+TASK_RULE_SHORT = "by a fixed rule (placeholders, single words, no letters)"
 QUANTILES = (0.0, 0.25, 0.5, 0.75, 0.9, 1.0)
 UNKNOWN_ROBOT = {"", "unknown", "none", "null", "n/a"}
 
-# Task strings that do not say what the robot does. Deterministic; applied after lowercasing,
-# trimming and collapsing whitespace.
-_PLACEHOLDER = re.compile(
-    r"^(?:"
-    r"test(?:ing)?|tests?|task(?:[ _-]?(?:desc(?:ription)?|name|\d+))?|default(?:[ _-]task)?|"
-    r"none|null|n/?a|todo|tbd|demo|example|debug|dummy|tmp|temp|placeholder|sample|"
-    r"my[ _-]?task|your task(?: here)?|do something|something|untitled|unnamed|"
-    r"x+|a+|abc|asdf|foo|bar|hello(?: world)?|<.*>|\{.*\}|\.+|-+|_+"
-    r")$"
-)
-_MIN_WORDS = 3
-
-UNINFORMATIVE_RULE = (
-    "a task string is uninformative if, after lowercasing and trimming, it is empty, has at most "
-    "2 words, or is a placeholder (test, task, task desc, default, demo, example, debug, dummy, "
-    "todo, n/a, <...>, ...); a dataset is flagged when every task string it declares is uninformative"
-)
-
 
 # --------------------------------------------------------------------------- helpers
-
-
-def is_uninformative(task: str | None) -> bool:
-    text = re.sub(r"\s+", " ", (task or "").strip().lower())
-    if not text:
-        return True
-    if _PLACEHOLDER.match(text):
-        return True
-    return len(text.split(" ")) < _MIN_WORDS
 
 
 def share(k: int, n: int) -> dict[str, Any]:
@@ -401,6 +376,22 @@ def _merge_lines(merge: dict[str, Any] | None) -> list[str]:
     ]
 
 
+def _naming_headline(naming: dict[str, Any]) -> list[str]:
+    """Per-type view next to the pooled share, which the largest robot types dominate."""
+    rows = naming.get("robot_types") or []
+    total = naming["same_robot_pairs_differ"]["n"]
+    if not rows or not total:
+        return []
+    biggest = rows[:NAMING_HEADLINE_TYPES]
+    lines = [(f"  - Pairs grow with the square of a type's size, so the {len(biggest)} largest robot types "
+              f"hold {fmt(share(sum(r['pairs_differ']['n'] for r in biggest), total))} pairs and dominate "
+              "this share. Per type:")]
+    lines += [(f"    - {r['robot_type']}: {r['distinct_camera_key_sets']:,} camera-name sets across "
+               f"{r['datasets']:,} datasets{'.' if i == len(biggest) - 1 else ';'}")
+              for i, r in enumerate(biggest)]
+    return lines
+
+
 def _hub_lines(est: dict[str, Any] | None) -> list[str]:
     if not est:
         return []
@@ -446,8 +437,10 @@ def render_markdown(state: dict[str, Any]) -> str:
         f"{fmt(state['headline']['readable_with_stats_and_usable_task'])} harvested datasets."),
         f"- `meta/info.json` readable as LeRobot metadata: {fmt(state['meta_readable'])}.",
         f"- Stats file present: {fmt(state['has_stats'])} meta-readable datasets.",
-        f"- Every task string uninformative: {fmt(tasks['all_tasks_uninformative'])} datasets with tasks read.",
+        (f"- Every task string uninformative {TASK_RULE_SHORT}: {fmt(tasks['all_tasks_uninformative'])} "
+         "datasets with tasks read."),
         f"- Same robot type, different camera keys: {fmt(naming['same_robot_pairs_differ'])} dataset pairs.",
+        *_naming_headline(naming),
         "",
         "## Listing (all LeRobot-tagged datasets)",
         "",
@@ -537,8 +530,9 @@ def render_markdown(state: dict[str, Any]) -> str:
     out += ["## Limits", "",
             "- Metadata only: a readable `info.json` does not prove the data files or videos load.",
             "- Licenses are as declared by the author; nobody checked them.",
-            ("- The task heuristic is a fixed rule, not a judgment: it flags short but meaningful tasks "
-             "(\"Fold towels.\") and misses vague multi-word ones. The LLM pass replaces it with a judged label."),
+            (f"- Task text is flagged {TASK_RULE_SHORT}, not by a judgment: it still flags one-token names "
+             "such as `ClutterPickCubeTask` and misses vague multi-word tasks such as `pick anything`. "
+             "The LLM pass replaces it with a judged label."),
             "- Downloads are the Hub's rolling counter at harvest time.", ""]
     return "\n".join(out)
 

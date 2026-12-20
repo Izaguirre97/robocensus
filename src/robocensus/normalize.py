@@ -234,12 +234,19 @@ def export_batches(
     limit: int | None = None,
     include_unloadable: bool = False,
     priority: list[str] | None = None,
+    append: bool = False,
 ) -> list[Path]:
     """Write batch files for every pending dataset (not yet in records). Stale batch files are replaced.
 
     ``priority`` lists repo ids in the order they should be labeled; datasets not in it come after, by repo id.
+    ``append`` keeps the existing batch files, skips the datasets they hold and numbers new batches after them,
+    so answers already written for batch-001.. stay valid.
     """
     done = {r["repo_id"] for r in read_jsonl(records_path)}
+    existing = sorted(batches_dir.glob(BATCH_GLOB)) if append else []
+    for old_batch in existing:
+        done |= {d["repo_id"] for d in json.loads(old_batch.read_text(encoding="utf-8"))["datasets"]}
+    first = max((int(b.stem.split("-")[1]) for b in existing), default=0) + 1
     pending = sorted((f for f in read_jsonl(facts_path)
                       if f["repo_id"] not in done and (include_unloadable or f.get("loads_meta", True))),
                      key=lambda f: f["repo_id"])
@@ -249,10 +256,11 @@ def export_batches(
     if limit is not None:
         pending = pending[:limit]
     batches_dir.mkdir(parents=True, exist_ok=True)
-    for stale in batches_dir.glob(BATCH_GLOB):
-        stale.unlink()
+    if not append:
+        for stale in batches_dir.glob(BATCH_GLOB):
+            stale.unlink()
     paths: list[Path] = []
-    for n, start in enumerate(range(0, len(pending), batch_size), 1):
+    for n, start in enumerate(range(0, len(pending), batch_size), first):
         batch_id = f"batch-{n:03d}"
         payload = {
             "batch_id": batch_id,
@@ -358,7 +366,7 @@ def _run_export(args: Any) -> int:
         return 2
     paths = export_batches(d / "facts.jsonl", d / "records.jsonl", d / "batches", batch_size=args.batch_size,
                            limit=args.limit, include_unloadable=args.include_unloadable,
-                           priority=_read_priority(args.priority_file))
+                           priority=_read_priority(args.priority_file), append=args.append)
     (d / "answers").mkdir(parents=True, exist_ok=True)
     print(f"export: {len(paths)} batch file(s) in {d / 'batches'} (+ INSTRUCTIONS.md); answers go to {d / 'answers'}")
     return 0
@@ -387,6 +395,8 @@ def add_parser(sub: Any) -> Any:
     ex.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     ex.add_argument("--limit", type=int, default=None, help="export at most N pending datasets")
     ex.add_argument("--include-unloadable", action="store_true", help="also datasets whose meta does not load")
+    ex.add_argument("--append", action="store_true",
+                    help="keep existing batch files and add new ones after them (answers stay valid)")
     ex.add_argument("--priority-file", type=Path, default=None,
                     help="text file with repo ids (one per line) to label first, in that order")
     ex.set_defaults(func=_run_export)

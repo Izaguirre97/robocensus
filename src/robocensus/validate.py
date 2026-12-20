@@ -17,6 +17,8 @@ from typing import Any
 
 import jsonschema
 
+from robocensus.taskrule import is_uninformative
+
 SCHEMA_PATH = Path(__file__).parent / "schemas" / "record.schema.json"
 SKILLS = ("pick_place", "push", "open_close", "insert", "fold", "pour", "stack", "wipe", "handover",
           "navigate", "other")
@@ -33,6 +35,11 @@ _WRIST_WORDS = ("wrist", "gripper", "hand", "eef", "ee_cam")
 _SCENE_WORDS = ("front", "top", "side", "overhead", "scene", "global", "external", "third", "high", "low",
                 "laptop", "phone", "base", "room", "exo")
 _ROBOT_SUFFIXES = ("_follower", "_leader", "_bimanual_follower")
+# `so_follower` / `so_leader` are lerobot's generic names for SO-100 and SO-101 arms: they normalize to a
+# family value, never to one model. `lekiwi_client` is the LeKiwi client-side name.
+SO_FAMILY = "so_arm"
+SO_MODELS = ("so100", "so101")
+_ROBOT_ALIASES = {"so": SO_FAMILY, "lekiwi_client": "lekiwi"}
 
 
 @lru_cache(maxsize=1)
@@ -41,7 +48,7 @@ def record_schema() -> dict[str, Any]:
 
 
 def normalize_robot(value: Any) -> str | None:
-    """`SO-101 Follower` / `so101_follower` -> `so101`. None when nothing is declared."""
+    """`SO-101 Follower` / `so101_follower` -> `so101`; `so_follower` -> `so_arm`. None when nothing is declared."""
     if not isinstance(value, str):
         return None
     norm = re.sub(r"[\s\-]+", "_", value.strip().lower())
@@ -51,6 +58,7 @@ def normalize_robot(value: Any) -> str | None:
         if norm.endswith(suffix) and len(norm) > len(suffix):
             norm = norm[: -len(suffix)]
     norm = re.sub(r"^(so)_(\d+)", r"\1\2", norm)  # so_100 -> so100
+    norm = _ROBOT_ALIASES.get(norm, norm)
     return norm[:60] or None
 
 
@@ -65,9 +73,13 @@ def role_heuristic(camera_key: str) -> str:
 
 
 def text_can_support_label(fact: Mapping[str, Any]) -> bool:
-    """False when there is no multi-word task string and no meaningful card text (e.g. tasks = ["Up"])."""
+    """False when no task string is informative and the card has no meaningful text (e.g. tasks = ["Up"]).
+
+    "Informative" is the State rule (`robocensus.taskrule`): two tokens such as "fold towels" or "pick_cube" can
+    support a label; a single word, a placeholder ("test1") or text without letters cannot.
+    """
     tasks = [t for t in fact.get("tasks") or [] if isinstance(t, str)]
-    has_phrase = any(len(t.split()) >= 2 for t in tasks)
+    has_phrase = any(not is_uninformative(t) for t in tasks)
     card = fact.get("card_excerpt") or ""
     return has_phrase or len(card.strip()) >= MIN_CARD_CHARS
 
@@ -77,7 +89,15 @@ _STOP = frozenset(["the", "and", "with", "from", "into", "onto", "then", "for", 
 
 def _source_text(fact: Mapping[str, Any]) -> str:
     tasks = " ".join(t for t in fact.get("tasks") or [] if isinstance(t, str))
-    return f"{fact.get('repo_id') or ''} {tasks} {fact.get('card_excerpt') or ''}".lower()
+    text = f"{fact.get('repo_id') or ''} {tasks} {fact.get('card_excerpt') or ''}"
+    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)  # PnPCounter -> PnP Counter
+    return re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower()  # CloseBlenderLid -> close blender lid
+
+
+def mentions_so_model(model: str, fact: Mapping[str, Any]) -> bool:
+    """True when the repo id, tasks or card name `model` (so100/so101) as `so101`, `SO-101`, `so_101`..."""
+    number = model[2:]
+    return bool(re.search(rf"(?<![a-z0-9])so[\s_-]?{number}(?![0-9])", _source_text(fact)))
 
 
 def _tokens(text: str) -> set[str]:
@@ -177,6 +197,15 @@ def _embodiment(raw: Mapping[str, Any], fact: Mapping[str, Any], d: _Draft) -> s
             d.reject("embodiment")
             return None
         return proposed
+    if declared == SO_FAMILY and proposed in SO_MODELS:
+        # so_follower covers SO-100 and SO-101: refine only when the dataset's own text names the model.
+        if mentions_so_model(proposed, fact):
+            return proposed
+        d.reject("embodiment")
+        d.flag("embodiment_refinement_not_grounded")
+        return declared
+    if proposed == SO_FAMILY and declared in SO_MODELS:
+        return declared  # the family is consistent with the declared model
     if proposed is not None and proposed != declared:
         d.reject("embodiment")
         d.flag("embodiment_mismatch")

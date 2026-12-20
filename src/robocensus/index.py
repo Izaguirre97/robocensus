@@ -16,6 +16,19 @@ from robocensus.validate import report
 FACTS = "facts.jsonl"
 RECORDS = "records.jsonl"
 LISTING = "datasets.jsonl"
+
+
+def _read_listing(data_dir: Path) -> list[dict[str, Any]]:
+    """The Hub listing; the repo commits it gzipped (datasets.jsonl.gz)."""
+    plain = data_dir / LISTING
+    if plain.is_file():
+        return list(read_jsonl(plain))
+    gz = data_dir / (LISTING + ".gz")
+    if gz.is_file():
+        import gzip
+        with gzip.open(gz, "rt", encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+    return []
 RECORDS_FILE = "census.jsonl"
 STATS = "index_stats.json"
 CALLS_LOG = "llm_calls.jsonl"
@@ -60,7 +73,7 @@ def build_index(data_dir: Path) -> dict[str, Any]:
     """Join facts + records (+ listing) into census.jsonl; write and return index_stats."""
     facts = list(read_jsonl(data_dir / FACTS))
     records = {r["repo_id"]: r for r in read_jsonl(data_dir / RECORDS)}
-    listing = {r["repo_id"]: r for r in read_jsonl(data_dir / LISTING)}
+    listing = {r["repo_id"]: r for r in _read_listing(data_dir)}
     rows = [_join_row(f, records.get(f["repo_id"]), listing.get(f["repo_id"])) for f in facts]
     write_jsonl_sorted(data_dir / RECORDS_FILE, rows)
     joined = [records[f["repo_id"]] for f in facts if f["repo_id"] in records]

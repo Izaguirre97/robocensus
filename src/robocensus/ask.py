@@ -16,7 +16,7 @@ from typing import Any
 
 from robocensus.llm import LlmClient, LlmError, LlmResult, parse_json_object
 from robocensus.normalize import read_jsonl
-from robocensus.validate import ROLES, SKILLS, normalize_robot
+from robocensus.validate import ROLES, SKILLS, SO_FAMILY, SO_MODELS, normalize_robot
 
 RERANK_POOL = 30
 DEFAULT_TOP = 12
@@ -25,6 +25,10 @@ MAX_REASON = 160
 COMMERCIAL_LICENSES = frozenset({"apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause", "cc-by-4.0", "cc0-1.0",
                                  "cc-by-sa-4.0", "odc-by", "pddl", "unlicense", "openrail"})
 TASK_STATUS_FILTERS = ("usable", "any")
+# A question about SO-100 / SO-101 / "SO arm" matches so100, so101 and the generic so_follower (so_arm).
+SO_ROBOTS = (*SO_MODELS, SO_FAMILY)
+SO_ARM_NOTE = "so_follower is the generic SO-100/101 type"
+_SO_MENTION = re.compile(r"(?<![a-z0-9])so[\s_-]?(?:100|101|arm)(?![a-z0-9])")
 
 FILTER_PROMPT = f"""Turn a request for robot training data into ONE JSON object, nothing else:
 {{"robot_types": [str], "skills": [str], "objects": [str], "min_episodes": int|null,
@@ -67,6 +71,14 @@ class AskFilter:
                 "license_required": self.license_required, "task_status": self.task_status}
 
 
+def expand_so_family(robots: Iterable[str]) -> tuple[str, ...]:
+    """Robot types in order, with so100, so101 and so_arm added when any of them is asked for."""
+    out = list(dict.fromkeys(robots))
+    if any(r in SO_ROBOTS for r in out):
+        out += [r for r in SO_ROBOTS if r not in out]
+    return tuple(out)
+
+
 def _str_list(value: Any) -> list[str]:
     return [v.strip().lower() for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
 
@@ -96,7 +108,7 @@ def coerce_filter(raw: Mapping[str, Any]) -> tuple[AskFilter, list[str]]:
         dropped.append(f"task_status:{status}")
         status = "usable"
     objects = [o[:40] for o in _str_list(raw.get("objects"))][:10]
-    flt = AskFilter(tuple(dict.fromkeys(robots)), tuple(dict.fromkeys(skills)), tuple(dict.fromkeys(objects)),
+    flt = AskFilter(expand_so_family(robots), tuple(dict.fromkeys(skills)), tuple(dict.fromkeys(objects)),
                     min_ep, tuple(dict.fromkeys(roles)), lic, status)
     return flt, dropped
 
@@ -109,6 +121,8 @@ def keyword_filter(question: str, rows: Sequence[Mapping[str, Any]]) -> AskFilte
     toks = re.findall(r"[a-z0-9]+", q)
     grams = {"".join(toks[i:j]) for i in range(len(toks)) for j in range(i + 1, min(i + 4, len(toks)) + 1)}
     robots = sorted(r for r in known_robots if re.sub(r"_", "", r) in grams)
+    if _SO_MENTION.search(q):
+        robots = sorted({*robots, *SO_ROBOTS})
     words = set(re.findall(r"[a-z0-9]+", q))
     skills = [s for s, kws in _SKILL_WORDS.items() if any((k in q) if " " in k else (k in words) for k in kws)]
     roles = [r for r, kws in _ROLE_WORDS.items() if any(k in q for k in kws)]
@@ -118,7 +132,7 @@ def keyword_filter(question: str, rows: Sequence[Mapping[str, Any]]) -> AskFilte
     m = re.search(r"(\d+)\s*\+?\s*episodes", q)
     lic = "commercial" if "commercial" in q else None
     status = "any" if re.search(r"\b(any task|unlabeled|uninformative)\b", q) else "usable"
-    return AskFilter(tuple(robots), tuple(skills), tuple(objects), int(m.group(1)) if m else None,
+    return AskFilter(expand_so_family(robots), tuple(skills), tuple(objects), int(m.group(1)) if m else None,
                      tuple(roles), lic, status)
 
 
@@ -195,9 +209,14 @@ class AskResult:
     calls: list[LlmResult] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
+    @property
+    def filter_note(self) -> str | None:
+        return SO_ARM_NOTE if SO_FAMILY in self.filter.robot_types else None
+
     def to_json(self) -> dict[str, Any]:
         return {
             "question": self.question, "filter": self.filter.to_json(), "filter_source": self.filter_source,
+            "filter_note": self.filter_note,
             "dropped": self.dropped, "n_matches": self.n_matches, "seconds": self.seconds,
             "results": [{**_candidate_view(r), "reason": self.reasons.get(r["repo_id"])} for r in self.results],
             "llm_calls": [c.record.to_json() for c in self.calls], "notes": self.notes,
@@ -240,7 +259,8 @@ def ask(question: str, rows: Sequence[Mapping[str, Any]], client: LlmClient | No
 
 
 def format_result(res: AskResult) -> str:
-    lines = [f"Filter ({res.filter_source}): {json.dumps(res.filter.to_json(), sort_keys=True)}"]
+    note = f"  (note: {res.filter_note})" if res.filter_note else ""
+    lines = [f"Filter ({res.filter_source}): {json.dumps(res.filter.to_json(), sort_keys=True)}{note}"]
     if res.dropped:
         lines.append(f"Dropped from the LLM filter: {', '.join(res.dropped)}")
     lines.append(f"{res.n_matches} matching datasets (meta loads); top {len(res.results)}:")

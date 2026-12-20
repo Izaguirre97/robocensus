@@ -1,18 +1,26 @@
 # RoboCensus
 
-**The open, audited census of robot data.**
+**The open census of robot data.**
 
-RoboCensus is an open, audited census of robot data on Hugging Face. A stratified slice of the LeRobot datasets on the Hub gets a machine-readable record: whether its metadata loads, which robot and camera roles it has, whether its task text is usable, and which other datasets it can be merged with. Ask in plain English for a same-robot training mix whose features match, so `lerobot-edit-dataset` can merge it. A Fireworks Nexus coding agent proposes the semantic labels; code checks them and a human audits a seeded sample.
+RoboCensus is an open census of robot data on Hugging Face; the seeded human audit of its labels is in progress. A stratified slice of the LeRobot datasets on the Hub gets a machine-readable record: whether its metadata loads, which robot and camera roles it has, whether its task text is usable, and which other datasets it can be merged with. Ask in plain English for a same-robot training mix whose features match, so `lerobot-edit-dataset` can merge it. A Fireworks Nexus coding agent proposes the semantic labels; code checks them, and a seeded human audit measures how often they are right.
 
-Coverage on 2026-12-20T12:30:07Z: 90,884 LeRobot datasets listed · 4,000 with facts · 0 labeled · 25 opened with lerobot 0.7.1.
+Coverage on 2026-12-20T12:30:07Z: 90,884 LeRobot datasets listed · 4,000 with facts · 400 labeled · 25 opened with lerobot 0.7.1.
 
-Audited, not asserted · Same robot, merge-checked · Open data, code and audit
+Same robot, merge-checked · Open data, code and audit
 
 ## The problem
 
-- Only **73.2 %** (95 % CI 70.5–75.8 %) of LeRobot datasets on the Hub have readable metadata, a stats file and a task string that says what the robot does ([method](data/state.json): census strata counted exactly, the rest estimated from a seeded random sample).
-- **10.2 %** of harvested datasets with task text declare only placeholders such as `test` or `task desc`, or strings under three words ([rule](data/state.json)). A model cannot learn an instruction from that.
-- **89.6 %** of same-robot dataset pairs use different camera keys. lerobot 0.7.1 trains on one dataset at a time, and merging needs identical features, so you find out at training time. RoboCensus records the merge key: **70.0 %** of readable datasets (2,562 of 3,658) have at least one merge partner.
+Robot datasets on the Hub look alike but do not combine. lerobot 0.7.1 trains on one dataset at a time, and merging two datasets needs the same fps, robot type and identical features. You find out at training time.
+
+- **89.6 %** of same-robot dataset pairs use different camera keys (580,043 of 647,127 pairs, [state.json](data/state.json)). Same arm, same task, and still no merge.
+- RoboCensus records the merge key of every readable dataset: **70.0 %** (2,562 of 3,658) have at least one merge partner in the census. `robocensus partners <your dataset>` lists them and prints the merge recipe.
+
+![Bar chart, top 8 robot types by dataset count, datasets vs distinct camera-key sets: 89.6 % of same-robot dataset pairs (580,043 of 647,127) use different camera keys](docs/img/camera-fragmentation.svg)
+
+- **82.9 %** (95 % CI 80.5–85.0 %) of LeRobot datasets on the Hub have readable metadata, a stats file and a task string that says what the robot does ([method](data/state.json): census strata counted exactly, the rest estimated from a seeded random sample). The rest fail at least one of the three.
+- **3.0 %** of harvested datasets with task text declare only placeholders such as `test`, single words or text with no letters ([rule](data/state.json)).
+
+![Bar chart, Hub-wide estimate over the 90,884 LeRobot datasets listed: readable metadata 97.8 % (95 % CI 96.8–98.5 %), with a stats file 89.4 % (95 % CI 87.4–91.1 %), with a usable task 82.9 % (95 % CI 80.5–85.0 %)](docs/img/hub-usable.svg)
 
 For: people who build pre-training or co-training mixes, and SO-100/SO-101 owners who want more data from the same robot and camera layout. RoboCensus complements the Hub and `lerobot-annotate`: it hosts no data and reads no video. Datasets it marks `uninformative` are candidates for video-based relabelling with `lerobot-annotate`.
 
@@ -21,11 +29,13 @@ For: people who build pre-training or co-training mixes, and SO-100/SO-101 owner
 ```bash
 git clone https://github.com/izaguirre97/robocensus robocensus && cd robocensus
 uv sync
+uv run robocensus partners YOUR_HF_USER/your-dataset   # any public LeRobot dataset
 uv run robocensus ask "so101, wrist camera, pick and place, commercial license"
 uv run robocensus mix --user YOUR_HF_USER --name so101-pick \
     --robot-type so101_follower --skill pick_place --loadable data/loadable.json
 ```
 
+- `partners` reads your dataset's `meta/info.json` from the Hub (no token), computes its merge key and lists the census datasets lerobot 0.7.1 could merge with it, plus the merge and train commands. `--offline` works for datasets already in the census.
 - `ask` runs offline on the committed index (`data/census.jsonl`): keyword parser, deterministic filter and ranking, no key, no network. With `--llm live` the question goes to Fireworks (`model="auto"`, needs `FIREWORKS_API_KEY`); code checks the filter it proposes, and the LLM never adds a dataset.
 - `mix` prints the datasets it includes (each stamped `verified loadable on <date> (lerobot 0.7.1)` when it was opened with lerobot, else `not verified`), the datasets it excludes with a reason, the recipe (merge, task rewrite, train) and `Training utility: not measured.` Add `--json plan.json` to save the plan.
 - Browse everything: `uv run robocensus site build && python -m http.server -d site 8000`, then open <http://localhost:8000>.
@@ -68,33 +78,31 @@ Who decides what:
 
 | Check | Result | Source |
 |---|---|---|
-| Human audit: task label correct | not measured yet (Wilson 95 % CI not measured yet), not measured yet decided items | [audit.json](data/audit/audit.json) |
-| Human audit: camera roles correct | not measured yet (Wilson 95 % CI not measured yet), not measured yet decided items | [audit.json](data/audit/audit.json) |
-| Informative vs uninformative: Cohen's kappa | not measured yet on not measured yet items | [audit.json](data/audit/audit.json) |
-| Audit sample | not measured yet answered of not measured yet, seed not measured yet, auditor: the builder, not measured yet | [audit.json](data/audit/audit.json) |
-| Abstentions (`uninformative`) | not measured yet of 0 records (not measured yet) | [index_stats.json](data/index_stats.json) |
-| Records with a rejected field | 0; per field: none | [index_stats.json](data/index_stats.json) |
+| Human audit | in progress: a seeded sample is being judged by hand; results land in `data/audit/audit.json` | [audit.py](src/robocensus/audit.py) |
+| Abstentions (`uninformative`) | 32 of 400 records (8.0 %) | [index_stats.json](data/index_stats.json) |
+| Records with a rejected field | 2; per field: task_canonical: 2 | [index_stats.json](data/index_stats.json) |
 | Camera role vs key-name heuristic | 0 disagreements (flagged, kept) | [index_stats.json](data/index_stats.json) |
-| Served models, as reported | none | [index_stats.json](data/index_stats.json) |
-| Opened with lerobot 0.7.1 | 24 of 25 on 2026-12-20 | [loadable.json](data/loadable.json) |
+| Served models, as reported | nexus-auto (not reported): 400 | [index_stats.json](data/index_stats.json) |
+| Opened with lerobot 0.7.1 | 24 of 25 on 2026-12-20; the one failure is a codebase v2.1 dataset included on purpose (lerobot 0.7.1 reads v3.x only) | [loadable.json](data/loadable.json) |
+| Merge key vs lerobot's own merge check | 3,160 of 3,160 dataset pairs agree | [merge_key_parity.json](data/merge_key_parity.json) |
 
 The auditor judges each label as correct, wrong or can't tell, so task label and camera roles report raw agreement with a Wilson interval. Kappa needs two sets of category labels; it is computed only for informative vs uninformative. Every record keeps its `served_model` and `rejected_fields`, so you can filter by either.
 
 ## Built with Fireworks Nexus
 
-- **Labels.** The semantic fields of 0 datasets were written by a Fireworks Nexus coding agent: `nexus claude` with the Auto router, working through batch files of 10 datasets each. `INSTRUCTIONS.md` tells it to label by reading and forbids keyword scripts. Its answers pass through the same validator as an API answer.
+- **Labels.** The semantic fields of 400 datasets were written by a Fireworks Nexus coding agent: `nexus claude` with the Auto router, working through batch files of 10 datasets each. `INSTRUCTIONS.md` tells it to label by reading and forbids keyword scripts. Its answers pass through the same validator as an API answer.
 - **Served model.** Each record stores the model the session reported, or `nexus-auto (not reported)` when it reported none. RoboCensus never invents a model name.
 - **The cap.** Nexus's monthly open-model cap was reached during the event. From then on the Auto router served Claude models through the builder's own subscription (the "open + closed" option). So these labels say nothing about open-model quality or speed, and RoboCensus makes no speed claim.
 - **API path.** `robocensus index --llm live` calls Fireworks chat completions with `model="auto"` and logs the served model, tokens and latency of each call to `data/llm_calls.jsonl` (no prompts, no key); `ask --llm live` prints them. The published index was labeled through the agent path.
 
 ## Limits
 
-- **Coverage.** Facts for a stratified slice, not for all 90,884 listed datasets: every dataset of the `lerobot` and `HuggingFaceVLA` orgs, the top 1,000 by downloads, SO-100/SO-101/Koch/LeKiwi datasets until the slice reaches 3,000, and a seeded random sample of 1,000 for Hub-wide estimates. Labels for 0.
+- **Coverage.** Facts for a stratified slice, not for all 90,884 listed datasets: every dataset of the `lerobot` and `HuggingFaceVLA` orgs, the top 1,000 by downloads, SO-100/SO-101/Koch/LeKiwi datasets until the slice reaches 3,000, and a seeded random sample of 1,000 for Hub-wide estimates. Labels for 400.
 - **Metadata only.** No video and no data files are read, so still frames, action spikes and what the cameras see are not measured.
-- **Two meanings of "loads".** In the index, `loads_meta` means `meta/info.json` was readable. "Verified loadable" means opened with lerobot 0.7.1, and only 25 datasets were opened.
+- **Two meanings of "loads".** In the index, `loads_meta` means `meta/info.json` was readable. "Verified loadable" means opened with lerobot 0.7.1, and only 25 datasets were opened, chosen, not random: scripts/verify_repos.txt (7) + the 18 smallest datasets of the sample so101_follower Mix.
 - **Merge check is a mirror, not lerobot itself.** Each record carries `features_merge_key`, a hash of the features exactly as lerobot 0.7.1's merge compares them. On 80 real datasets it agreed with lerobot's own `features_equal_for_merge` on all 3,160 pairs ([merge_key_parity.json](data/merge_key_parity.json), [script](scripts/check_merge_key_parity.py)), and one merge plus two training steps were run end to end ([mix-proof.json](data/mix-proof.json)). Larger mixes were not merged.
 - **Licenses are declared** in the dataset card, not checked.
-- **One auditor** (the builder), not measured yet items.
+- **Audit in progress.** Until `data/audit/audit.json` exists, label accuracy is not measured.
 - **Training utility of any mix: not measured.** RoboCensus does not claim that a mix improves a policy.
 - No robot hardware and no simulation were used.
 
@@ -124,6 +132,10 @@ uv pip install --python .venv-lerobot "lerobot[dataset]==0.7.1"
 uv run robocensus audit sheet      # open data/audit/sheet.html; save audit_answers.json to data/audit/
 uv run robocensus audit score      # data/audit/audit.json + audit.md
 uv run robocensus site build
+
+# 5. Hugging Face dataset folder and the README charts (nothing is uploaded)
+uv run robocensus export-hf --out hf/     # hf/data/census.parquet + hf/README.md
+uv run robocensus charts --out docs/img/
 ```
 
 ## License

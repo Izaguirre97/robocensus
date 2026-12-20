@@ -131,3 +131,22 @@ def test_export_priority_orders_batches(tmp_path):
     first = json.loads(paths[0].read_text(encoding="utf-8"))
     assert [d["repo_id"] for d in first["datasets"]] == ["o/d4", "o/d2"]
     assert len(paths) == 3
+
+
+def test_export_append_keeps_existing_batches_and_numbers_after_them(tmp_path):
+    import json as _json
+
+    from robocensus.normalize import export_batches
+    facts = tmp_path / "facts.jsonl"
+    rows = [{"repo_id": f"u/d{i:02d}", "loads_meta": True, "tasks": ["pick the cube"], "cameras": {}}
+            for i in range(25)]
+    facts.write_text("\n".join(_json.dumps(r) for r in rows) + "\n")
+    records = tmp_path / "records.jsonl"
+    batches = tmp_path / "batches"
+    first = export_batches(facts, records, batches, batch_size=10, limit=20)
+    assert [p.name for p in first] == ["batch-001.json", "batch-002.json"]
+    added = export_batches(facts, records, batches, batch_size=10, append=True)
+    assert [p.name for p in added] == ["batch-003.json"]
+    assert (batches / "batch-001.json").exists()
+    ids = [d["repo_id"] for d in _json.loads(added[0].read_text())["datasets"]]
+    assert ids == [f"u/d{i:02d}" for i in range(20, 25)]

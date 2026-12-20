@@ -205,6 +205,79 @@
     $("f-loads").checked = p.get("loads") === "1";
   }
 
+  /* ---------- merge partners (same rule as `robocensus partners`) ---------- */
+  var LEROBOT = "0.7.1";
+  var CONVERT = "python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=";
+  var byId = null;
+
+  function isV3(r) { return typeof r.cv === "string" && r.cv.indexOf("v3") === 0; }
+
+  function mergeCheckSentence() {
+    var mp = data && data.trust ? data.trust.merge_parity : null;
+    var how = mp && isNum(mp.pairs_checked) ? "checked on " + fmtInt(mp.pairs_agree) + " of " + fmtInt(mp.pairs_checked) + " pairs"
+      : "not measured";
+    return "lerobot " + LEROBOT + "'s merge check would accept this group (same merge key; key parity with lerobot " + how + ").";
+  }
+
+  function samePlace(r, t) {
+    return r.id !== t.id && r.loads && r.mk === t.mk && r.robot === t.robot && r.fps === t.fps && REPO_ID.test(r.id);
+  }
+
+  function byDownloads(a, b) {
+    var da = isNum(a.downloads) ? a.downloads : -1;
+    var db = isNum(b.downloads) ? b.downloads : -1;
+    return db - da || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  }
+
+  var REPO_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+
+  function cleanId(text) {
+    return text.trim().replace(/^https?:\/\/huggingface\.co\/datasets\//, "").replace(/[/?#]+$/, "");
+  }
+
+  function partnerItem(r, note) {
+    var meta = [isNum(r.episodes) ? fmtInt(r.episodes) + " episodes" : null,
+      isNum(r.downloads) ? fmtInt(r.downloads) + " downloads" : null, note].filter(Boolean).join(" · ");
+    return el("li", {}, [el("a", { cls: "r-id", href: HF + encodeURI(r.id), rel: "noopener", text: r.id }),
+      el("span", { cls: "r-meta", text: meta })]);
+  }
+
+  function findPartners(raw) {
+    var status = $("partners-status");
+    var list = $("partners-list");
+    clear(list);
+    if (!data) { status.textContent = "Data not loaded yet."; return; }
+    if (!byId) { byId = {}; data.datasets.forEach(function (r) { byId[r.id.toLowerCase()] = r; }); }
+    var id = cleanId(raw);
+    var t = byId[id.toLowerCase()];  /* Hub repo ids are case-insensitive */
+    if (!id) { status.textContent = "Type a repo id such as owner/name."; return; }
+    if (!REPO_ID.test(id)) { status.textContent = "Not a repo id: use owner/name (letters, digits, '.', '_', '-')."; return; }
+    if (!t) {
+      status.textContent = id + " is not in the census (" + fmtInt(data.datasets.length) +
+        " datasets). For any public LeRobot dataset, run: robocensus partners " + id;
+      return;
+    }
+    id = t.id;
+    if (!t.loads || !t.mk) { status.textContent = id + ": metadata does not load, so it has no merge key."; return; }
+    var hits = data.datasets.filter(function (r) { return samePlace(r, t) && isV3(r); }).sort(byDownloads);
+    var old = data.datasets.filter(function (r) { return samePlace(r, t) && !isV3(r); }).sort(byDownloads);
+    var parts = [fmtInt(hits.length) + (hits.length === 1 ? " partner" : " partners") + " for " + id +
+      " (robot " + (t.robot || "not declared") + ", " + t.fps + " fps, merge key " + t.mk + ")."];
+    if (!hits.length) { parts.push("No census dataset shares this robot type, fps and merge key."); }
+    else if (isV3(t)) { parts.push(mergeCheckSentence()); }
+    if (old.length) { parts.push(fmtInt(old.length) + (old.length === 1 ? " more shares" : " more share") + " the key but codebase v2.x (convert first; listed last)."); }
+    if (!isV3(t)) {
+      parts.push("This dataset is codebase " + (t.cv || "unknown") + ": lerobot " + LEROBOT + " reads v3.x only, so convert it first (" +
+        CONVERT + id + "), then check again: conversion rewrites meta/info.json.");
+    }
+    parts.push("Training utility: not measured.");
+    status.textContent = parts.join(" ");
+    var frag = document.createDocumentFragment();
+    hits.forEach(function (r) { frag.appendChild(partnerItem(r, null)); });
+    old.forEach(function (r) { frag.appendChild(partnerItem(r, "codebase " + r.cv + ": convert first")); });
+    list.appendChild(frag);
+  }
+
   /* ---------- wall ---------- */
   function renderWall(wall) {
     var ol = $("wall");
@@ -332,6 +405,7 @@
     form.addEventListener("submit", function (e) { e.preventDefault(); });
     form.addEventListener("reset", function () { setTimeout(function () { shown = PAGE; render(); }, 0); });
     $("more").addEventListener("click", function () { shown += PAGE; render(); });
+    $("partners-form").addEventListener("submit", function (e) { e.preventDefault(); findPartners($("partners-id").value); });
     Promise.all([getJSON("brand.json"), getJSON("data/census.min.json")]).then(function (res) { boot(res[0], res[1]); });
   });
 })();

@@ -210,3 +210,46 @@ def test_trust_shows_measured_checks_against_lerobot(tmp_path):
                                          "date": "2026-12-20"}
     missing = _build(tmp_path)
     assert missing["trust"]["merge_parity"] is None and missing["trust"]["loadable"] is None
+
+
+def test_site_row_carries_merge_key_fps_and_codebase(tmp_path):
+    records = tmp_path / "census.jsonl"
+    base = dict(json.loads((FIXTURES / "census.jsonl").read_text().splitlines()[0]), downloads=None)
+    rows = [dict(base, repo_id="o/v3", features_merge_key="34181d72c6279c10", fps=30, codebase_version="v3.0"),
+            dict(base, repo_id="o/broken", loads_meta=False, features_merge_key=None, fps=None,
+                 codebase_version=None)]
+    records.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    listing = tmp_path / "datasets.jsonl"
+    listing.write_text(json.dumps({"repo_id": "o/v3", "downloads": 321}) + "\n")
+    data = _build(tmp_path, records_path=records, listing_path=listing)
+    v3 = next(r for r in data["datasets"] if r["id"] == "o/v3")
+    assert (v3["mk"], v3["fps"], v3["cv"]) == ("34181d72c6279c10", 30, "v3.0")
+    assert v3["downloads"] == 321  # filled from the Hub listing when the record has none
+    broken = next(r for r in data["datasets"] if r["id"] == "o/broken")
+    assert broken["mk"] is None and broken["downloads"] is None
+
+
+def test_explorer_has_accessible_partners_box():
+    html = (SITE_DIR / "index.html").read_text()
+    p = _Collector()
+    p.feed(html)
+    for needed in ("partners-form", "partners-id", "partners-status", "partners-list"):
+        assert needed in p.ids, needed
+    attrs = {d["id"]: d for _, d in p.tags if "id" in d}
+    assert attrs["partners-status"].get("aria-live") == "polite"
+    assert "partners-id" in {d.get("for") for t, d in p.tags if t == "label"}
+    assert ("button", {"type": "submit", "class": "ghost"}) in p.tags  # Enter submits: keyboard works
+    js = (SITE_DIR / "app.js").read_text()
+    assert "partners-form" in js and "r.mk === t.mk" in js and "r.fps === t.fps" in js
+    assert ("'s merge check would accept this group (same merge key; key parity with lerobot \" + how + \").\""
+            in js)
+    assert "checked on \" + fmtInt(mp.pairs_agree) + \" of \" + fmtInt(mp.pairs_checked) + \" pairs\"" in js
+    assert "Training utility: not measured." in js
+
+
+def test_committed_site_data_stays_small_and_has_merge_keys():
+    path = SITE_DIR / "data" / "census.min.json"
+    assert path.stat().st_size < 1_500_000
+    rows = json.loads(path.read_text())["datasets"]
+    assert all({"mk", "fps", "cv"} <= set(r) for r in rows)
+    assert sum(1 for r in rows if r["mk"]) > 0

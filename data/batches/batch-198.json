@@ -1,0 +1,338 @@
+{
+ "answer_path": "answers/batch-198.json",
+ "answer_schema": {
+  "properties": {
+   "batch_id": {
+    "type": "string"
+   },
+   "records": {
+    "items": {
+     "properties": {
+      "camera_roles": {
+       "additionalProperties": {
+        "enum": [
+         "wrist",
+         "scene",
+         "unknown"
+        ]
+       },
+       "type": "object"
+      },
+      "embodiment": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "flags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "objects": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "repo_id": {
+       "type": "string"
+      },
+      "skill": {
+       "enum": [
+        "pick_place",
+        "push",
+        "open_close",
+        "insert",
+        "fold",
+        "pour",
+        "stack",
+        "wipe",
+        "handover",
+        "navigate",
+        "other"
+       ]
+      },
+      "task_canonical": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "task_status": {
+       "enum": [
+        "usable",
+        "uninformative",
+        "multi"
+       ]
+      }
+     },
+     "required": [
+      "repo_id",
+      "task_canonical",
+      "task_status",
+      "skill",
+      "objects",
+      "camera_roles",
+      "embodiment",
+      "flags"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "served_model": {
+    "description": "model reported by your session, else \"nexus-auto (not reported)\"",
+    "type": "string"
+   }
+  },
+  "required": [
+   "batch_id",
+   "served_model",
+   "records"
+  ],
+  "type": "object"
+ },
+ "batch_id": "batch-198",
+ "datasets": [
+  {
+   "cameras": {
+    "observation.images.left": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.right": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.top": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"robot_type\": \"bi_so100_follower\",\n    \"total_episodes\": 25,\n    \"total_frames\": 13220,\n    \"total_tasks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:25\"\n    },\n    \"data_path\": \"data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet\",\n    \"video_path\": \"videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                12\n            ],\n            \"names\": [\n                \"left_shoulder_pan.pos\",\n                \"left_shoulder_lift.pos\",\n                \"left_elbow_flex.pos\",\n                \"left_wrist_flex.pos\",\n                \"left_wrist_roll.pos\",\n                \"left_gripper.pos\",\n                \"right_shoulder_pan.pos\",\n                \"right_shoulder_lift.pos\",\n                \"right_elbow_flex.pos\",\n                \"right_wrist_flex.pos\",\n                \"right_wrist_roll.pos\",\n                \"right_gripper.pos\"\n            ],\n            \"fps\": 30\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                12\n            ],\n            \"names\": [",
+   "license_declared": "apache-2.0",
+   "repo_id": "aractingi/bimanual-so100-handover-50g",
+   "robot_type": "bi_so100_follower",
+   "tasks": [
+    "Grab and handover the red cube to the other arm"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.top": [
+     360,
+     640,
+     3
+    ],
+    "observation.images.top_depth": [
+     360,
+     640,
+     1
+    ],
+    "observation.images.wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=ducido/so101_s2r_excitation_20261121\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.v",
+   "license_declared": "apache-2.0",
+   "repo_id": "ducido/so101_s2r_excitation_20261121",
+   "robot_type": "so_follower",
+   "tasks": [
+    "{'Excitation (scripted)': 'one joint at a time, sine sweeps at 0.25/0.5/1 Hz. No object.'}"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.left_wrist": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.top": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# SO101 CAP Sort RGB Blocks to Matching Plates\n\nThis dataset contains 100 LeRobot v3.0 demonstration episodes for an SO101 follower robot. The task is: Sort red, green, and blue blocks onto plates of the matching color. The dataset was collected at 10 Hz and includes paired top-view and wrist-view RGB videos, robot state/action trajectories, and CAP skill annotations.\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=CoRL2026-CSI/SO101-cap_sort_RGBblock_to_matchingplate_10fps\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Details\n\n| Field | Value |\n|---|---|\n| Repository | `CoRL2026-CSI/SO101-cap_sort_RGBblock_to_matchingplate_10fps` |\n| LeRobot codebase version | `v3.0` |\n| Robot type | `so101_follower` |\n| FPS | 10 |\n| Episodes | 100 |\n| Frames | 87223 |\n| Tasks | 1 |\n| Split | `0:100` train |\n| Objects | red, green, and blue blocks; matching color plates |\n| Parquet files | 3 |\n| Video files | 12 |\n\n## Task And Annotations\n\n**Task:** Sort red, green, and blue blocks onto plates of the matching color.\n\n**Task indices:** 0\n\n**Observed subtask annotations:**\n\n- sort blue block to blue plate\n- sort green block to green plate\n- sort red block to red plate\n\n**Representative skill types:**\n\n- move_initial\n- ",
+   "license_declared": "apache-2.0",
+   "repo_id": "CoRL2026-CSI/SO101-cap_sort_RGBblock_to_matchingplate_10fps",
+   "robot_type": "so101_follower",
+   "tasks": [
+    "Sort each colored block onto the plate of the matching color."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.front": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=Jiamo0912/so101-upright-bottle\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.images.",
+   "license_declared": "apache-2.0",
+   "repo_id": "Jiamo0912/so101-upright-bottle",
+   "robot_type": "so_follower",
+   "tasks": [
+    "Pick up the fallen juice bottle and stand it upright on the table."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.overhead": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# LeRobot-SO101-task3-single-sponge-with-distractors-fixed-locations\n\nThis dataset was created using LeRobot.\n\n## Dataset Summary\n\nReal-world SO101 pick-and-place dataset for a single sponge with distractor objects present. This split uses fixed workspace layouts drawn from 6 predefined locations.\n\n## Dataset Structure\n\n- `data/`\n- `meta/`\n- `videos/`\n\n## Task\n\nTask 3: Single sponge pick-and-place with distractor objects present in the scene.\n\n## Split\n\n- split name: `fixed-locations`\n- previous naming: `known`\n- workspace layouts: 6 fixed locations\n\n## Metadata\n\n- robot: `so_follower`\n- episodes: `64`\n- frames: `32816`\n- fps: `30`\n- cameras: `overhead`, `wrist`\n- lighting: `32 morning`, `32 night`\n\n## Intended Use\n\nThis dataset is intended for imitation learning, behavior cloning, policy evaluation, and robustness studies under layout changes.\n\n## Limitations\n\n- only one task variant is included in this repo\n- only sponge objects are used\n- camera placement is fixed\n- lighting is limited to the collected morning and night settings\n\n## Creator\n\nCreated by Aswinkumar.\n\n- Website: [aswinkumar.me](https://aswinkumar.me)",
+   "license_declared": "mit",
+   "repo_id": "aswinkumar99/LeRobot-SO101-task3-single-sponge-with-distractors-fixed-locations",
+   "robot_type": "so_follower",
+   "tasks": [
+    "Pick the blue sponge or sponges and place them in the bowl"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.laptop": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.phone": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"so100\",\n    \"total_episodes\": 30,\n    \"total_frames\": 26431,\n    \"total_tasks\": 1,\n    \"total_videos\": 60,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:30\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n   ",
+   "license_declared": "apache-2.0",
+   "repo_id": "cjlqwe/so100_21_50",
+   "robot_type": "so100",
+   "tasks": [
+    "Grasp a cube and put it in the box."
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.camera_robot": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.camera_top": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "# Zero-Cross-Contamination Triage — Dataset Sano V3 (`96` Clean Episodes, `34,960` Frames)\n\nSubconjunto especializado de **objetos sanos (cubos verdes)** grabado sobre un manipulador **SO-101 Follower** con doble cámara (`camera_top` cenital + `camera_robot` en muñeca a `30 FPS`).\n\n- **Trayectoria demostrada:** `HOME -> ZONA A -> Almacén (ZONA_B_SUP) -> HOME` (con múltiples posiciones en cuadrantes izquierdo/derecho y escenarios mixtos Verde + Rojo).\n- **Auditoría:** episodios limpios tras filtrar grabaciones con paros o FPS bajos mediante `scripts/02_audit_dataset.py`.\n\n## Enlaces del Proyecto (Hackathon Physical AI Bilbao)\n- **Código del Robot, Auditoría & Supervisor OpenCV (GitHub):** [IdhamSdmc/physicalai-hack-lab](https://github.com/IdhamSdmc/physicalai-hack-lab)\n- **Panel Web Dual-View (iPad + 3D + OpenCV HUD):** [coalva94/web-io-robot](https://github.com/coalva94/web-io-robot)\n- **Dataset Completo Unificado V3 (`192` eps limpios):** [coalva94/bilbao_triage_complete_v3](https://huggingface.co/datasets/coalva94/bilbao_triage_complete_v3)\n- **Datasets por Rol V3:** [bilbao_triage_sano_v3 (`96` eps)](https://huggingface.co/datasets/coalva94/bilbao_triage_sano_v3) · [bilbao_triage_contaminado_v3 (`96` eps)](https://huggingface.co/datasets/coalva94/bilbao_triage_contaminado_v3)\n- **Políticas Dual ACT V3:** [coalva94/act_sano_v3](https://huggingface.co/coalva94/act_sano_v3) · [coalva94/act_contaminado_v3](https://huggingface.co/coalva94/act_contaminado_v3)\n\n---\n\nThis dataset ",
+   "license_declared": "apache-2.0",
+   "repo_id": "coalva94/bilbao_triage_sano_v3",
+   "robot_type": "so_follower",
+   "tasks": [
+    "pruebas iniciales",
+    "b7_verde_bordes_dificiles",
+    "objetos sanos mas pruebas",
+    "b9_verde_frontal_4cubos",
+    "b11_verde_ultimo_der_con_2R",
+    "b12_verde_posiciones_atras_y_columnas",
+    "b13_verde_recuperacion_desplazado",
+    "b5_verde_1V_2R_en_A_1V_en_Bsup",
+    "b10_verde_ultimo_izq_con_2R",
+    "re-train-verdes"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.front": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.wrist": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n<a class=\"flex\" href=\"https://huggingface.co/spaces/lerobot/visualize_dataset?path=khanhnd61/so101-multi-task\">\n<img class=\"block dark:hidden\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl.svg\"/>\n<img class=\"hidden dark:block\" src=\"https://huggingface.co/datasets/huggingface/badges/resolve/main/visualize-this-dataset-xl-dark.svg\"/>\n</a>\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v3.0\",\n    \"fps\": 30,\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ],\n            \"shape\": [\n                6\n            ]\n        },\n        \"observation.images.fron",
+   "license_declared": "apache-2.0",
+   "repo_id": "khanhnd61/so101-multi-task",
+   "robot_type": "so_follower",
+   "tasks": [
+    "Put the cup into the box",
+    "Put the tape into the box",
+    "Put the tape into the cup"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.out": [
+     480,
+     640,
+     3
+    ],
+    "observation.images.robo": [
+     480,
+     640,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"so101_follower\",\n    \"total_episodes\": 11,\n    \"total_frames\": 6578,\n    \"total_tasks\": 1,\n    \"total_videos\": 22,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:11\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"shoulder_pan.pos\",\n                \"shoulder_lift.pos\",\n                \"elbow_flex.pos\",\n                \"wrist_flex.pos\",\n                \"wrist_roll.pos\",\n                \"gripper.pos\"\n            ]\n        },\n       ",
+   "license_declared": "apache-2.0",
+   "repo_id": "lucasfv/so101_test",
+   "robot_type": "so101_follower",
+   "tasks": [
+    "pick the red screwdriver and hold it in the air",
+    "put aside the red screwdriver in the second rectangle, and go to standby position",
+    "pick the yellow screwdriver and hold it in the air",
+    "put aside the yellow  screwdriver in the third rectangle, and go to standby position",
+    "pick the blue screwdriver and hold it in the air",
+    "put aside the blue screwdriver in the fourth rectangle, and go to standby position",
+    "put aside the blue screwdriver in the fourth rectangle, and go to standby position"
+   ]
+  },
+  {
+   "cameras": {
+    "observation.images.Context": [
+     1080,
+     1920,
+     3
+    ],
+    "observation.images.Wrist": [
+     800,
+     1280,
+     3
+    ]
+   },
+   "card_excerpt": "This dataset was created using [LeRobot](https://github.com/huggingface/lerobot).\n\n## Dataset Description\n\n- **Homepage:** [More Information Needed]\n- **Paper:** [More Information Needed]\n- **License:** apache-2.0\n\n## Dataset Structure\n\n[meta/info.json](meta/info.json):\n```json\n{\n    \"codebase_version\": \"v2.1\",\n    \"robot_type\": \"so100\",\n    \"total_episodes\": 2,\n    \"total_frames\": 1726,\n    \"total_tasks\": 1,\n    \"total_videos\": 4,\n    \"total_chunks\": 1,\n    \"chunks_size\": 1000,\n    \"fps\": 30,\n    \"splits\": {\n        \"train\": \"0:2\"\n    },\n    \"data_path\": \"data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet\",\n    \"video_path\": \"videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4\",\n    \"features\": {\n        \"action\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n        \"observation.state\": {\n            \"dtype\": \"float32\",\n            \"shape\": [\n                6\n            ],\n            \"names\": [\n                \"main_shoulder_pan\",\n                \"main_shoulder_lift\",\n                \"main_elbow_flex\",\n                \"main_wrist_flex\",\n                \"main_wrist_roll\",\n                \"main_gripper\"\n            ]\n        },\n       ",
+   "license_declared": "apache-2.0",
+   "repo_id": "rs545837/so100_test",
+   "robot_type": "so100",
+   "tasks": [
+    "Grasp a lego block and put it in the bin."
+   ]
+  }
+ ],
+ "instructions": "You label robot-learning datasets from the Hugging Face Hub. You receive JSON facts for several datasets. Answer with ONE JSON object and nothing else:\n{\"records\": [{\"repo_id\": str, \"task_canonical\": str|null, \"task_status\": \"usable\"|\"uninformative\"|\"multi\",\n\"skill\": str, \"objects\": [str], \"camera_roles\": {camera_key: \"wrist\"|\"scene\"|\"unknown\"},\n\"embodiment\": str|null, \"flags\": [str]}]}\nRules:\n- One record per input dataset, same repo_id. Do not add datasets.\n- task_canonical: lowercase \"verb object [destination]\", e.g. \"pick red cube place in bowl\". Use only what the tasks or card_excerpt say. Never guess.\n- If the text does not support a task label (e.g. \"Up\", \"test\", \"task desc\", \"Hold\", a bare robot name, an empty card), set task_status=\"uninformative\" and task_canonical=null. Abstaining is correct and expected.\n- task_status=\"multi\" when the dataset clearly has several different tasks; task_canonical = the dominant one.\n- skill: exactly one of pick_place, push, open_close, insert, fold, pour, stack, wipe, handover, navigate, other. Use \"other\" if none fits or the task is uninformative.\n- objects: short lowercase nouns of manipulated objects stated in the text; [] if none are stated.\n- camera_roles: only for the camera keys given in \"cameras\", spelled exactly. \"wrist\" = mounted on the gripper/hand; \"scene\" = fixed view of the workspace; \"unknown\" if the name and text do not tell.\n- embodiment: the robot model if stated (e.g. \"so101\", \"koch\", \"aloha\"), else null.\n- flags: short snake_case quality issues stated in the text (e.g. \"failed_episodes_included\", \"simulation\", \"teleop_noise\"); [] if none.\n- Do not output a license or any field not listed."
+}

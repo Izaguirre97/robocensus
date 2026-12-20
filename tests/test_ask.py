@@ -38,7 +38,7 @@ def ids(rows):
 
 def test_keyword_filter_parses_offline():
     f = keyword_filter("SO-101, wrist + front camera, pick small objects, commercial license, 40 episodes", ROWS)
-    assert f.robot_types == ("so101",) and f.skills == ("pick_place",)
+    assert f.robot_types == ("so100", "so101", "so_arm") and f.skills == ("pick_place",)
     assert set(f.camera_roles_required) == {"wrist", "scene"}
     assert f.license_required == "commercial" and f.min_episodes == 40 and f.task_status == "usable"
 
@@ -57,7 +57,8 @@ def test_coerce_filter_drops_out_of_vocabulary():
     f, dropped = coerce_filter({"robot_types": ["SO-101"], "skills": ["pick_place", "juggle"],
                                 "camera_roles_required": ["wrist", "thermal"], "min_episodes": -3,
                                 "license_required": "gpl", "task_status": "weird"})
-    assert f.robot_types == ("so101",) and f.skills == ("pick_place",) and f.camera_roles_required == ("wrist",)
+    assert f.robot_types == ("so101", "so100", "so_arm")
+    assert f.skills == ("pick_place",) and f.camera_roles_required == ("wrist",)
     assert f.min_episodes is None and f.license_required is None and f.task_status == "usable"
     assert set(dropped) == {"skill:juggle", "camera_role:thermal", "min_episodes", "license:gpl",
                             "task_status:weird"}
@@ -125,3 +126,43 @@ def test_robot_names_match_whole_words_only():
             {"repo_id": "c/d", "embodiment": "so101", "robot_type": "so101_follower"}]
     assert "arm" not in keyword_filter("data from a farm", rows).robot_types
     assert "so101" in keyword_filter("SO-101 pick data", rows).robot_types
+
+
+# so_follower is lerobot's generic SO-100/SO-101 name; with no LLM record the row robot is normalize(robot_type).
+SO_ROWS = [
+    {"repo_id": "fake/generic-so", "loads_meta": True, "robot_type": "so_follower", "embodiment": None,
+     "task_status": "usable", "task_canonical": "pick cube", "skill": "pick_place", "objects": ["cube"],
+     "camera_roles": {}, "total_episodes": 40, "downloads": 1, "license_declared": "mit"},
+    {"repo_id": "fake/so100-x", "loads_meta": True, "robot_type": "so100", "embodiment": None,
+     "task_status": "usable", "task_canonical": "pick cube", "skill": "pick_place", "objects": ["cube"],
+     "camera_roles": {}, "total_episodes": 30, "downloads": 1, "license_declared": "mit"},
+    {"repo_id": "fake/so101-y", "loads_meta": True, "robot_type": "so101_follower", "embodiment": None,
+     "task_status": "usable", "task_canonical": "pick cube", "skill": "pick_place", "objects": ["cube"],
+     "camera_roles": {}, "total_episodes": 20, "downloads": 1, "license_declared": "mit"},
+    {"repo_id": "fake/koch-z", "loads_meta": True, "robot_type": "koch", "embodiment": None,
+     "task_status": "usable", "task_canonical": "pick cube", "skill": "pick_place", "objects": ["cube"],
+     "camera_roles": {}, "total_episodes": 90, "downloads": 1, "license_declared": "mit"},
+]
+
+
+@pytest.mark.parametrize("question", ["so101 pick", "SO-101 data", "so-100 cube", "so100", "an SO arm",
+                                      "so arm datasets", "so101_follower please"])
+def test_so_question_matches_so100_so101_and_so_arm(question):
+    res = ask(question, SO_ROWS, None)
+    assert res.filter.robot_types == ("so100", "so101", "so_arm")
+    assert ids(res.results) == ["fake/generic-so", "fake/so100-x", "fake/so101-y"]
+    first = format_result(res).splitlines()[0]
+    assert first.startswith("Filter (keywords)") and "so_follower is the generic SO-100/101 type" in first
+    assert res.to_json()["filter_note"] == "so_follower is the generic SO-100/101 type"
+
+
+def test_no_so_note_without_so_question():
+    res = ask("koch pick", SO_ROWS, None)
+    assert res.filter.robot_types == ("koch",) and ids(res.results) == ["fake/koch-z"]
+    assert "generic SO-100/101" not in format_result(res) and res.to_json()["filter_note"] is None
+    assert keyword_filter("pick so armchair cushions", SO_ROWS).robot_types == ()
+
+
+def test_llm_filter_with_so101_expands_to_the_family():
+    f, _ = coerce_filter({"robot_types": ["so101"]})
+    assert ids(select(SO_ROWS, f)) == ["fake/generic-so", "fake/so100-x", "fake/so101-y"]

@@ -43,7 +43,7 @@ LIST_PARAMS: list[tuple[str, str]] = [
     ("expand[]", "downloads"), ("expand[]", "likes"), ("expand[]", "lastModified"),
     ("expand[]", "tags"), ("expand[]", "sha"), ("expand[]", "gated"),
 ]
-USER_AGENT = "robot-data-robocensus/0.1 (public Hub API, no token)"
+USER_AGENT = "robocensus/0.1 (public Hub API, no token)"
 DATA_DIR = Path("data")
 DATASETS_NAME = "datasets.jsonl"
 FACTS_NAME = "facts.jsonl"

@@ -6,6 +6,7 @@ not exist yet is written as "not measured yet", never guessed.
 Sources: state = data/state.json, index = data/index_stats.json,
 audit = data/audit/audit.json, loadable = data/loadable.json, links = docs/templates/links.json.
 Filters: pct (fraction -> "12.3 %"), ci (fractions -> "10.0–15.0 %"), cip (percents -> "10.0–15.0 %").
+The formatting lives in `robocensus.docfill`, shared with the dataset card of `robocensus export-hf`.
 
 Usage: python scripts/render_docs.py [--check]   (--check exits 1 if a rendered file is stale)
 """
@@ -13,13 +14,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
 
+from robocensus.docfill import MISSING, PLACEHOLDER, render  # noqa: F401  (PLACEHOLDER: used by tests)
+
 ROOT = Path(__file__).resolve().parents[1]
-MISSING = "not measured yet"
 SOURCES = {
     "state": "data/state.json",
     "index": "data/index_stats.json",
@@ -32,8 +33,8 @@ TARGETS = {
     "docs/templates/README.md": "README.md",
     "docs/templates/launch-post.md": "docs/launch-post.md",
     "docs/templates/video-script.md": "docs/video-script.md",
+    "docs/templates/submission.md": "docs/submission.md",
 }
-PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\.([A-Za-z0-9_.]+)\s*(?:\|\s*([a-z]+))?\s*\}\}")
 
 
 def load_sources(root: Path) -> dict[str, Any]:
@@ -42,42 +43,6 @@ def load_sources(root: Path) -> dict[str, Any]:
         p = root / rel
         out[name] = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
     return out
-
-
-def lookup(data: Any, path: str) -> Any:
-    for key in path.split("."):
-        if not isinstance(data, dict) or key not in data:
-            return None
-        data = data[key]
-    return data
-
-
-def fmt(value: Any, flt: str | None) -> str:
-    if value is None or value == {} or value == []:
-        return MISSING if value is None else "none"
-    if flt == "pct" and isinstance(value, (int, float)):
-        return f"{100 * value:.1f} %"
-    if flt in ("ci", "cip") and isinstance(value, list) and len(value) == 2:
-        scale = 100 if flt == "ci" else 1
-        return f"{scale * value[0]:.1f}–{scale * value[1]:.1f} %"
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, int):
-        return f"{value:,}"
-    if isinstance(value, float):
-        text = f"{value:.3f}".rstrip("0")
-        return text + "0" if text.endswith(".") else text
-    if isinstance(value, dict):
-        return ", ".join(f"{k}: {fmt(v, None)}" for k, v in value.items())
-    if isinstance(value, list):
-        return ", ".join(fmt(v, None) for v in value)
-    return str(value)
-
-
-def render(template: str, sources: dict[str, Any]) -> str:
-    def sub(m: re.Match[str]) -> str:
-        return fmt(lookup(sources.get(m.group(1)), m.group(2)), m.group(3))
-    return PLACEHOLDER.sub(sub, template)
 
 
 def main(argv: list[str] | None = None) -> int:

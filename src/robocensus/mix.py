@@ -241,6 +241,32 @@ def _recipe(
     return steps
 
 
+def _check_inputs(user: str, name: str, policy_path: str) -> None:
+    _check_name(user, "user")
+    _check_name(name, "mix name")
+    if not _POLICY_RE.match(policy_path) or policy_path.startswith("-"):
+        raise ValueError(f"invalid policy path: {policy_path!r}")
+
+
+def recipe_for(
+    group: list[dict], *, user: str, name: str, policy_path: str = DEFAULT_POLICY_PATH
+) -> tuple[list[dict], list[str]]:
+    """Recipe steps and caveats for a group already known to be merge-compatible.
+
+    Used by `robocensus partners`: the same validated, shell-quoted merge + train steps as `robocensus mix`.
+    Raises ValueError for an invalid user, name, policy path or repo id.
+    """
+    _check_inputs(user, name, policy_path)
+    for r in group:
+        if not _REPO_ID_RE.match(str(r.get("repo_id", ""))):
+            raise ValueError(f"invalid repo id in the group: {r.get('repo_id')!r}")
+    caveats: list[str] = []
+    steps = _recipe(group, f"{user}/{name}", name, user, policy_path, caveats)
+    if group:
+        caveats.extend(_standard_caveats(feature_signature(group[0]), group))
+    return steps, caveats
+
+
 def plan_mix(
     records: list[dict],
     *,
@@ -254,10 +280,7 @@ def plan_mix(
     include_evals: bool = False,
 ) -> dict:
     """Build a Mix plan: included, excluded (each with a reason) and the shell recipe."""
-    _check_name(user, "user")
-    _check_name(name, "mix name")
-    if not _POLICY_RE.match(policy_path) or policy_path.startswith("-"):
-        raise ValueError(f"invalid policy path: {policy_path!r}")
+    _check_inputs(user, name, policy_path)
     load_map = {x["repo_id"]: x for x in (loadable or {}).get("results", [])}
     load_date = (loadable or {}).get("date", "unknown date")
     load_version = (loadable or {}).get("lerobot_version", "unknown")
@@ -334,6 +357,15 @@ def _standard_caveats(sig: FeatureSignature | None, group: list[dict]) -> list[s
     return out
 
 
+def render_steps(steps: list[dict]) -> list[str]:
+    """Each step as a comment line plus its shell-quoted command, continued with backslashes."""
+    lines: list[str] = []
+    for s in steps:
+        lines.append(f"  # {s['name']}  (source: {s['source']})")
+        lines.append("  " + " \\\n      ".join(_quote(a) for a in s["argv"]))
+    return lines
+
+
 def render_text(plan: dict) -> str:
     lines = [f"Mix {plan['target_repo_id']} (lerobot {plan['lerobot_version']})"]
     t = plan["totals"]
@@ -344,9 +376,7 @@ def render_text(plan: dict) -> str:
     for e in plan["excluded"]:
         lines.append(f"  - {e['repo_id']}  {e['reason']}: {e['detail']}")
     lines.append("Recipe (flags checked against lerobot 0.7.1 source; one merge + 2 training steps run in data/mix-proof.json):" if plan["recipe"]["steps"] else "No recipe.")
-    for s in plan["recipe"]["steps"]:
-        lines.append(f"  # {s['name']}  (source: {s['source']})")
-        lines.append("  " + " \\\n      ".join(_quote(a) for a in s["argv"]))
+    lines.extend(render_steps(plan["recipe"]["steps"]))
     for c in plan["caveats"]:
         lines.append(f"Note: {c}")
     lines.append(f"Training utility: {plan['training_utility']}.")

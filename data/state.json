@@ -371,9 +371,9 @@
   },
   "headline": {
     "readable_with_stats_and_usable_task": {
-      "k": 3197,
+      "k": 3455,
       "n": 4000,
-      "pct": 79.9
+      "pct": 86.4
     }
   },
   "hub_estimate": {
@@ -433,36 +433,36 @@
     },
     "readable_with_stats_and_usable_task": {
       "census": {
-        "k": 2468,
+        "k": 2628,
         "n": 3000,
-        "pct": 82.3
+        "pct": 87.6
       },
       "ci95": [
-        70.5,
-        75.8
+        80.5,
+        85.0
       ],
-      "pct": 73.2,
+      "pct": 82.9,
       "sample": {
-        "k": 729,
+        "k": 827,
         "n": 1000,
-        "pct": 72.9
+        "pct": 82.7
       }
     },
     "readable_with_usable_task": {
       "census": {
-        "k": 2473,
+        "k": 2633,
         "n": 3000,
-        "pct": 82.4
+        "pct": 87.8
       },
       "ci95": [
-        70.9,
-        76.2
+        80.9,
+        85.4
       ],
-      "pct": 73.6,
+      "pct": 83.3,
       "sample": {
-        "k": 733,
+        "k": 831,
         "n": 1000,
-        "pct": 73.3
+        "pct": 83.1
       }
     },
     "rest": 87884,
@@ -509,7 +509,37 @@
       "pct": 0.0
     }
   },
-  "llm": null,
+  "llm": {
+    "records": 400,
+    "served_models": [
+      [
+        "nexus-auto (not reported)",
+        400
+      ]
+    ],
+    "task_status": {
+      "multi": {
+        "k": 67,
+        "n": 400,
+        "pct": 16.8
+      },
+      "uninformative": {
+        "k": 32,
+        "n": 400,
+        "pct": 8.0
+      },
+      "usable": {
+        "k": 301,
+        "n": 400,
+        "pct": 75.2
+      }
+    },
+    "with_rejected_fields": {
+      "k": 2,
+      "n": 400,
+      "pct": 0.5
+    }
+  },
   "merge": {
     "distinct_keys": 1520,
     "groups_of_2_plus": 424,
@@ -606,9 +636,9 @@
   "strata": {
     "family": {
       "all_tasks_uninformative": {
-        "k": 108,
+        "k": 26,
         "n": 1836,
-        "pct": 5.9
+        "pct": 1.4
       },
       "has_stats": {
         "k": 1832,
@@ -628,9 +658,9 @@
     },
     "org": {
       "all_tasks_uninformative": {
-        "k": 10,
+        "k": 7,
         "n": 131,
-        "pct": 7.6
+        "pct": 5.3
       },
       "has_stats": {
         "k": 131,
@@ -650,9 +680,9 @@
     },
     "random": {
       "all_tasks_uninformative": {
-        "k": 165,
+        "k": 67,
         "n": 898,
-        "pct": 18.4
+        "pct": 7.5
       },
       "has_stats": {
         "k": 894,
@@ -672,9 +702,9 @@
     },
     "top": {
       "all_tasks_uninformative": {
-        "k": 82,
+        "k": 7,
         "n": 706,
-        "pct": 11.6
+        "pct": 1.0
       },
       "has_stats": {
         "k": 708,
@@ -695,16 +725,16 @@
   },
   "tasks": {
     "all_tasks_uninformative": {
-      "k": 365,
+      "k": 107,
       "n": 3571,
-      "pct": 10.2
+      "pct": 3.0
     },
     "distinct_task_strings_uninformative": {
-      "k": 560,
+      "k": 158,
       "n": 5889,
-      "pct": 9.5
+      "pct": 2.7
     },
-    "rule": "a task string is uninformative if, after lowercasing and trimming, it is empty, has at most 2 words, or is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, <...>, ...); a dataset is flagged when every task string it declares is uninformative",
+    "rule": "a task string is uninformative if, after lowercasing and trimming, it is empty; or it is a single token after splitting on whitespace, `_` and `-` (each Chinese or Japanese character counts as one token), so `pick_cube` is informative and `Up` is not; or it is a placeholder (test, task, task desc, default, demo, example, debug, dummy, todo, n/a, template markers such as `<task>` or `{task}`, ...), alone, followed by `task` (`dummy task`) or by digits (`test1`, `task 2`); or it has no letters. A dataset is flagged when every task string it declares is uninformative",
     "single_task": {
       "k": 3007,
       "n": 3571,
@@ -721,56 +751,12 @@
         19
       ],
       [
-        "NutAssemblySquare_Panda",
-        9
-      ],
-      [
-        "Pack container",
-        5
-      ],
-      [
-        "pick_cube",
-        5
-      ],
-      [
         "TEST",
         4
       ],
       [
         "dummy task",
         4
-      ],
-      [
-        "insert_marker_d1",
-        4
-      ],
-      [
-        "pick_and_place",
-        4
-      ],
-      [
-        "Assemble puzzle",
-        3
-      ],
-      [
-        "Fold towels.",
-        3
-      ],
-      [
-        "Galbot_G1_Pick_up_trash_new",
-        3
-      ],
-      [
-        "pick anything",
-        3
-      ],
-      [
-        "pick-and-place",
-        3
-      ],
-      [
-        "press D4",
-        3
       ],
       [
         "1",
@@ -781,20 +767,64 @@
         2
       ],
       [
-        "Do Nothing",
+        "NutAssemblySquare",
         2
       ],
       [
-        "Galbot_G1_Put_on_a_garbage_bag_1",
+        "Task description",
         2
       ],
       [
-        "Grasp anything.",
+        "YellowBrickPurpleRectangle",
         2
       ],
       [
-        "Hanoi tower.",
+        "default_task",
         2
+      ],
+      [
+        "pour",
+        2
+      ],
+      [
+        "pushblock",
+        2
+      ],
+      [
+        "task 1",
+        2
+      ],
+      [
+        "teleop",
+        2
+      ],
+      [
+        "'p'",
+        1
+      ],
+      [
+        "0",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "CloseBlenderLid",
+        1
+      ],
+      [
+        "DEMO",
+        1
+      ],
+      [
+        "DP",
+        1
+      ],
+      [
+        "DataView",
+        1
       ]
     ]
   },

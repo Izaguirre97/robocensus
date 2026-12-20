@@ -34,12 +34,38 @@ DATASETS = [{"repo_id": f"a/{i}", "downloads": i, "likes": 0, "last_modified": N
 
 
 @pytest.mark.parametrize(("task", "bad"), [
-    ("", True), ("   ", True), ("Up", True), ("Hold", True), ("test", True), ("Task desc", True),
-    ("default", True), ("pick cube", True), ("<task>", True), ("task_3", True),
-    ("Pick the red cube", False), ("Put the blue block in the green bowl", False),
+    # empty, a single token, a placeholder (alone, + "task", + digits), no letters
+    ("", True), ("   ", True), ("Up", True), ("Hold", True), ("test", True), ("default", True),
+    ("Task desc", True), ("<task>", True), ("{task}", True), ("task_3", True), ("test1", True),
+    ("task 2", True), ("Test 1", True), ("dummy task", True), ("1", True), ("123 456", True),
+    ("→ →", True), ("ClutterPickCubeTask", True), ("消", True),
+    # two or more tokens after splitting on whitespace, "_" and "-"
+    ("Fold towels.", False), ("Assemble puzzle", False), ("Pack container", False), ("Hanoi tower.", False),
+    ("pick_cube", False), ("pick-and-place", False), ("pick cube", False), ("Pick the red cube", False),
+    ("Put the blue block in the green bowl", False), ("NutAssemblySquare_Panda", False),
+    # Chinese / Japanese: each character is a token; a dict literal is not a template marker
+    ("将平铺的毛巾对折一次", False), ("サーボモーターの箱をシルバーの箱に入れる", False),
+    ("{'Stack the cubes in this order': 'white, orange, then blue'}", False),
 ])
-def test_uninformative_heuristic(task: str, bad: bool) -> None:
+def test_uninformative_rule(task: str, bad: bool) -> None:
     assert state.is_uninformative(task) is bad
+
+
+def test_rule_text_matches_the_rule() -> None:
+    rule = state.build_state(DATASETS, FACTS)["tasks"]["rule"]
+    assert rule == state.UNINFORMATIVE_RULE
+    for phrase in ("empty", "single token", "`_` and `-`", "placeholder", "`test1`", "no letters",
+                   "every task string"):
+        assert phrase in rule
+    assert "2 words" not in rule and "three words" not in rule
+
+
+def test_short_real_tasks_are_not_flagged() -> None:
+    facts = [_fact("b/1", tasks=["Fold towels."]), _fact("b/2", tasks=["pick_cube"]),
+             _fact("b/3", tasks=["test1", "Up"]), _fact("b/4", tasks=["Hanoi tower.", "test"])]
+    tasks = state.build_state(DATASETS, facts)["tasks"]
+    assert tasks["all_tasks_uninformative"] == state.share(1, 4)  # only b/3
+    assert tasks["top_uninformative_strings"] == [["test1", 1]]
 
 
 def test_share_and_quantiles() -> None:
@@ -95,6 +121,16 @@ def test_markdown_states_denominators_and_slice() -> None:
     assert "Not measured yet" in md
     assert "`test`" in md
     assert "top 8 remaining" in md
+    assert "by a fixed rule (placeholders, single words, no letters)" in md
+    assert "cannot learn" not in md and "Fold towels" not in md
+
+
+def test_markdown_shows_per_robot_camera_naming_next_to_pooled_share() -> None:
+    md = state.render_markdown(state.build_state(DATASETS, FACTS))
+    pooled = md.index("Same robot type, different camera keys: 4 of 10 (40.0%)")
+    per_type = md.index("so101_follower: 2 camera-name sets across 5 datasets.")
+    assert pooled < per_type < md.index("## Listing")
+    assert "largest robot types hold 10 of 10 (100.0%) pairs" in md
 
 
 def test_cli_run_writes_outputs(tmp_path: Path) -> None:

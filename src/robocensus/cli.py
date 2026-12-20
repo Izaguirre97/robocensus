@@ -8,7 +8,8 @@ from collections.abc import Sequence
 
 from robocensus import __version__
 
-_MODULES = ("harvest", "state", "index", "normalize", "validate", "ask", "mix", "audit", "site")
+_MODULES = ("harvest", "state", "index", "normalize", "validate", "ask", "mix", "partners", "audit", "site",
+            "export_hf", "charts")
 
 
 def build_parser() -> argparse.ArgumentParser:
