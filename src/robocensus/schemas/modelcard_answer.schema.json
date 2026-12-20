@@ -1,0 +1,46 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://robocensus.local/schemas/modelcard_answer.schema.json",
+ "title": "RoboCensus model-card answer (one batch file written by the Nexus agent)",
+ "type": "object",
+ "required": ["batch_id", "served_model", "records"],
+ "properties": {
+  "batch_id": {"type": "string", "description": "the batch_id of the batch file, e.g. batch-001"},
+  "served_model": {"type": "string", "description": "model reported by your session, else \"nexus-auto (not reported)\""},
+  "records": {
+   "type": "array",
+   "description": "one record per model of the batch, in the same order, same repo_id",
+   "items": {
+    "type": "object",
+    "required": ["repo_id", "trained_on", "robot", "task", "card_status", "success_claim"],
+    "properties": {
+     "repo_id": {"type": "string"},
+     "trained_on": {
+      "type": "array",
+      "description": "datasets the card text says the model was trained or fine-tuned on; [] if it does not say",
+      "items": {
+       "type": "object",
+       "required": ["repo_id", "quote"],
+       "properties": {
+        "repo_id": {"type": "string", "description": "owner/name, copied verbatim from card_text"},
+        "quote": {"type": "string", "description": "the exact sentence or line of card_text that says so"}
+       }
+      }
+     },
+     "robot": {
+      "type": ["object", "null"],
+      "description": "the robot named in card_text, or null",
+      "required": ["name", "quote"],
+      "properties": {
+       "name": {"type": "string", "description": "spelled exactly as in the quote"},
+       "quote": {"type": "string", "description": "the exact sentence or line of card_text"}
+      }
+     },
+     "task": {"type": ["string", "null"], "description": "short lowercase \"verb object [destination]\", or null"},
+     "card_status": {"enum": ["template", "described", "empty"]},
+     "success_claim": {"type": ["string", "null"], "description": "exact quote of a success rate or evaluation result, or null"}
+    }
+   }
+  }
+ }
+}

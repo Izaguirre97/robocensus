@@ -14,7 +14,7 @@ from robocensus import __version__
 
 _MODULES = ("harvest", "state", "index", "normalize", "validate", "ask", "mix", "partners", "audit", "site",
             "export_hf", "charts", "agree", "dupes", "conversion", "mcp_server", "check",
-            "hubscan", "robot", "diff", "fix", "models", "drift", "fit", "modelquery")
+            "hubscan", "robot", "diff", "fix", "models", "drift", "fit", "modelquery", "modelcards")
 
 
 def build_parser() -> argparse.ArgumentParser:
